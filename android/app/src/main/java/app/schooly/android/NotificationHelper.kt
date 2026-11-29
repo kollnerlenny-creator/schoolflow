@@ -168,7 +168,12 @@ object NotificationHelper {
         }
 
         for (exam in candidates) {
-            if (exam.daysUntil !in 0..summary.reminders.daysBefore) continue
+            val matches = if (summary.reminders.daysList.isNotEmpty()) {
+                exam.daysUntil in summary.reminders.daysList
+            } else {
+                exam.daysUntil in 0..summary.reminders.daysBefore
+            }
+            if (!matches) continue
             val dedupeKey = "${exam.id.ifBlank { exam.title }}_$todayStr"
             if (sentSet.contains(dedupeKey)) continue
 

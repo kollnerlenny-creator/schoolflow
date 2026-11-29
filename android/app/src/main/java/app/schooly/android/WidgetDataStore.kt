@@ -44,6 +44,7 @@ data class TasksWidgetData(
 data class ReminderSettingsData(
     val enabled: Boolean = false,
     val daysBefore: Int = 1,
+    val daysList: List<Int> = listOf(1),
     val time: String = "18:00"
 )
 
@@ -219,9 +220,20 @@ object WidgetDataStore {
 
             val remObj = root.optJSONObject("reminders")
             val reminders = if (remObj != null) {
+                val fallbackDays = remObj.optInt("daysBefore", 1)
+                val parsedList = mutableListOf<Int>()
+                val daysArr = remObj.optJSONArray("daysList")
+                if (daysArr != null) {
+                    for (i in 0 until daysArr.length()) {
+                        val d = daysArr.optInt(i, -1)
+                        if (d in 0..30 && !parsedList.contains(d)) parsedList.add(d)
+                    }
+                }
+                if (parsedList.isEmpty()) parsedList.add(fallbackDays)
                 ReminderSettingsData(
                     enabled = remObj.optBoolean("enabled", false),
-                    daysBefore = remObj.optInt("daysBefore", 1),
+                    daysBefore = fallbackDays,
+                    daysList = parsedList,
                     time = remObj.optString("time", "18:00")
                 )
             } else {

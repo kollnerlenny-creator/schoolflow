@@ -592,7 +592,7 @@
             color: #7d766b !important;
         }
 
-        /* ── COHESIVE FOREST & AMBER AUTH SCREEN (MATCHES LANDING PAGE) ── */
+        /* ── COHESIVE FOREST & AMBER AUTH SCREEN (MINIMALIST LESS-IS-MORE) ── */
         .auth-screen {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #0f281c !important;
@@ -603,34 +603,52 @@
             letter-spacing: -0.025em;
         }
         .auth-grid-bg {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none'%3E%3Cpath d='M48 0H0v48' stroke='%23f7f2e8' stroke-opacity='0.065' stroke-width='1'/%3E%3C/svg%3E");
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none'%3E%3Cpath d='M48 0H0v48' stroke='%23f7f2e8' stroke-opacity='0.038' stroke-width='1'/%3E%3C/svg%3E");
             background-size: 48px 48px;
         }
         .auth-vignette {
-            background: radial-gradient(ellipse 85% 65% at 50% 10%, rgba(24, 62, 43, 0.5) 0%, rgba(15, 40, 28, 0) 70%);
+            background: radial-gradient(ellipse 80% 60% at 50% 22%, rgba(24, 62, 43, 0.52) 0%, rgba(15, 40, 28, 0) 72%);
+        }
+        @keyframes authSoftEnter {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .auth-soft-enter {
+            animation: authSoftEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .auth-soft-enter {
+                animation: none !important;
+            }
         }
         .auth-card {
             background-color: #133122 !important;
-            border: 1px solid rgba(247, 242, 232, 0.14) !important;
-            box-shadow: 0 28px 64px -18px rgba(4, 15, 10, 0.68) !important;
+            border: 1px solid rgba(247, 242, 232, 0.13) !important;
+            box-shadow: 0 28px 64px -20px rgba(4, 15, 10, 0.64) !important;
             color: #f7f2e8 !important;
         }
         .auth-hairline {
-            border-color: rgba(247, 242, 232, 0.12) !important;
+            border-color: rgba(247, 242, 232, 0.1) !important;
         }
         .auth-tab-tray {
-            background-color: rgba(11, 31, 21, 0.9) !important;
-            border: 1px solid rgba(247, 242, 232, 0.12) !important;
+            background-color: rgba(11, 31, 21, 0.88) !important;
+            border: 1px solid rgba(247, 242, 232, 0.11) !important;
         }
         .auth-tab-active {
             background-color: #ff9e2c !important;
             color: #0d2419 !important;
             font-weight: 800 !important;
-            box-shadow: 0 6px 18px -6px rgba(255, 158, 44, 0.45) !important;
+            box-shadow: 0 6px 18px -6px rgba(255, 158, 44, 0.42) !important;
         }
         .auth-tab-inactive {
             background-color: transparent !important;
-            color: rgba(247, 242, 232, 0.78) !important;
+            color: rgba(247, 242, 232, 0.76) !important;
             font-weight: 700 !important;
         }
         .auth-tab-inactive:hover {
@@ -639,8 +657,8 @@
         }
         .auth-field-wrap {
             background-color: #0b1f15 !important;
-            border: 2px solid rgba(247, 242, 232, 0.16) !important;
-            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+            border: 2px solid rgba(247, 242, 232, 0.15) !important;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
         }
         .auth-field-wrap:focus-within {
             border-color: #ff9e2c !important;
@@ -693,7 +711,7 @@
             transform: scale(0.985);
         }
         .auth-top-link {
-            color: rgba(247, 242, 232, 0.82) !important;
+            color: rgba(247, 242, 232, 0.78) !important;
             transition: color 0.18s ease;
         }
         .auth-top-link:hover {
@@ -703,6 +721,89 @@
             background-color: rgba(244, 63, 94, 0.14) !important;
             border: 1px solid rgba(251, 113, 133, 0.38) !important;
             color: #fecdd3 !important;
+        }
+
+        /* ── CUSTOM REMINDER PICKERS (THEME-AWARE LIGHT/EVENING/DIM/DARK) ── */
+        .schooly-reminder-tray {
+            background-color: #f7f2e8;
+            border: 1px solid #d7cdbc;
+            color: #1f1b16;
+        }
+        html.evening .schooly-reminder-tray {
+            background-color: #f4eadb;
+            border-color: #cbb99e;
+            color: #2c241c;
+        }
+        html.dark .schooly-reminder-tray {
+            background-color: #181d1a;
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #f7f2e8;
+        }
+        html.dim .schooly-reminder-tray {
+            background-color: #232926;
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #f7f2e8;
+        }
+        .schooly-time-box {
+            background-color: #ebe3d5;
+            border: 1px solid #d6cdbd;
+        }
+        html.evening .schooly-time-box {
+            background-color: #e4d4bc;
+            border-color: #cbb99e;
+        }
+        html.dark .schooly-time-box {
+            background-color: #111513;
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        html.dim .schooly-time-box {
+            background-color: #1b201e;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .schooly-time-step-btn {
+            background-color: #f7f2e8;
+            border: 1px solid #d6cdbd;
+            color: #1f1b16;
+            transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+        }
+        .schooly-time-step-btn:hover {
+            border-color: var(--accent);
+        }
+        .schooly-time-step-btn:active {
+            transform: scale(0.93);
+        }
+        html.evening .schooly-time-step-btn {
+            background-color: #f4eadb;
+            border-color: #cbb99e;
+            color: #2c241c;
+        }
+        html.dark .schooly-time-step-btn,
+        html.dim .schooly-time-step-btn {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.12);
+            color: #f7f2e8;
+        }
+        .schooly-reminder-option {
+            background-color: #ebe3d5;
+            border: 1px solid #d6cdbd;
+            color: #26231e;
+            transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+        html.evening .schooly-reminder-option {
+            background-color: #e4d4bc;
+            border-color: #cbb99e;
+            color: #2c241c;
+        }
+        html.dark .schooly-reminder-option,
+        html.dim .schooly-reminder-option {
+            background-color: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #e7e5e4;
+        }
+        .schooly-reminder-option.is-selected {
+            background-color: var(--accent) !important;
+            border-color: var(--accent) !important;
+            color: #ffffff !important;
         }
 
         /* Modal sub-containers & list sub-rows */
@@ -2508,12 +2609,6 @@
             }
         }, 4500);
     </script>
-    <script>
-        setTimeout(function() {
-            var appEl = document.getElementById("app");
-            if (appEl) appEl.removeAttribute("v-cloak");
-        }, 150);
-    </script>
 
     <div id="app" v-cloak>
         <!-- OFFLINE & PENDING-SYNC BANNER -->
@@ -2624,219 +2719,168 @@
             </div>
         </div>
 
-        <!-- LOGIN / REGISTER SCREEN (Cohesive Forest & Amber Design matching Landing Page) -->
+        <!-- LOGIN / REGISTER SCREEN (Minimalist Forest & Amber Design) -->
         <div v-else-if="!user" class="auth-screen fixed inset-0 z-[100] overflow-y-auto bg-[#0f281c] text-[#f7f2e8] selection:bg-[#ff9e2c] selection:text-[#0d2419]">
             <div class="auth-grid-bg pointer-events-none fixed inset-0" aria-hidden="true"></div>
             <div class="auth-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
 
-            <div class="relative z-10 min-h-full max-w-[1100px] mx-auto px-4 sm:px-8 py-4 sm:py-7 flex flex-col justify-between gap-4 sm:gap-6">
-                <!-- Clean Single-Row Top Bar -->
+            <div class="relative z-10 min-h-full max-w-[960px] mx-auto px-5 sm:px-8 py-5 sm:py-7 flex flex-col justify-between gap-6">
+                <!-- Minimal Single-Row Header -->
                 <header class="flex items-center justify-between gap-4">
                     <a href="/landing.html" class="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
-                        <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-7 sm:h-8 w-auto object-contain" />
+                        <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-7 w-auto object-contain" />
                     </a>
-                    <a href="/landing.html" class="auth-top-link inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold whitespace-nowrap shrink-0 min-h-[40px] px-1 hover:underline underline-offset-4">
-                        <span>Website ansehen</span>
+                    <a href="/landing.html" class="auth-top-link inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 min-h-[40px] px-1">
+                        <span>Website</span>
                         <span aria-hidden="true">↗</span>
                     </a>
                 </header>
 
-                <!-- Centered Main Stage: Architectural 2-Column Split on Desktop, Instant Above-the-Fold Auth on Mobile -->
-                <main class="my-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 lg:gap-12 items-center animate-fade-in">
-                    <!-- Left Editorial Column -->
-                    <div class="lg:col-span-6 space-y-2 sm:space-y-5">
-                        <div class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">
-                            All-in-One Schul-App · Klasse 5 bis Abitur
-                        </div>
-
-                        <!-- Compact Mobile Headline -->
-                        <h1 class="lg:hidden font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.6rem, 6vw, 2.05rem); text-wrap: balance;">
-                            Dein Schulalltag. <span class="text-[#ff9e2c]">An einem Ort.</span>
+                <!-- Centered Minimal Auth Frame -->
+                <main class="my-auto w-full max-w-[420px] mx-auto space-y-5 auth-soft-enter">
+                    <div class="text-center space-y-1.5">
+                        <h1 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.65rem, 4.5vw, 2.2rem);">
+                            {{ isRegistering ? 'Konto erstellen.' : 'Willkommen zurück.' }}
                         </h1>
-
-                        <!-- Full Desktop Editorial Anchor -->
-                        <div class="hidden lg:block space-y-5">
-                            <h1 class="font-epilogue font-black text-[#f7f2e8] leading-[1.05]" style="font-size: clamp(2.25rem, 3.5vw, 3.25rem); text-wrap: balance;">
-                                Dein Schulalltag. <span class="text-[#ff9e2c]">Endlich an einem Ort.</span>
-                            </h1>
-
-                            <p class="text-[16px] text-[#f7f2e8]/80 leading-[1.6] max-w-lg font-medium">
-                                Noten mit exakter Gewichtung, Wunschnoten-Rechner, Stundenplan, Aufgaben, Kalender-Sync und Abitur-Check — synchron auf Smartphone &amp; Laptop.
-                            </p>
-
-                            <div class="pt-3 border-t auth-hairline divide-y divide-white/[0.1] max-w-md text-[14px] font-semibold text-[#f7f2e8]/88">
-                                <div class="py-3 flex items-baseline gap-3">
-                                    <span class="tabular-nums text-xs font-extrabold text-[#ff9e2c] shrink-0">01</span>
-                                    <span>Notenschnitt 1–6 &amp; 0–15 Punkte inklusive Wunschnote</span>
-                                </div>
-                                <div class="py-3 flex items-baseline gap-3">
-                                    <span class="tabular-nums text-xs font-extrabold text-[#ff9e2c] shrink-0">02</span>
-                                    <span>Stundenplan, Hausaufgaben &amp; Google-Kalender-Sync</span>
-                                </div>
-                                <div class="py-3 flex items-baseline gap-3">
-                                    <span class="tabular-nums text-xs font-extrabold text-[#ff9e2c] shrink-0">03</span>
-                                    <span>40-Kurse Abitur-Planer &amp; PDF-Notenspiegel</span>
-                                </div>
-                            </div>
-
-                            <div class="pt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] font-semibold text-[#f7f2e8]/75">
-                                <span class="tabular-nums text-[#ff9e2c]">0 € kostenlos</span>
-                                <span aria-hidden="true">·</span>
-                                <span>Noten 1–6 &amp; 0–15 Pkt.</span>
-                                <span aria-hidden="true">·</span>
-                                <span>Keine Werbung</span>
-                            </div>
-                        </div>
+                        <p class="text-[13.5px] text-[#f7f2e8]/68 font-medium">
+                            {{ isRegistering ? 'Starte kostenlos mit deinem Einladungscode.' : 'Deine Noten, Aufgaben & Termine an einem Ort.' }}
+                        </p>
                     </div>
 
-                    <!-- Right Auth Card -->
-                    <div class="lg:col-span-6 w-full max-w-[460px] mx-auto lg:ml-auto lg:mr-0">
-                        <div class="auth-card rounded-3xl p-5 sm:p-8 space-y-5">
-                            <div class="space-y-1">
-                                <h2 class="font-epilogue text-xl sm:text-2xl font-extrabold text-[#f7f2e8] leading-tight">
-                                    {{ isRegistering ? 'Konto erstellen' : 'Willkommen zurück' }}
-                                </h2>
-                                <p class="text-[13px] sm:text-sm font-medium text-[#f7f2e8]/72 leading-snug">
-                                    {{ isRegistering ? 'Starte kostenlos mit deinem Einladungscode.' : 'Melde dich an, um auf deine Noten &amp; Termine zuzugreifen.' }}
-                                </p>
-                            </div>
-
-                            <!-- Segmented Mode Switcher -->
-                            <div class="auth-tab-tray p-1 rounded-xl flex gap-1" role="tablist" aria-label="Anmeldemodus">
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    :aria-selected="!isRegistering"
-                                    @click="isRegistering = false; authError = ''"
-                                    :class="!isRegistering ? 'auth-tab-active' : 'auth-tab-inactive'"
-                                    class="flex-1 min-h-[44px] rounded-[9px] text-[13px] tracking-[0.01em] whitespace-nowrap transition-all cursor-pointer">
-                                    Anmelden
-                                </button>
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    :aria-selected="isRegistering"
-                                    @click="isRegistering = true; authError = ''"
-                                    :class="isRegistering ? 'auth-tab-active' : 'auth-tab-inactive'"
-                                    class="flex-1 min-h-[44px] rounded-[9px] text-[13px] tracking-[0.01em] whitespace-nowrap transition-all cursor-pointer">
-                                    Registrieren
-                                </button>
-                            </div>
-
-                            <form @submit.prevent="handleAuth" class="space-y-4">
-                                <div class="auth-field-group space-y-1.5">
-                                    <label for="auth-email" class="block text-xs font-semibold text-[#f7f2e8]/80">E-Mail-Adresse</label>
-                                    <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
-                                        <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
-                                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
-                                        </svg>
-                                        <input
-                                            id="auth-email"
-                                            required
-                                            type="email"
-                                            autocomplete="email"
-                                            placeholder="name@beispiel.de"
-                                            v-model="email"
-                                            class="login-input w-full outline-none text-[15px] font-semibold py-2.5"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div class="auth-field-group space-y-1.5">
-                                    <label for="auth-password" class="block text-xs font-semibold text-[#f7f2e8]/80">Passwort</label>
-                                    <div class="auth-field-wrap rounded-xl flex items-center gap-3 pl-4 pr-2 min-h-[50px]">
-                                        <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
-                                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                                        </svg>
-                                        <input
-                                            id="auth-password"
-                                            required
-                                            :type="showPassword ? 'text' : 'password'"
-                                            :autocomplete="isRegistering ? 'new-password' : 'current-password'"
-                                            placeholder="Passwort eingeben"
-                                            v-model="password"
-                                            class="login-input w-full outline-none text-[15px] font-semibold py-2.5"
-                                        />
-                                        <button
-                                            type="button"
-                                            @click="togglePasswordVisibility"
-                                            :aria-label="showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'"
-                                            class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-[#f7f2e8]/65 hover:text-[#f7f2e8] hover:bg-white/[0.06] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#ff9e2c] transition-colors">
-                                            <svg v-if="showPassword" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path>
-                                                <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path>
-                                                <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path>
-                                                <path d="m2 2 20 20"></path>
-                                            </svg>
-                                            <svg v-else class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
-                                                <circle cx="12" cy="12" r="3"></circle>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- Einladungscode Feld (nur beim Registrieren) -->
-                                <div v-if="isRegistering" class="auth-field-group space-y-1.5">
-                                    <label for="auth-invite" class="block text-xs font-semibold text-[#f7f2e8]/80">Einladungscode</label>
-                                    <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
-                                        <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
-                                            <path d="M13 5v2"></path>
-                                            <path d="M13 17v2"></path>
-                                            <path d="M13 11v2"></path>
-                                        </svg>
-                                        <input
-                                            id="auth-invite"
-                                            type="text"
-                                            placeholder="z. B. SCHOOLY-2026"
-                                            v-model="inviteCode"
-                                            class="login-input w-full outline-none text-[15px] font-extrabold uppercase tracking-wider py-2.5"
-                                            autocomplete="off"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div v-if="authError" role="alert" class="auth-error-alert rounded-xl px-4 py-3 text-[13px] font-semibold flex items-start gap-2.5 leading-snug">
-                                    <svg class="w-4 h-4 shrink-0 mt-0.5 text-[#fda4af]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <circle cx="12" cy="12" r="10"></circle>
-                                        <line x1="12" x2="12" y1="8" y2="12"></line>
-                                        <line x1="12" x2="12.01" y1="16" y2="16"></line>
-                                    </svg>
-                                    <span>{{ authError }}</span>
-                                </div>
-
-                                <button
-                                    type="submit"
-                                    :disabled="loading"
-                                    class="auth-submit-btn w-full min-h-[50px] rounded-xl font-extrabold text-[15px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1">
-                                    <svg v-if="loading" class="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                                        <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-                                    </svg>
-                                    <span>{{ isRegistering ? 'Kostenlos starten' : 'Einloggen' }}</span>
-                                    <span v-if="!loading" aria-hidden="true">→</span>
-                                </button>
-
-                                <button
-                                    v-if="!isRegistering"
-                                    type="button"
-                                    @click="handleForgotPassword"
-                                    class="w-full min-h-[44px] rounded-xl text-[13px] font-semibold text-[#f7f2e8]/75 hover:text-[#ff9e2c] transition-colors cursor-pointer flex items-center justify-center">
-                                    Passwort vergessen?
-                                </button>
-                            </form>
+                    <div class="auth-card rounded-3xl p-5 sm:p-7 space-y-5">
+                        <!-- Segmented Mode Switcher -->
+                        <div class="auth-tab-tray p-1 rounded-xl flex gap-1" role="tablist" aria-label="Anmeldemodus">
+                            <button
+                                type="button"
+                                role="tab"
+                                :aria-selected="!isRegistering"
+                                @click="isRegistering = false; authError = ''"
+                                :class="!isRegistering ? 'auth-tab-active' : 'auth-tab-inactive'"
+                                class="flex-1 min-h-[42px] rounded-[9px] text-[13px] tracking-[0.01em] whitespace-nowrap transition-all cursor-pointer">
+                                Anmelden
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                :aria-selected="isRegistering"
+                                @click="isRegistering = true; authError = ''"
+                                :class="isRegistering ? 'auth-tab-active' : 'auth-tab-inactive'"
+                                class="flex-1 min-h-[42px] rounded-[9px] text-[13px] tracking-[0.01em] whitespace-nowrap transition-all cursor-pointer">
+                                Registrieren
+                            </button>
                         </div>
+
+                        <form @submit.prevent="handleAuth" class="space-y-4">
+                            <div class="auth-field-group space-y-1.5">
+                                <label for="auth-email" class="block text-xs font-semibold text-[#f7f2e8]/75">E-Mail</label>
+                                <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
+                                    <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                                    </svg>
+                                    <input
+                                        id="auth-email"
+                                        required
+                                        type="email"
+                                        autocomplete="email"
+                                        placeholder="name@beispiel.de"
+                                        v-model="email"
+                                        class="login-input w-full outline-none text-[15px] font-semibold py-2.5"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="auth-field-group space-y-1.5">
+                                <label for="auth-password" class="block text-xs font-semibold text-[#f7f2e8]/75">Passwort</label>
+                                <div class="auth-field-wrap rounded-xl flex items-center gap-3 pl-4 pr-2 min-h-[50px]">
+                                    <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                    </svg>
+                                    <input
+                                        id="auth-password"
+                                        required
+                                        :type="showPassword ? 'text' : 'password'"
+                                        :autocomplete="isRegistering ? 'new-password' : 'current-password'"
+                                        placeholder="Passwort eingeben"
+                                        v-model="password"
+                                        class="login-input w-full outline-none text-[15px] font-semibold py-2.5"
+                                    />
+                                    <button
+                                        type="button"
+                                        @click="togglePasswordVisibility"
+                                        :aria-label="showPassword ? 'Passwort verbergen' : 'Passwort anzeigen'"
+                                        class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-[#f7f2e8]/65 hover:text-[#f7f2e8] hover:bg-white/[0.06] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#ff9e2c] transition-colors">
+                                        <svg v-if="showPassword" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path>
+                                            <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path>
+                                            <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path>
+                                            <path d="m2 2 20 20"></path>
+                                        </svg>
+                                        <svg v-else class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div v-if="isRegistering" class="auth-field-group space-y-1.5">
+                                <label for="auth-invite" class="block text-xs font-semibold text-[#f7f2e8]/75">Einladungscode</label>
+                                <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
+                                    <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                                        <path d="M13 5v2"></path>
+                                        <path d="M13 17v2"></path>
+                                        <path d="M13 11v2"></path>
+                                    </svg>
+                                    <input
+                                        id="auth-invite"
+                                        type="text"
+                                        placeholder="z. B. SCHOOLY-2026"
+                                        v-model="inviteCode"
+                                        class="login-input w-full outline-none text-[15px] font-extrabold uppercase tracking-wider py-2.5"
+                                        autocomplete="off"
+                                    />
+                                </div>
+                            </div>
+
+                            <div v-if="authError" role="alert" class="auth-error-alert rounded-xl px-4 py-3 text-[13px] font-semibold flex items-start gap-2.5 leading-snug">
+                                <svg class="w-4 h-4 shrink-0 mt-0.5 text-[#fda4af]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" x2="12" y1="8" y2="12"></line>
+                                    <line x1="12" x2="12.01" y1="16" y2="16"></line>
+                                </svg>
+                                <span>{{ authError }}</span>
+                            </div>
+
+                            <button
+                                type="submit"
+                                :disabled="loading"
+                                class="auth-submit-btn w-full min-h-[50px] rounded-xl font-extrabold text-[15px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1">
+                                <svg v-if="loading" class="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                                </svg>
+                                <span>{{ isRegistering ? 'Konto erstellen' : 'Einloggen' }}</span>
+                                <span v-if="!loading" aria-hidden="true">→</span>
+                            </button>
+
+                            <button
+                                v-if="!isRegistering"
+                                type="button"
+                                @click="handleForgotPassword"
+                                class="w-full min-h-[40px] rounded-xl text-[13px] font-semibold text-[#f7f2e8]/65 hover:text-[#ff9e2c] transition-colors cursor-pointer flex items-center justify-center">
+                                Passwort vergessen?
+                            </button>
+                        </form>
                     </div>
                 </main>
 
-                <!-- Quiet Unboxed Footer Metadata -->
-                <footer class="pt-3 border-t auth-hairline flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs font-medium text-[#f7f2e8]/62">
-                    <span class="lg:hidden">0 € kostenlos · Noten 1–6 &amp; 0–15 Pkt. · Keine Werbung</span>
-                    <span class="hidden lg:inline">schooly · Klasse 5 bis Abitur · Keine Werbung</span>
-                    <a href="/landing.html" class="auth-top-link font-semibold whitespace-nowrap">Alle Funktionen entdecken →</a>
+                <!-- Quiet Minimal Footer -->
+                <footer class="pt-3 border-t auth-hairline flex items-center justify-between gap-4 text-xs font-medium text-[#f7f2e8]/55">
+                    <span>schooly · Klasse 5 bis Abitur</span>
+                    <a href="/landing.html" class="auth-top-link font-semibold whitespace-nowrap">Funktionen entdecken →</a>
                 </footer>
             </div>
         </div>
@@ -7905,32 +7949,82 @@
                     <p v-if="isIOS && !isInstalled" class="text-[11px] text-amber-300/90 leading-snug">
                         Hinweis für iPhone/iPad: Für Sperrbildschirm-Push erst in Safari über Teilen → „Zum Home-Bildschirm“ installieren und dort öffnen.
                     </p>
-                    <div v-if="examRemindersEnabled" class="flex items-center gap-2 flex-wrap">
-                        <span class="text-xs text-slate-400">Erinnere mich</span>
-                        <div class="relative">
+                    <div v-if="examRemindersEnabled" class="space-y-3">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs text-slate-400">Erinnere mich</span>
                             <button type="button" @click.stop="toggleCustomDropdown('examReminderDays')"
                                     :aria-expanded="activeCustomDropdown === 'examReminderDays'"
                                     class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-                                <span>{{ getReminderDayLabel(examReminderDays) }}</span>
+                                <span>{{ getReminderDaysSummaryLabel(examReminderDaysList) }}</span>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" :class="activeCustomDropdown === 'examReminderDays' ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
                             </button>
-                            <div v-if="activeCustomDropdown === 'examReminderDays'" @click.stop
-                                 class="absolute left-0 top-full mt-1.5 w-44 rounded-2xl bg-[#1a1f1c] border border-white/15 shadow-2xl p-1.5 z-50 space-y-0.5">
+                            <span class="text-xs text-slate-400">um</span>
+                            <button type="button" @click.stop="toggleCustomDropdown('examReminderTime')"
+                                    :aria-expanded="activeCustomDropdown === 'examReminderTime'"
+                                    class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none inline-flex items-center gap-1.5 cursor-pointer transition-colors tabular-nums">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-accent shrink-0"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                                <span>{{ examReminderTime }} Uhr</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" :class="activeCustomDropdown === 'examReminderTime' ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                            <button type="button" @click="sendTestPushNotification" :disabled="testPushSending"
+                                    class="ml-auto bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50">
+                                {{ testPushSending ? 'Sende…' : 'Test-Push senden' }}
+                            </button>
+                        </div>
+
+                        <!-- Multi-Select Erinnerungs-Zeitpunkte -->
+                        <div v-if="activeCustomDropdown === 'examReminderDays'" @click.stop class="schooly-reminder-tray rounded-2xl p-3.5 space-y-2.5 animate-fade-in">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-[11px] font-bold opacity-75">Mehrfachauswahl möglich (z. B. 1 Woche &amp; 2 Tage vorher)</p>
+                                <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2 py-0.5 rounded-full hover:bg-accent-dim">Fertig</button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                                 <button v-for="opt in REMINDER_DAY_OPTIONS" :key="opt.value" type="button"
-                                        @click="examReminderDays = opt.value; saveReminderSettings(); activeCustomDropdown = null"
-                                        class="w-full px-3 py-1.5 rounded-xl text-xs font-bold text-left flex items-center justify-between transition-colors cursor-pointer"
-                                        :class="examReminderDays === opt.value ? 'bg-[#2d694c] text-white' : 'text-slate-200 hover:bg-white/10'">
-                                    <span>{{ opt.label }}</span>
-                                    <svg v-if="examReminderDays === opt.value" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                                        @click="toggleReminderDayOption(opt.value)"
+                                        :class="examReminderDaysList.includes(opt.value) ? 'is-selected' : ''"
+                                        class="schooly-reminder-option px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 cursor-pointer">
+                                    <span class="truncate">{{ opt.label }}</span>
+                                    <svg v-if="examReminderDaysList.includes(opt.value)" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                                 </button>
                             </div>
                         </div>
-                        <span class="text-xs text-slate-400">um</span>
-                        <input type="time" v-model="examReminderTime" @change="saveReminderSettings" class="bg-white/5 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none" />
-                        <button type="button" @click="sendTestPushNotification" :disabled="testPushSending"
-                                class="ml-auto bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50">
-                            {{ testPushSending ? 'Sende…' : 'Test-Push senden' }}
-                        </button>
+
+                        <!-- Custom App-Design Uhrzeit-Wähler -->
+                        <div v-if="activeCustomDropdown === 'examReminderTime'" @click.stop class="schooly-reminder-tray rounded-2xl p-4 space-y-3.5 animate-fade-in">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-xs font-extrabold">Erinnerungszeit wählen</p>
+                                <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2 py-0.5 rounded-full hover:bg-accent-dim">Fertig</button>
+                            </div>
+                            <div class="schooly-time-box rounded-2xl p-3 flex items-center justify-center gap-3 sm:gap-5">
+                                <!-- Stunden -->
+                                <div class="flex flex-col items-center gap-1.5">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Stunde</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="stepReminderHour(-1)" aria-label="Stunde verringern" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
+                                        <span class="w-11 text-center font-epilogue font-black text-2xl tabular-nums">{{ String(reminderHour).padStart(2, '0') }}</span>
+                                        <button type="button" @click="stepReminderHour(1)" aria-label="Stunde erhöhen" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
+                                    </div>
+                                </div>
+                                <span class="font-epilogue font-black text-2xl opacity-45 pt-4">:</span>
+                                <!-- Minuten -->
+                                <div class="flex flex-col items-center gap-1.5">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Minute</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="stepReminderMinute(-5)" aria-label="Minute verringern" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
+                                        <span class="w-11 text-center font-epilogue font-black text-2xl tabular-nums">{{ String(reminderMinute).padStart(2, '0') }}</span>
+                                        <button type="button" @click="stepReminderMinute(5)" aria-label="Minute erhöhen" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button v-for="preset in ['07:30', '15:00', '18:00', '20:00']" :key="preset" type="button"
+                                        @click="setReminderTimePreset(preset)"
+                                        :class="examReminderTime === preset ? 'is-selected' : ''"
+                                        class="schooly-reminder-option py-1.5 rounded-xl text-xs font-extrabold tabular-nums text-center cursor-pointer">
+                                    {{ preset }}
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -9169,11 +9263,6 @@
                     const now = new Date();
                     const m = now.getMonth() + 1; // 1-12
                     const y = now.getFullYear();
-                    // In Sachsen / Deutschland:
-                    // 1. Halbjahr: August bis Januar (Monate 8, 9, 10, 11, 12, 1)
-                    // 2. Halbjahr: Februar bis Juli (Monate 2, 3, 4, 5, 6, 7)
-                    const isFirstHalf = (m >= 8 || m === 1);
-                    const halfNum = isFirstHalf ? 1 : 2;
                     const currentSchoolYear = m >= 8 ? y : y - 1;
 
                     const cls = Number(classNum) || 11;
@@ -9183,20 +9272,28 @@
                         let gradeLevel = cls;
                         if (sy > 0) {
                             const diff = currentSchoolYear - sy;
-                            if (diff >= 1) {
-                                gradeLevel = 12;
-                            } else {
-                                gradeLevel = 11;
-                            }
+                            gradeLevel = diff >= 1 ? 12 : 11;
                         }
-                        return `${gradeLevel === 12 ? 12 : 11}/${halfNum}`;
+                        const resolvedGrade = gradeLevel === 12 ? 12 : 11;
+                        // 12/2 beginnt immer schon am 01.01. des Abiturjahres (Monate 1..7)
+                        const halfNum = resolvedGrade === 12
+                            ? (m >= 8 ? 1 : 2)
+                            : ((m >= 8 || m === 1) ? 1 : 2);
+                        return `${resolvedGrade}/${halfNum}`;
                     }
+                    const halfNum = (m >= 8 || m === 1) ? 1 : 2;
                     return `${cls}/${halfNum}`;
                 };
 
                 const initialSavedHalfYear = (() => {
                     try {
-                        return localStorage.getItem('sf_selected_half_year');
+                        const saved = localStorage.getItem('sf_selected_half_year');
+                        const lastAuto = localStorage.getItem('sf_last_computed_half_year');
+                        const computedDefault = computeCurrentHalfYear(11);
+                        if (!lastAuto || lastAuto !== computedDefault) {
+                            return null;
+                        }
+                        return saved;
                     } catch (_) {
                         return null;
                     }
@@ -9205,7 +9302,10 @@
                 const selectedHalfYear = ref(initialSavedHalfYear || computeCurrentHalfYear(11));
                 const setHalfYear = (s) => {
                     selectedHalfYear.value = s;
-                    try { localStorage.setItem('sf_selected_half_year', s); } catch (_) {}
+                    try {
+                        localStorage.setItem('sf_selected_half_year', s);
+                        localStorage.setItem('sf_last_computed_half_year', computeCurrentHalfYear(currentClass.value, startYear.value));
+                    } catch (_) {}
                 };
                 const selectedSubject = ref(null);
                 const lkBonusActive = ref(true);
@@ -9336,15 +9436,38 @@
                     activeCustomDropdown.value = activeCustomDropdown.value === key ? null : key;
                 };
                 const REMINDER_DAY_OPTIONS = [
-                    { value: 0, label: 'am selben Tag' },
-                    { value: 1, label: '1 Tag vorher' },
-                    { value: 2, label: '2 Tage vorher' },
-                    { value: 3, label: '3 Tage vorher' },
-                    { value: 7, label: '1 Woche vorher' }
+                    { value: 7, label: '1 Woche vorher', short: '1 Woche' },
+                    { value: 3, label: '3 Tage vorher', short: '3 Tage' },
+                    { value: 2, label: '2 Tage vorher', short: '2 Tage' },
+                    { value: 1, label: '1 Tag vorher', short: '1 Tag' },
+                    { value: 0, label: 'am selben Tag', short: 'am Tag' }
                 ];
+                const normalizeReminderDaysList = (rawList, fallbackSingle = 1) => {
+                    const allowed = new Set(REMINDER_DAY_OPTIONS.map(o => o.value));
+                    const arr = Array.isArray(rawList)
+                        ? Array.from(new Set(rawList.map(n => Number(n)).filter(n => Number.isInteger(n) && allowed.has(n))))
+                        : [];
+                    if (arr.length === 0) {
+                        const fb = Number(fallbackSingle);
+                        return [allowed.has(fb) ? fb : 1];
+                    }
+                    return arr.sort((a, b) => b - a);
+                };
                 const getReminderDayLabel = (val) => {
                     const found = REMINDER_DAY_OPTIONS.find(r => r.value === Number(val));
                     return found ? found.label : '1 Tag vorher';
+                };
+                const getReminderDaysSummaryLabel = (list) => {
+                    const norm = normalizeReminderDaysList(list, examReminderDays.value);
+                    if (norm.length === 1) return getReminderDayLabel(norm[0]);
+                    const hasSameDay = norm.includes(0);
+                    const prevDays = norm.filter(v => v > 0);
+                    const shortName = (v) => REMINDER_DAY_OPTIONS.find(o => o.value === v)?.short || `${v} Tage`;
+                    if (prevDays.length === 0) return 'am selben Tag';
+                    const joinedPrev = prevDays.length === 1
+                        ? `${shortName(prevDays[0])} vorher`
+                        : `${prevDays.slice(0, -1).map(shortName).join(', ')} & ${shortName(prevDays[prevDays.length - 1])} vorher`;
+                    return hasSameDay ? `${joinedPrev} + am Tag` : joinedPrev;
                 };
                 const WEEKDAY_OPTIONS = [
                     { value: 1, label: 'Montag' },
@@ -9447,7 +9570,7 @@
                             if (parsedConfig.currentClass) { 
                                 currentClass.value = parsedConfig.currentClass; 
                                 tempCurrentClass.value = parsedConfig.currentClass; 
-                                selectedHalfYear.value = computeCurrentHalfYear(parsedConfig.currentClass);
+                                selectedHalfYear.value = computeCurrentHalfYear(parsedConfig.currentClass, parsedConfig.startYear);
                             }
                             if (parsedConfig.gradeSystem) { gradeSystem.value = parsedConfig.gradeSystem; tempGradeSystem.value = parsedConfig.gradeSystem; }
                             if (parsedConfig.userAvatar) userAvatar.value = parsedConfig.userAvatar;
@@ -9514,11 +9637,59 @@
                 // feuern dann eine lokale Browser-Notification (nur möglich, während die App offen/im Hintergrund-Tab ist).
                 const examRemindersEnabled = ref(false);
                 const examReminderDays = ref(1);
+                const examReminderDaysList = ref([1]);
                 const examReminderTime = ref('18:00'); // HH:MM, für lokale Erinnerung UND als Vorgabe für die Cloud Function
+                const reminderHour = computed(() => {
+                    const h = parseInt((examReminderTime.value || '18:00').split(':')[0], 10);
+                    return Number.isFinite(h) ? Math.min(23, Math.max(0, h)) : 18;
+                });
+                const reminderMinute = computed(() => {
+                    const m = parseInt((examReminderTime.value || '18:00').split(':')[1], 10);
+                    return Number.isFinite(m) ? Math.min(59, Math.max(0, m)) : 0;
+                });
+                const stepReminderHour = (delta) => {
+                    const nextH = (reminderHour.value + delta + 24) % 24;
+                    examReminderTime.value = `${String(nextH).padStart(2, '0')}:${String(reminderMinute.value).padStart(2, '0')}`;
+                    saveReminderSettings();
+                };
+                const stepReminderMinute = (delta) => {
+                    const nextM = (reminderMinute.value + delta + 60) % 60;
+                    examReminderTime.value = `${String(reminderHour.value).padStart(2, '0')}:${String(nextM).padStart(2, '0')}`;
+                    saveReminderSettings();
+                };
+                const setReminderTimePreset = (hm) => {
+                    if (!/^\d{2}:\d{2}$/.test(hm)) return;
+                    examReminderTime.value = hm;
+                    saveReminderSettings();
+                };
+                const toggleReminderDayOption = (val) => {
+                    const num = Number(val);
+                    const current = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
+                    if (current.includes(num)) {
+                        if (current.length <= 1) {
+                            showToast('Mindestens ein Zeitpunkt bleibt aktiv');
+                            return;
+                        }
+                        examReminderDaysList.value = current.filter(v => v !== num);
+                    } else {
+                        examReminderDaysList.value = normalizeReminderDaysList([...current, num]);
+                    }
+                    examReminderDays.value = Math.max(...examReminderDaysList.value);
+                    saveReminderSettings();
+                    checkExamReminders();
+                };
                 const saveReminderSettings = async () => {
                     const uid = getActiveUid();
                     if (!uid) return;
-                    const patch = { examRemindersEnabled: examRemindersEnabled.value, examReminderDays: examReminderDays.value, examReminderTime: examReminderTime.value };
+                    const normalizedDays = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
+                    examReminderDaysList.value = normalizedDays;
+                    examReminderDays.value = Math.max(...normalizedDays);
+                    const patch = {
+                        examRemindersEnabled: examRemindersEnabled.value,
+                        examReminderDays: examReminderDays.value,
+                        examReminderDaysList: normalizedDays,
+                        examReminderTime: examReminderTime.value
+                    };
                     enqueueConfigPatch(uid, 'reminders', patch);
                     flushPendingUserOps(uid);
                     try {
@@ -9528,9 +9699,9 @@
                 const getNotifiedTaskIds = () => {
                     try { return JSON.parse(localStorage.getItem('sf_notified_tasks') || '[]'); } catch { return []; }
                 };
-                const markTaskNotified = (id) => {
+                const markTaskNotified = (key) => {
                     const ids = getNotifiedTaskIds();
-                    if (!ids.includes(id)) { ids.push(id); localStorage.setItem('sf_notified_tasks', JSON.stringify(ids.slice(-200))); }
+                    if (!ids.includes(key)) { ids.push(key); localStorage.setItem('sf_notified_tasks', JSON.stringify(ids.slice(-200))); }
                 };
                 const checkExamReminders = () => {
                     if (!examRemindersEnabled.value) return;
@@ -9547,14 +9718,17 @@
                     const [rh, rm] = (examReminderTime.value || '18:00').split(':').map(Number);
                     const reminderMoment = new Date(); reminderMoment.setHours(rh, rm, 0, 0);
                     if (now < reminderMoment) return;
-                    const notifiedIds = getNotifiedTaskIds();
+                    const notifiedKeys = getNotifiedTaskIds();
                     const today = new Date(); today.setHours(0,0,0,0);
+                    const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+                    const activeDays = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
                     tasks.value.forEach(t => {
                         if (t.done || (t.type !== 'Klausur' && t.type !== 'Test')) return;
-                        if (notifiedIds.includes(t.id)) return;
+                        const dedupeKey = `${t.id}_${todayKey}`;
+                        if (notifiedKeys.includes(dedupeKey) || notifiedKeys.includes(t.id)) return;
                         const taskDate = new Date(t.date + 'T00:00:00');
                         const daysUntil = Math.round((taskDate - today) / 86400000);
-                        if (daysUntil >= 0 && daysUntil <= examReminderDays.value) {
+                        if (daysUntil >= 0 && activeDays.includes(daysUntil)) {
                             const subject = subjects.value.find(s => s.id === t.subjectId);
                             const dayLabel = daysUntil === 0 ? 'heute' : (daysUntil === 1 ? 'morgen' : `in ${daysUntil} Tagen`);
                             const notifTitle = `${t.type}: ${subject?.name || ''}`.trim();
@@ -9567,11 +9741,11 @@
                                         body: notifBody,
                                         icon: '/icon-192.png',
                                         badge: '/badge-96.png',
-                                        tag: 'sf-exam-' + t.id
+                                        tag: 'sf-exam-' + dedupeKey
                                     });
                                 }
                             } catch (e) { /* Notification API kann in manchen Kontexten (z.B. iOS Safari) fehlschlagen */ }
-                            markTaskNotified(t.id);
+                            markTaskNotified(dedupeKey);
                         }
                     });
                 };
@@ -11151,6 +11325,7 @@
                         reminders: {
                             enabled: Boolean(examRemindersEnabled.value),
                             daysBefore: Number(examReminderDays.value ?? 1),
+                            daysList: normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value),
                             time: String(examReminderTime.value || '18:00'),
                         },
                         updatedAt: new Date().toISOString(),
@@ -12431,6 +12606,11 @@
                     if (data.timetable) timetable.value = { ...timetable.value, ...data.timetable };
                     if (typeof data.examRemindersEnabled === 'boolean') examRemindersEnabled.value = data.examRemindersEnabled;
                     if (typeof data.examReminderDays === 'number') examReminderDays.value = data.examReminderDays;
+                    if (Array.isArray(data.examReminderDaysList) && data.examReminderDaysList.length > 0) {
+                        examReminderDaysList.value = normalizeReminderDaysList(data.examReminderDaysList, examReminderDays.value);
+                    } else if (typeof data.examReminderDays === 'number') {
+                        examReminderDaysList.value = normalizeReminderDaysList([data.examReminderDays], 1);
+                    }
                     if (typeof data.examReminderTime === 'string') examReminderTime.value = data.examReminderTime;
                     if (Array.isArray(data.fcmTokens) || data.fcmToken) {
                         knownFcmTokens = Array.from(new Set([
@@ -13988,12 +14168,17 @@
 
                 const determineSemesterFromDate = (dateStr) => {
                     if (!dateStr) return selectedHalfYear.value;
-                    const d = new Date(dateStr);
-                    const m = d.getMonth() + 1; // 1-12
-                    const y = d.getFullYear();
-                    const isFirstHalf = (m >= 8 || m === 1);
-                    const halfNum = isFirstHalf ? 1 : 2;
-                    
+                    const raw = String(dateStr).slice(0, 10);
+                    let y, m;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+                        [y, m] = raw.split('-').map(Number);
+                    } else {
+                        const d = new Date(dateStr);
+                        if (Number.isNaN(d.getTime())) return selectedHalfYear.value;
+                        m = d.getMonth() + 1;
+                        y = d.getFullYear();
+                    }
+
                     if (currentClass.value >= 11) {
                         const now = new Date();
                         const nowM = now.getMonth() + 1;
@@ -14002,21 +14187,37 @@
 
                         const sy = Number(startYear.value) || (Number(currentClass.value) === 12 ? currentSchoolYear - 1 : currentSchoolYear);
                         const semGrade = (dateSchoolYear - sy) >= 1 ? 12 : 11;
+                        // 12/2 beginnt immer schon am 01.01. des Abiturjahres
+                        const halfNum = semGrade === 12
+                            ? (m >= 8 ? 1 : 2)
+                            : ((m >= 8 || m === 1) ? 1 : 2);
                         return `${semGrade}/${halfNum}`;
                     } else {
+                        const halfNum = (m >= 8 || m === 1) ? 1 : 2;
                         return `${currentClass.value}/${halfNum}`;
                     }
                 };
 
                 const autoSetCurrentHalfYear = () => {
-                    const saved = localStorage.getItem('sf_selected_half_year');
-                    if (saved && (halfYears.value || []).includes(saved)) {
+                    const computed = computeCurrentHalfYear(currentClass.value, startYear.value);
+                    let saved = null;
+                    let lastComputed = null;
+                    try {
+                        saved = localStorage.getItem('sf_selected_half_year');
+                        lastComputed = localStorage.getItem('sf_last_computed_half_year');
+                    } catch (_) {}
+
+                    // Wenn sich das automatisch berechnete aktuelle Halbjahr geändert hat (z. B. am 01.01. auf 12/2),
+                    // oder noch kein letztes berechnetes Halbjahr gespeichert wurde, automatisch auf computed wechseln.
+                    if (lastComputed === computed && saved && (halfYears.value || []).includes(saved)) {
                         selectedHalfYear.value = saved;
                         return;
                     }
-                    const computed = computeCurrentHalfYear(currentClass.value, startYear.value);
                     selectedHalfYear.value = computed;
-                    try { localStorage.setItem('sf_selected_half_year', computed); } catch (_) {}
+                    try {
+                        localStorage.setItem('sf_selected_half_year', computed);
+                        localStorage.setItem('sf_last_computed_half_year', computed);
+                    } catch (_) {}
                 };
 
                 // ── HEUTE-WIDGET ──
@@ -17707,7 +17908,7 @@
                 watch(calendarViewMode, () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderTime], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderTime], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
@@ -18201,12 +18402,12 @@
                     isFriendsOpen, confirmingRemoveFriendUid, memberSearchQuery, filteredAllMembers, filteredFriends,
                     isNotificationsOpen, friendsTab, allMembers, friends, socialLoading, sentRequests, notifications,
                     toastState, triggerToastAction, dismissToast,
-                    examRemindersEnabled, examReminderDays, examReminderTime, saveReminderSettings, requestPushPermission, pushSetupStatus, sendTestPushNotification, testPushSending,
+                    examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderTime, reminderHour, reminderMinute, stepReminderHour, stepReminderMinute, setReminderTimePreset, toggleReminderDayOption, saveReminderSettings, requestPushPermission, pushSetupStatus, sendTestPushNotification, testPushSending,
                     isNativeAndroidWidgetApp, widgetSyncBusy, syncAndroidWidgetsNow, rotateWidgetToken,
                     selectedFriend, pushNotificationSettings, unreadNotifications, incomingFriendRequests, notificationBadgeCount, getIncomingRequestFrom, isFriend, hasSentRequest, availableThemes, activeTheme, setTheme,
                     colorMode, setColorMode, isDarkMode, toggleDarkMode, GERMAN_STATES, federalState, tempFederalState, setFederalState, selectedDayHolidayInfo,
                     isCalendarStateDropdownOpen, isSettingsStateDropdownOpen, isSettingsRecapDropdownOpen, WEEKDAY_OPTIONS, getFederalStateName, getWeekdayName,
-                    activeCustomDropdown, toggleCustomDropdown, REMINDER_DAY_OPTIONS, getReminderDayLabel,
+                    activeCustomDropdown, toggleCustomDropdown, REMINDER_DAY_OPTIONS, getReminderDayLabel, getReminderDaysSummaryLabel,
                     saxonTargetGrade, stepTargetGrade, saxonTargetBreakdown, applyTargetAvgToOpenCoursesAndExams,
                     sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, markAllNotificationsRead,
                     comparisonData, comparisonSummary, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,

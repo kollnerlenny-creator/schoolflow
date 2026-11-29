@@ -57,8 +57,6 @@ function formatCountdownLabel(daysUntil) {
 function computeCurrentHalfYearBerlin(currentClassNum, startYear) {
   const todayStr = getBerlinTodayStr();
   const [y, m] = todayStr.split('-').map(Number);
-  const isFirstHalf = m >= 8 || m === 1;
-  const halfNum = isFirstHalf ? 1 : 2;
   const currentSchoolYear = m >= 8 ? y : y - 1;
   const cls = Number(currentClassNum) || 11;
   if (cls >= 11) {
@@ -68,18 +66,27 @@ function computeCurrentHalfYearBerlin(currentClassNum, startYear) {
       const diff = currentSchoolYear - sy;
       gradeLevel = diff >= 1 ? 12 : 11;
     }
-    return `${gradeLevel}/${halfNum}`;
+    const resolvedGrade = gradeLevel === 12 ? 12 : 11;
+    // 12/2 beginnt immer bereits am 01.01. des Abiturjahres
+    const halfNum = resolvedGrade === 12 ? (m >= 8 ? 1 : 2) : ((m >= 8 || m === 1) ? 1 : 2);
+    return `${resolvedGrade}/${halfNum}`;
   }
+  const halfNum = (m >= 8 || m === 1) ? 1 : 2;
   return `${cls}/${halfNum}`;
 }
 
 function determineSemesterFromDate(dateStr, fallbackHalfYear, currentClassNum, startYear) {
   if (!dateStr) return fallbackHalfYear;
-  const d = new Date(`${String(dateStr).slice(0, 10)}T12:00:00Z`);
-  if (Number.isNaN(d.getTime())) return fallbackHalfYear;
-  const m = d.getUTCMonth() + 1;
-  const y = d.getUTCFullYear();
-  const halfNum = (m >= 8 || m === 1) ? 1 : 2;
+  const raw = String(dateStr).slice(0, 10);
+  let y, m;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    [y, m] = raw.split('-').map(Number);
+  } else {
+    const d = new Date(`${raw}T12:00:00Z`);
+    if (Number.isNaN(d.getTime())) return fallbackHalfYear;
+    m = d.getUTCMonth() + 1;
+    y = d.getUTCFullYear();
+  }
 
   if (Number(currentClassNum) >= 11) {
     const todayParts = getBerlinTodayStr().split('-').map(Number);
@@ -89,8 +96,10 @@ function determineSemesterFromDate(dateStr, fallbackHalfYear, currentClassNum, s
     const dateSchoolYear = m >= 8 ? y : y - 1;
     const sy = Number(startYear) || (Number(currentClassNum) === 12 ? currentSchoolYear - 1 : currentSchoolYear);
     const semGrade = (dateSchoolYear - sy) >= 1 ? 12 : 11;
+    const halfNum = semGrade === 12 ? (m >= 8 ? 1 : 2) : ((m >= 8 || m === 1) ? 1 : 2);
     return `${semGrade}/${halfNum}`;
   }
+  const halfNum = (m >= 8 || m === 1) ? 1 : 2;
   return `${Number(currentClassNum) || 10}/${halfNum}`;
 }
 
@@ -229,6 +238,9 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
     reminders: {
       enabled: config.examRemindersEnabled === true,
       daysBefore: Number.isFinite(Number(config.examReminderDays)) ? Number(config.examReminderDays) : 1,
+      daysList: Array.isArray(config.examReminderDaysList) && config.examReminderDaysList.length > 0
+        ? Array.from(new Set(config.examReminderDaysList.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 30))).sort((a, b) => b - a)
+        : [Number.isFinite(Number(config.examReminderDays)) ? Number(config.examReminderDays) : 1],
       time: typeof config.examReminderTime === 'string' && /^\d{2}:\d{2}$/.test(config.examReminderTime) ? config.examReminderTime : '18:00',
     },
     updatedAt: new Date().toISOString(),

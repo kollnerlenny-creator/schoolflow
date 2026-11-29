@@ -50,22 +50,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <script src="/tailwindcss.js"></script>
-
-    <!-- GSAP + ScrollTrigger + Lenis Smooth Scroll -->
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
 
     <style>
         :root {
-            /* Schooly Cohesive 60-30-10 Design System:
-               60% Canvas: Deep Forest (#0f281c / #133122)
-               30% Structural Surfaces: Tinted Forest Glass (#163a28) & Hairlines
-               10% Accent: Warm Amber (#ff9e2c) paired with Crisp Cream (#f7f2e8) */
             --forest-void: #0f281c;
-            --forest-rich: #133122;
-            --forest-stage: #153626;
-            --forest-surface: #183e2b;
+            --forest-surface: #133122;
+            --forest-elevated: #173a28;
             --accent-amber: #ff9e2c;
             --accent-amber-bright: #ffb34d;
             --accent-amber-ink: #0d2419;
@@ -73,7 +65,7 @@
         }
 
         html {
-            scroll-behavior: auto;
+            scroll-behavior: smooth;
             background-color: var(--forest-void);
             overflow-x: clip;
         }
@@ -86,7 +78,7 @@
             overflow-x: clip;
         }
 
-        h1, h2, h3, h4, .font-epilogue {
+        h1, h2, h3, .font-epilogue {
             font-family: 'Epilogue', sans-serif;
             letter-spacing: -0.025em;
         }
@@ -95,362 +87,191 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+        /* Subtle quiet background grid */
+        .quiet-grid-bg {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none'%3E%3Cpath d='M56 0H0v56' stroke='%23f7f2e8' stroke-opacity='0.036' stroke-width='1'/%3E%3C/svg%3E");
+            background-size: 56px 56px;
         }
 
-        /* Unified architectural grid motif */
-        .hero-grid-bg {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none'%3E%3Cpath d='M48 0H0v48' stroke='%23f7f2e8' stroke-opacity='0.065' stroke-width='1'/%3E%3C/svg%3E");
-            background-size: 48px 48px;
-        }
-        .abi-grid-bg {
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none'%3E%3Cpath d='M48 0H0v48' stroke='%23ff9e2c' stroke-opacity='0.115' stroke-width='1'/%3E%3C/svg%3E");
-            background-size: 48px 48px;
+        .hero-radial-glow {
+            background: radial-gradient(ellipse 70% 55% at 62% 38%, rgba(36, 94, 65, 0.42) 0%, rgba(15, 40, 28, 0) 72%);
         }
 
-        /* Floating top navigation bar */
-        .landing-liquid-bar {
-            background-color: rgba(13, 36, 25, 0.88);
-            backdrop-filter: blur(20px) saturate(150%);
-            -webkit-backdrop-filter: blur(20px) saturate(150%);
-            border: 1px solid rgba(247, 242, 232, 0.14);
-            box-shadow: 0 18px 40px -12px rgba(4, 15, 10, 0.58);
-        }
-        .landing-liquid-drawer {
-            background-color: rgba(13, 36, 25, 0.97);
-            backdrop-filter: blur(24px) saturate(150%);
-            -webkit-backdrop-filter: blur(24px) saturate(150%);
-            border: 1px solid rgba(247, 242, 232, 0.16);
-            box-shadow: 0 24px 48px -10px rgba(4, 15, 10, 0.68);
-        }
-        .landing-liquid-glider {
-            position: absolute;
-            top: 4px;
-            bottom: 4px;
-            border-radius: 9999px;
-            background-color: #ff9e2c;
-            transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1), width 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-            z-index: 1;
-            pointer-events: none;
+        /* Header Bar */
+        .landing-header {
+            background-color: rgba(15, 40, 28, 0.78);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border-bottom: 1px solid rgba(247, 242, 232, 0.08);
         }
 
-        .hw-actor {
-            will-change: transform, opacity;
-            transform-style: preserve-3d;
-        }
-
-        .screen-layer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            object-position: bottom center;
-            opacity: 0;
-            transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-            pointer-events: none;
-            will-change: opacity;
-        }
-        .screen-layer.is-active {
-            opacity: 1;
-        }
-        #galleryTrack {
-            will-change: transform;
-        }
-
-        .tour-copy-block,
-        .abi-copy-block {
-            grid-column: 1;
-            grid-row: 1;
-            opacity: 0;
-            pointer-events: none;
-            will-change: transform, opacity;
-        }
-        .tour-copy-block.is-active,
-        .abi-copy-block.is-active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .scrub-line {
-            transform-origin: left center;
-            will-change: transform;
-        }
-
-        .manifesto-word {
-            display: inline-block;
-            will-change: opacity;
-        }
-
-        /* Primary Amber Action & Quiet Cream Header CTA */
-        .btn-amber {
-            background-color: #ff9e2c;
-            color: #0d2419;
-            transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, box-shadow 0.18s ease;
-            box-shadow: 0 10px 24px -8px rgba(255, 158, 44, 0.36);
-        }
-        .btn-amber:hover {
-            background-color: #ffb34d;
-            transform: translateY(-1px);
-            box-shadow: 0 14px 28px -8px rgba(255, 158, 44, 0.48);
-        }
-
-        .btn-cream-nav {
-            background-color: #f7f2e8;
-            color: #0d2419;
-            transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
-        }
-        .btn-cream-nav:hover {
-            background-color: #ff9e2c;
-            transform: translateY(-1px);
-        }
-
-        .btn-surface {
-            background-color: rgba(247, 242, 232, 0.06);
-            border: 1px solid rgba(247, 242, 232, 0.16);
-            color: #f7f2e8;
-            transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .btn-surface:hover {
-            background-color: rgba(247, 242, 232, 0.11);
-            border-color: rgba(255, 158, 44, 0.42);
-            transform: translateY(-1px);
-        }
+        /* Unified Platform Action Buttons */
         .btn-install-method {
-            background-color: rgba(247, 242, 232, 0.06);
-            border: 1px solid rgba(247, 242, 232, 0.18);
-            color: #f7f2e8;
-            transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease;
+            background-color: rgba(247, 242, 232, 0.055);
+            border: 1px solid rgba(247, 242, 232, 0.14);
+            color: var(--ink-cream);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, border-color 0.22s ease;
         }
         .btn-install-method:hover {
-            background-color: rgba(255, 158, 44, 0.14);
-            border-color: rgba(255, 158, 44, 0.65);
+            background-color: rgba(247, 242, 232, 0.1);
+            border-color: rgba(255, 158, 44, 0.52);
+            transform: translateY(-2px);
+        }
+        .btn-install-method:active {
+            transform: scale(0.985);
+        }
+
+        .btn-amber {
+            background-color: var(--accent-amber);
+            color: var(--accent-amber-ink);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+        }
+        .btn-amber:hover {
+            background-color: var(--accent-amber-bright);
             transform: translateY(-1px);
-            box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.45);
+        }
+        .btn-amber:active {
+            transform: scale(0.985);
         }
 
-        /* Unified Gallery Card Surface */
-        .gallery-bay {
-            background-color: #0e2419;
-            border: 1px solid rgba(247, 242, 232, 0.12);
-            transition: border-color 0.25s ease, background-color 0.25s ease;
+        /* Device Mockup Framing */
+        .desktop-frame {
+            background: #0b1c14;
+            border: 1px solid rgba(247, 242, 232, 0.14);
+            border-radius: 18px;
+            box-shadow: 0 36px 80px -24px rgba(3, 12, 8, 0.8);
+            overflow: hidden;
         }
-        .gallery-card {
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        .desktop-chrome {
+            height: 26px;
+            background: #122a1e;
+            border-bottom: 1px solid rgba(247, 242, 232, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 12px;
         }
-        @media (hover: hover) {
-            .gallery-card:hover {
-                transform: translateY(-4px);
-            }
-            .gallery-card:hover .gallery-bay {
-                background-color: #102a1d;
-                border-color: rgba(255, 158, 44, 0.46);
-            }
+        .desktop-chrome span {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: rgba(247, 242, 232, 0.2);
         }
 
-        .gallery-hw-canvas {
-            max-width: 98%;
-            max-height: 97%;
-            object-fit: contain;
+        .phone-frame {
+            background: #091710;
+            border: 1.5px solid rgba(247, 242, 232, 0.2);
+            border-radius: 28px;
+            padding: 7px;
+            box-shadow: 0 32px 68px -18px rgba(2, 10, 6, 0.88);
         }
-        @media (min-width: 1024px) {
-            .gallery-hw-canvas {
-                max-width: 96%;
-                max-height: 92%;
-            }
+        .phone-screen-clip {
+            border-radius: 21px;
+            overflow: hidden;
+            background: #0f281c;
+            position: relative;
+        }
+
+        /* Soft crossfade for screenshots */
+        .shot-layer {
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .shot-layer.is-hidden {
+            opacity: 0;
+            transform: translateY(8px) scale(0.988);
+            pointer-events: none;
+        }
+        .shot-layer.is-active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Showcase Tabs */
+        .showcase-tab {
+            border-bottom: 1px solid rgba(247, 242, 232, 0.1);
+            transition: border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease;
+            opacity: 0.56;
+        }
+        .showcase-tab:hover {
+            opacity: 0.86;
+        }
+        .showcase-tab.is-active {
+            opacity: 1;
+            border-color: var(--accent-amber);
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .screen-layer,
-            .gallery-card {
+            html { scroll-behavior: auto; }
+            .shot-layer, .btn-install-method, .btn-amber {
                 transition: none !important;
             }
-            .manifesto-word {
-                opacity: 1 !important;
-            }
-            .landing-logo-wrap,
-            #landingLoaderBar {
-                animation: none !important;
-            }
-        }
-
-        /* Schooly Preloader */
-        html.landing-loading,
-        html.landing-loading body {
-            overflow: hidden !important;
-        }
-        @keyframes landingLogoReveal {
-            0% {
-                opacity: 0;
-                transform: translateY(12px) scale(0.94);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-        @keyframes landingLoaderSweep {
-            0% {
-                transform: scaleX(0.16);
-            }
-            100% {
-                transform: scaleX(0.88);
-            }
-        }
-        .landing-logo-wrap {
-            animation: landingLogoReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        #landingLoaderBar {
-            transform-origin: left center;
-            animation: landingLoaderSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
     </style>
-    <script>
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            document.documentElement.classList.add('landing-loading');
-        }
-    </script>
 </head>
-<body id="top" class="min-h-screen flex flex-col bg-[#0f281c] text-[#f7f2e8] selection:bg-[#ff9e2c] selection:text-[#0d2419]">
+<body id="top" class="selection:bg-[#ff9e2c] selection:text-[#0d2419]">
 
-    <!-- SCHOOLY LOGO PRELOADER -->
-    <div id="landingPreloader" class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#0f281c] px-6 transition-opacity duration-400" aria-live="polite" aria-label="schooly wird geladen">
-        <div class="hero-grid-bg pointer-events-none absolute inset-0 opacity-75" aria-hidden="true"></div>
-        <div id="landingPreloaderInner" class="relative z-10 flex flex-col items-center justify-center gap-5 transition-all duration-400">
-            <div class="flex items-center justify-center p-6 rounded-2xl bg-[#133122] border border-white/12">
-                <div class="landing-logo-wrap flex items-center justify-center">
-                    <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-12 sm:h-16 w-auto object-contain" />
-                </div>
-            </div>
-            <div class="flex flex-col items-center gap-2">
-                <div class="w-40 sm:w-44 h-[2px] rounded-full bg-white/15 overflow-hidden">
-                    <div id="landingLoaderBar" class="h-full w-full rounded-full bg-[#ff9e2c]"></div>
-                </div>
-                <span class="text-xs font-semibold tracking-wide text-[#f7f2e8]/75">schooly wird geladen</span>
-            </div>
-        </div>
-    </div>
-    <script>
-        window.__dismissLandingPreloader = function() {
-            var pre = document.getElementById('landingPreloader');
-            var inner = document.getElementById('landingPreloaderInner');
-            var bar = document.getElementById('landingLoaderBar');
-            if (!pre || pre.dataset.dismissed === '1') return;
-            pre.dataset.dismissed = '1';
-            if (bar) {
-                bar.style.animation = 'none';
-                bar.style.transform = 'scaleX(1)';
-            }
-            if (inner) {
-                inner.style.opacity = '0';
-                inner.style.transform = 'translateY(-8px) scale(0.97)';
-            }
-            setTimeout(function() {
-                pre.style.opacity = '0';
-                pre.style.pointerEvents = 'none';
-                document.documentElement.classList.remove('landing-loading');
-                window.dispatchEvent(new CustomEvent('landingPreloaderHidden'));
-                setTimeout(function() {
-                    if (pre.parentNode) pre.parentNode.removeChild(pre);
-                }, 420);
-            }, 120);
-        };
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            window.__dismissLandingPreloader();
-        } else {
-            setTimeout(function() {
-                window.__dismissLandingPreloader();
-            }, 2600);
-        }
-    </script>
-
-    <!-- Verified Local App Screenshots -->
-    <div class="hidden" aria-hidden="true">
-        <img id="tex-dash-mobile" src="/assets/screenshot_dashboard_mobile.png" alt="" />
-        <img id="tex-dash-dark-mobile" src="/assets/screenshot_dashboard_dark_mobile.png" alt="" />
-        <img id="tex-dash-laptop" src="/assets/screenshot_dashboard.png" alt="" />
-        <img id="tex-faecher-mobile" src="/assets/screenshot_faecher_mobile.png" alt="" />
-        <img id="tex-wunschnote-mobile" src="/assets/screenshot_wunschnote_mobile.png" alt="" />
-        <img id="tex-aufgaben-mobile" src="/assets/screenshot_aufgaben_mobile.png" alt="" />
-        <img id="tex-stundenplan-mobile" src="/assets/screenshot_stundenplan_mobile.png" alt="" />
-        <img id="tex-insights-mobile" src="/assets/screenshot_insights_charts_mobile.png" alt="" />
-        <img id="tex-recap-mobile" src="/assets/screenshot_recap_mobile.png" alt="" />
-        <img id="tex-kalender-laptop" src="/assets/screenshot_kalender_laptop.png" alt="" />
-        <img id="tex-kalender-mobile" src="/assets/screenshot_kalender_mobile.png" alt="" />
-        <img id="tex-abi-laptop" src="/assets/screenshot_abi_laptop.png" alt="" />
-        <img id="tex-abi-mobile" src="/assets/screenshot_abi_mobile.png" alt="" />
-        <img id="tex-abi-kocheck-mobile" src="/assets/screenshot_abi_kocheck_mobile.png" alt="" />
-        <img id="tex-pdf-mobile" src="/assets/screenshot_pdf_mobile.png" alt="" />
-    </div>
-
-    <!-- UNIFIED TOP BAR CONTRACT (Brand — 5 Links — 1 Primary Action) -->
-    <header class="fixed top-3 sm:top-4 inset-x-0 z-50 px-3 sm:px-6 pointer-events-none">
-        <div class="landing-liquid-bar pointer-events-auto relative max-w-[1280px] mx-auto rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-4 sm:gap-8 overflow-hidden">
-            <a href="#top" class="flex items-center whitespace-nowrap shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-[#ff9e2c]">
-                <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-5 sm:h-6 w-auto object-contain" />
+    <!-- CLEAN SINGLE-ROW HEADER -->
+    <header class="landing-header fixed top-0 inset-x-0 z-50">
+        <div class="max-w-[1160px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
+            <a href="#top" class="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
+                <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-6 sm:h-7 w-auto object-contain" />
             </a>
 
-            <nav id="landingGlassNav" class="hidden md:flex relative items-center p-1 rounded-full bg-white/[0.04] border border-white/[0.1]" aria-label="Hauptnavigation">
-                <div id="landingNavGlider" class="landing-liquid-glider" style="opacity: 0;" aria-hidden="true"></div>
-                <a href="#top" data-nav-sec="top" class="landing-nav-pill relative z-10 px-3.5 py-1.5 rounded-full text-[13px] font-bold text-[#0d2419] transition-colors whitespace-nowrap shrink-0">Start</a>
-                <a href="#manifesto" data-nav-sec="manifesto" class="landing-nav-pill relative z-10 px-3.5 py-1.5 rounded-full text-[13px] font-bold text-[#f7f2e8]/85 transition-colors whitespace-nowrap shrink-0">Prinzip</a>
-                <a href="#tour" data-nav-sec="tour" class="landing-nav-pill relative z-10 px-3.5 py-1.5 rounded-full text-[13px] font-bold text-[#f7f2e8]/85 transition-colors whitespace-nowrap shrink-0">Einblick</a>
-                <a href="#funktionen" data-nav-sec="funktionen" class="landing-nav-pill relative z-10 px-3.5 py-1.5 rounded-full text-[13px] font-bold text-[#f7f2e8]/85 transition-colors whitespace-nowrap shrink-0">Funktionen</a>
-                <a href="#abitur" data-nav-sec="abitur" class="landing-nav-pill relative z-10 px-3.5 py-1.5 rounded-full text-[13px] font-bold text-[#f7f2e8]/85 transition-colors whitespace-nowrap shrink-0">Abitur</a>
+            <nav class="hidden md:flex items-center gap-8 text-[13.5px] font-semibold text-[#f7f2e8]/75" aria-label="Hauptnavigation">
+                <a href="#einblick" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Einblick</a>
+                <a href="#funktionen" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Funktionen</a>
+                <a href="#download" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Download</a>
             </nav>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="btn-cream-nav inline-flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-[13px] font-extrabold whitespace-nowrap shrink-0 min-h-[38px]">
-                    <span>App starten</span>
+            <div class="flex items-center gap-2.5">
+                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer"
+                   class="btn-amber inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-[13px] font-extrabold whitespace-nowrap shrink-0">
+                    <span>App öffnen</span>
                     <span aria-hidden="true">→</span>
                 </a>
-                <button id="mobileNavBtn" type="button" aria-expanded="false" aria-controls="mobileNavDrawer" aria-label="Menü öffnen" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-white/18 bg-white/[0.06] text-[#f7f2e8] cursor-pointer">
-                    <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                        <line x1="4" y1="7" x2="20" y2="7"></line>
-                        <line x1="4" y1="12" x2="20" y2="12"></line>
-                        <line x1="4" y1="17" x2="20" y2="17"></line>
+                <button id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="mobileMenuDrawer" aria-label="Menü"
+                        class="md:hidden w-9 h-9 rounded-full border border-white/15 bg-white/[0.05] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">
+                    <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="4" y1="8" x2="20" y2="8" />
+                        <line x1="4" y1="16" x2="20" y2="16" />
                     </svg>
                 </button>
             </div>
         </div>
 
-        <div id="mobileNavDrawer" class="hidden md:hidden pointer-events-auto max-w-[1280px] mx-auto mt-2.5 rounded-2xl landing-liquid-drawer px-3.5 py-3 space-y-1">
-            <a href="#manifesto" class="block py-2.5 px-3.5 rounded-xl text-sm font-bold text-[#f7f2e8] hover:bg-white/[0.08]">01 · Prinzip</a>
-            <a href="#tour" class="block py-2.5 px-3.5 rounded-xl text-sm font-bold text-[#f7f2e8] hover:bg-white/[0.08]">02 · Live-Einblick</a>
-            <a href="#funktionen" class="block py-2.5 px-3.5 rounded-xl text-sm font-bold text-[#f7f2e8] hover:bg-white/[0.08]">03 · Alle Ansichten</a>
-            <a href="#themes" class="block py-2.5 px-3.5 rounded-xl text-sm font-bold text-[#f7f2e8] hover:bg-white/[0.08]">04 · Light &amp; Dark Mode</a>
-            <a href="#abitur" class="block py-2.5 px-3.5 rounded-xl text-sm font-bold text-[#f7f2e8] hover:bg-white/[0.08]">05 · Oberstufe &amp; Abitur</a>
+        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-white/10 bg-[#0f281c]/98 px-5 py-3 space-y-1">
+            <a href="#einblick" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Einblick</a>
+            <a href="#funktionen" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Funktionen</a>
+            <a href="#download" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Download</a>
         </div>
     </header>
 
-    <main class="flex-1">
+    <main>
 
-        <!-- HERO BAND -->
-        <section id="hero" class="relative bg-[#0f281c] text-[#f7f2e8] pt-[88px] sm:pt-[104px] pb-10 sm:pb-14 lg:pt-[96px] lg:pb-12 lg:min-h-[100svh] flex items-center overflow-x-clip">
-            <div id="heroGridLayer" class="hero-grid-bg pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <!-- SECTION 1: CALM HERO WITH BALANCED DEVICE SHOWCASE -->
+        <section class="relative pt-28 sm:pt-32 pb-16 sm:pb-24 overflow-hidden">
+            <div class="quiet-grid-bg pointer-events-none absolute inset-0" aria-hidden="true"></div>
+            <div class="hero-radial-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
-            <div class="w-full max-w-[1280px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-10 lg:gap-8 items-center relative z-10">
-                <div id="heroCopyWrap" class="lg:col-span-5 space-y-4 sm:space-y-5">
-                    <div class="hero-enter text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">
-                        All-in-One Schul-App · Klasse 5 bis Abitur
+            <div class="relative z-10 max-w-[1160px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+                <!-- Left Copy -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="hero-stagger text-[13px] font-bold text-[#ff9e2c] tracking-[0.01em]">
+                        Klasse 5 bis Abitur · Kostenlos &amp; werbefrei
                     </div>
 
-                    <h1 class="hero-enter font-epilogue font-black text-[#f7f2e8] leading-[1.06]" style="font-size: clamp(1.9rem, 3.85vw, 3.55rem); text-wrap: balance;">
-                        Dein Schulalltag. <span class="text-[#ff9e2c]">Endlich an einem Ort.</span>
+                    <h1 class="hero-stagger font-epilogue font-black text-[#f7f2e8] leading-[1.06]" style="font-size: clamp(2.25rem, 4.3vw, 3.7rem); text-wrap: balance;">
+                        Dein Schulalltag. <span class="text-[#ff9e2c]">Endlich klar.</span>
                     </h1>
 
-                    <p class="hero-enter text-[14.5px] sm:text-[16.5px] text-[#f7f2e8]/82 leading-[1.6] max-w-xl font-medium">
-                        Noten mit exakter Gewichtung, Wunschnoten-Rechner, Stundenplan, Aufgaben, Google-Kalender-Sync und Abitur-Check — synchron auf <strong class="text-[#f7f2e8] font-bold">Smartphone &amp; Laptop</strong>.
+                    <p class="hero-stagger text-[15.5px] sm:text-[17px] text-[#f7f2e8]/76 leading-[1.6] max-w-lg font-medium">
+                        Noten mit exakter Gewichtung, Wunschnoten-Rechner, Stundenplan, Aufgaben und Abitur-Check — synchron auf Smartphone und Laptop.
                     </p>
 
-                    <div class="hero-enter grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                        <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
+                    <!-- Uniform Install / Start Methods -->
+                    <div class="hero-stagger grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 max-w-xl">
+                        <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer"
+                           class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
                             <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="9" />
@@ -460,10 +281,12 @@
                             </span>
                             <span class="min-w-0 leading-tight">
                                 <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Web-App</span>
-                                <span class="block text-[11px] font-semibold text-[#f7f2e8]/65 truncate">Browser &amp; PC</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Browser &amp; PC</span>
                             </span>
                         </a>
-                        <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk" class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
+
+                        <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk"
+                           class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
                             <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 3v12" />
@@ -473,10 +296,12 @@
                             </span>
                             <span class="min-w-0 leading-tight">
                                 <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Android APK</span>
-                                <span class="block text-[11px] font-semibold text-[#f7f2e8]/65 truncate">Mit Widgets</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Mit Widgets</span>
                             </span>
                         </a>
-                        <button type="button" data-open-ios-install class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left cursor-pointer">
+
+                        <button type="button" data-open-ios-install
+                                class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left cursor-pointer">
                             <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="7" y="2.5" width="10" height="19" rx="2.2" />
@@ -484,655 +309,234 @@
                                 </svg>
                             </span>
                             <span class="min-w-0 leading-tight">
-                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">iPhone &amp; iPad</span>
-                                <span class="block text-[11px] font-semibold text-[#f7f2e8]/65 truncate">Home-Bildschirm</span>
+                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">iPhone</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Home-Bildschirm</span>
                             </span>
                         </button>
                     </div>
-
-                    <div class="hero-enter pt-4 border-t border-white/12 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs sm:text-[13px] font-semibold text-[#f7f2e8]/75">
-                        <span class="tabular-nums whitespace-nowrap text-[#ff9e2c]">0 € kostenlos</span>
-                        <span aria-hidden="true">·</span>
-                        <span class="whitespace-nowrap">Noten 1–6 &amp; 0–15 Pkt.</span>
-                        <span aria-hidden="true">·</span>
-                        <a href="https://www.instagram.com/schooly.app/" target="_blank" rel="noopener noreferrer" class="whitespace-nowrap text-[#f7f2e8] hover:text-[#ff9e2c] transition-colors">@schooly.app ↗</a>
-                    </div>
                 </div>
 
-                <div class="lg:col-span-7 relative space-y-3 sm:space-y-4">
-                    <div id="heroStageWrap" class="relative overflow-visible w-full h-[clamp(340px,49svh,440px)] sm:h-[clamp(400px,52svh,480px)] lg:h-[clamp(320px,54svh,520px)] flex items-center justify-center">
-                        <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[88%] aspect-square rounded-full border border-white/[0.08]"></div>
-                        <div class="pointer-events-none absolute inset-x-[4%] bottom-[8%] h-px bg-white/15"></div>
-
-                        <div id="heroMacActor" class="hw-actor hidden lg:block absolute right-[0%] bottom-[8%] h-[83%] max-w-[85%] aspect-[480/355] pointer-events-none">
-                            <canvas id="heroMacCanvas" class="w-full h-full block object-contain object-bottom"></canvas>
+                <!-- Right Curated Device Pair (1 Desktop + 1 Floating Phone) -->
+                <div class="lg:col-span-6 hero-visual relative flex flex-col items-center lg:items-end">
+                    <div class="relative w-full max-w-[540px] pt-2 pb-4 sm:pb-6">
+                        <!-- Desktop Frame (hidden on tiny phones for clean layout) -->
+                        <div class="hidden sm:block desktop-frame ml-auto w-[92%]">
+                            <div class="desktop-chrome" aria-hidden="true">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <img src="/assets/screenshot_dashboard.png" alt="schooly Desktop Dashboard"
+                                 class="w-full h-auto block object-cover" loading="eager" />
                         </div>
 
-                        <div id="heroPhoneActor" class="hw-actor absolute inset-x-0 mx-auto lg:inset-x-auto lg:mx-0 lg:left-[3%] bottom-[2%] h-[94%] lg:h-[82%] max-w-[80%] lg:max-w-[38%] aspect-[320/610] z-10 pointer-events-none">
-                            <canvas id="heroPhoneLightCanvas" class="screen-layer is-active"></canvas>
-                            <canvas id="heroPhoneDarkCanvas" class="screen-layer"></canvas>
+                        <!-- Floating Mobile Frame -->
+                        <div id="heroFloatPhone" class="phone-frame mx-auto sm:mx-0 sm:absolute sm:left-0 sm:bottom-0 w-[215px] sm:w-[188px] lg:w-[200px]">
+                            <div class="phone-screen-clip aspect-[9/19.2]">
+                                <img id="heroPhoneLight" src="/assets/screenshot_dashboard_mobile.png" alt="schooly Mobile Light Mode"
+                                     class="shot-layer is-active w-full h-full object-cover object-top" />
+                                <img id="heroPhoneDark" src="/assets/screenshot_dashboard_dark_mobile.png" alt="schooly Mobile Dark Mode"
+                                     class="shot-layer is-hidden absolute inset-0 w-full h-full object-cover object-top" />
+                            </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-center lg:justify-between gap-2.5 pt-1">
-                        <div class="hidden lg:inline-flex items-center p-1 rounded-xl bg-white/[0.05] border border-white/[0.12]" role="tablist" aria-label="Geräteansicht wählen">
-                            <button type="button" data-hero-mode="duo" class="hero-mode-btn px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#ff9e2c] text-[#0d2419] shadow-sm transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                <span class="sm:hidden">Beide</span>
-                                <span class="hidden sm:inline">Handy &amp; Laptop</span>
-                            </button>
-                            <button type="button" data-hero-mode="phone" class="hero-mode-btn px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/75 hover:text-[#f7f2e8] transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                <span class="sm:hidden">Handy</span>
-                                <span class="hidden sm:inline">Smartphone</span>
-                            </button>
-                            <button type="button" data-hero-mode="laptop" class="hero-mode-btn px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/75 hover:text-[#f7f2e8] transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                Laptop
-                            </button>
-                        </div>
-
-                        <button type="button" id="heroDarkToggleBtn" aria-pressed="false" class="btn-surface inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer min-h-[42px] whitespace-nowrap shrink-0">
-                            <span id="heroThemeLabel" class="hidden sm:inline">Dark Mode Vorschau</span>
-                            <span id="heroThemeLabelMobile" class="sm:hidden">Dark Mode Vorschau</span>
-                        </button>
-                    </div>
+                    <!-- Subtle Theme Toggle -->
+                    <button type="button" id="heroThemeToggle" aria-pressed="false"
+                            class="mt-2 sm:mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/14 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-[#f7f2e8]/80 hover:text-[#f7f2e8] transition-colors cursor-pointer">
+                        <span id="heroThemeDot" class="w-2 h-2 rounded-full bg-[#ff9e2c]" aria-hidden="true"></span>
+                        <span id="heroThemeText">Dark Mode ansehen</span>
+                    </button>
                 </div>
             </div>
         </section>
 
-        <!-- 01 · DAS PRINZIP -->
-        <section id="manifesto" class="scroll-mt-20 relative bg-[#133122] text-[#f7f2e8] py-14 sm:py-20 lg:py-24 border-t border-white/[0.08] overflow-x-clip">
-            <div class="max-w-[1280px] mx-auto px-5 sm:px-8 space-y-8 sm:space-y-12 relative z-10">
-                <div class="flex items-center justify-between gap-4">
-                    <span class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">01 · Das Prinzip</span>
-                    <span class="text-xs font-semibold text-[#f7f2e8]/65 hidden sm:inline">Eine App für den gesamten Schulalltag</span>
-                </div>
+        <!-- SECTION 2: CURATED APP EINBLICK (4 SELECTED SCREENSHOTS WITH GENTLE CROSSFADE) -->
+        <section id="einblick" class="scroll-mt-20 bg-[#133122] py-16 sm:py-24 border-t border-white/[0.08]">
+            <div class="max-w-[1160px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
 
-                <h2 id="manifestoHeading" class="font-epilogue font-bold text-[#f7f2e8] leading-[1.22] max-w-5xl" style="font-size: clamp(1.38rem, 3vw, 2.75rem); text-wrap: balance;">
-                    Schluss mit Excel-Tabellen, fünf verschiedenen Apps und verlorenen Zetteln. schooly verbindet Fächer, Termine, Aufgaben und dein Abitur in einer klaren Oberfläche.
-                </h2>
-
-                <div class="w-full h-px bg-white/12 overflow-hidden">
-                    <div id="manifestoLine" class="scrub-line h-full w-full bg-[#ff9e2c]" style="transform: scaleX(0.12);"></div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8 md:gap-10 pt-2">
-                    <div class="manifesto-pillar space-y-2 p-5 md:p-0 rounded-2xl md:rounded-none bg-[#0f281c]/75 md:bg-transparent border border-white/10 md:border-0">
-                        <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">01 · Alles verknüpft</div>
-                        <h3 class="font-epilogue font-bold text-base sm:text-xl text-[#f7f2e8]">Eine Eingabe, alles aktuell.</h3>
-                        <p class="text-sm text-[#f7f2e8]/78 leading-relaxed font-medium">
-                            Trägst du eine Klausur ein, aktualisieren sich Countdown, Google Kalender und deine Fachgewichtung automatisch.
-                        </p>
-                    </div>
-                    <div class="manifesto-pillar space-y-2 p-5 md:p-0 rounded-2xl md:rounded-none bg-[#0f281c]/75 md:bg-transparent border border-white/10 md:border-0">
-                        <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">02 · Rechnerisch exakt</div>
-                        <h3 class="font-epilogue font-bold text-base sm:text-xl text-[#f7f2e8]">Von Klasse 5 bis zum Abitur.</h3>
-                        <p class="text-sm text-[#f7f2e8]/78 leading-relaxed font-medium">
-                            Unterstützt Noten von 1 bis 6 genauso exakt wie 0–15 Punkte, LK-Faktor und Streichungs-Logik.
-                        </p>
-                    </div>
-                    <div class="manifesto-pillar space-y-2 p-5 md:p-0 rounded-2xl md:rounded-none bg-[#0f281c]/75 md:bg-transparent border border-white/10 md:border-0">
-                        <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">03 · Ohne Ablenkung</div>
-                        <h3 class="font-epilogue font-bold text-base sm:text-xl text-[#f7f2e8]">Kostenlos und werbefrei.</h3>
-                        <p class="text-sm text-[#f7f2e8]/78 leading-relaxed font-medium">
-                            Kein Abo, keine versteckten Kosten, keine Werbung. Anmelden und auf jedem Gerät direkt weiterarbeiten.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 02 · LIVE-EINBLICK (#tour) — UNIFIED PINNED SCROLL STAGE (MOBILE & DESKTOP) -->
-        <section id="tour" class="scroll-mt-0 relative bg-[#0f281c] text-[#f7f2e8] border-t border-white/[0.08] overflow-x-clip">
-            <div id="tourPinWrap" class="min-h-[100svh] w-full flex flex-col justify-between pt-[70px] pb-3 sm:pt-[94px] sm:pb-6 lg:pt-[86px] lg:pb-6 space-y-2 sm:space-y-4 lg:space-y-3">
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 space-y-2 sm:space-y-3 relative z-30">
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">02 · Live-Einblick</span>
-                        <div class="flex items-center gap-2.5 sm:gap-3 text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 tabular-nums">
-                            <span id="tourStepCounter">Kapitel 01 / 04</span>
-                            <div class="w-16 sm:w-24 h-1 rounded-full bg-white/15 overflow-hidden">
-                                <div id="tourProgressFill" class="h-full w-full bg-[#ff9e2c] origin-left" style="transform: scaleX(0.08);"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.05] border border-white/[0.12] w-full sm:w-auto" role="tablist" aria-label="Einblick Kapitel">
-                        <button type="button" data-tour-step="0" class="tour-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold bg-[#ff9e2c] text-[#0d2419] shadow-sm transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            01 Sync
-                        </button>
-                        <button type="button" data-tour-step="1" class="tour-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            02 Noten
-                        </button>
-                        <button type="button" data-tour-step="2" class="tour-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            03 Planer
-                        </button>
-                        <button type="button" data-tour-step="3" class="tour-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            04 Abitur
-                        </button>
-                    </div>
-                </div>
-
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-6 lg:gap-8 items-center py-0.5 relative z-20">
-                    <div id="tourStageTouch" class="lg:col-span-7 relative w-full h-[clamp(235px,37.5svh,390px)] sm:h-[clamp(320px,44svh,420px)] lg:h-[clamp(270px,48svh,490px)] flex items-center justify-center touch-pan-y">
-                        <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[88%] aspect-square rounded-full border border-white/[0.08]"></div>
-                        <div class="pointer-events-none absolute inset-x-[4%] bottom-[8%] h-px bg-white/15"></div>
-
-                        <div id="tourMacActor" class="hw-actor hidden lg:block absolute h-[82%] max-w-[82%] aspect-[480/355]" style="left: 14%; bottom: 9%;">
-                            <canvas id="tourMacScreen0" class="screen-layer is-active"></canvas>
-                            <canvas id="tourMacScreen1" class="screen-layer"></canvas>
-                            <canvas id="tourMacScreen2" class="screen-layer"></canvas>
-                        </div>
-
-                        <div id="tourPhoneActor" class="hw-actor absolute inset-x-0 mx-auto lg:inset-x-auto lg:mx-0 lg:left-[3%] bottom-[2%] h-[95%] lg:h-[80%] max-w-[80%] lg:max-w-[36%] aspect-[320/610] z-20">
-                            <canvas id="tourPhoneScreen0" class="screen-layer is-active"></canvas>
-                            <canvas id="tourPhoneScreen1" class="screen-layer"></canvas>
-                            <canvas id="tourPhoneScreen2" class="screen-layer"></canvas>
-                            <canvas id="tourPhoneScreen3" class="screen-layer"></canvas>
-                            <canvas id="tourPhoneScreen4" class="screen-layer"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-5 grid grid-cols-1 items-center">
-                        <div id="tourCopy0" class="tour-copy-block is-active flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">01 / 04 · Live-Sync</div>
-                            <h3 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Ein Konto. Handy und Laptop immer synchron.
-                            </h3>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Trage eine Note unterwegs in Sekunden ein — und sieh denselben Schnitt, alle Aufgaben und deinen Wochenplan sofort am Laptop.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>Smartphone · Tablet · Laptop</span>
-                                <span class="text-[#ff9e2c]">Live-Abgleich</span>
-                            </div>
-                        </div>
-
-                        <div id="tourCopy1" class="tour-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">02 / 04 · Fächer &amp; Wunschnote</div>
-                            <h3 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Jede Gewichtung exakt. Zielnote vor der Klausur.
-                            </h3>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Schriftliche und mündliche Anteile sowie der LK-Faktor greifen halbjahresgenau. Der Wunschnoten-Rechner zeigt dir vorab, welche Punktzahl du brauchst.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>LK / GK &amp; Prozentanteile</span>
-                                <span class="text-[#ff9e2c]">0–15 Pkt. &amp; 1–6</span>
-                            </div>
-                        </div>
-
-                        <div id="tourCopy2" class="tour-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">03 / 04 · Stundenplan &amp; Kalender</div>
-                            <h3 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Termine, Wochenplan &amp; Google Kalender vereint.
-                            </h3>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Behalte Hausaufgaben, Klausuren und die Schulferien aller 16 Bundesländer im Blick — inklusive 1-Klick-Sync in deinen Google Kalender.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>Alle 16 Bundesländer Ferien</span>
-                                <span class="text-[#ff9e2c]">Google-Sync</span>
-                            </div>
-                        </div>
-
-                        <div id="tourCopy3" class="tour-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">04 / 04 · Abitur &amp; PDF-Export</div>
-                            <h3 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                40 Kurse, Streichungen &amp; Bestehens-Check ohne Excel.
-                            </h3>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Automatische Einbringungs-Logik für Block I, P1–P5 Simulation, Prüfung aller 5 Abitur-Kriterien und fertiger PDF-Notenspiegel per Klick.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>Inkl. 1-Klick PDF-Notenspiegel</span>
-                                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="text-[#ff9e2c] hover:underline">Jetzt ansehen →</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="border-t border-white/[0.08]">
-                    <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-2 sm:py-3 flex items-center justify-between gap-3 text-[11px] sm:text-xs font-semibold text-[#f7f2e8]/65">
-                        <span id="tourCaptionText" class="truncate">01 / 04 · Echtzeit-Sync zwischen Smartphone und Laptop</span>
-                        <span class="lg:hidden text-[#ff9e2c] font-bold shrink-0">Scrollen ↓</span>
-                        <span class="hidden lg:inline text-[#ff9e2c] font-bold shrink-0">schooly · Handy &amp; Laptop</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 03 · ALLE ANSICHTEN (#funktionen) — UNIFIED HORIZONTAL SCROLL GALLERY -->
-        <section id="funktionen" class="scroll-mt-0 relative bg-[#133122] text-[#f7f2e8] border-t border-white/[0.08] overflow-x-clip">
-            <div id="funktionenPinWrap" class="min-h-[100svh] flex flex-col justify-center pt-[72px] pb-4 sm:pt-[94px] sm:pb-8 lg:pt-[86px] lg:pb-8">
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 mb-3.5 sm:mb-5 flex flex-col md:flex-row md:items-end justify-between gap-2.5 sm:gap-4">
-                    <div class="max-w-2xl space-y-1 sm:space-y-2 reveal-up">
-                        <div class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">03 · Alle Ansichten</div>
-                        <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.36rem, 3.1vw, 2.65rem); text-wrap: balance;">
-                            Jedes Werkzeug genau dann, wenn du es <span class="text-[#ff9e2c]">brauchst.</span>
+                <!-- Left Selector Tabs (4 Clear Views) -->
+                <div class="lg:col-span-6 space-y-6 reveal-block">
+                    <div class="space-y-2">
+                        <div class="text-xs font-bold text-[#ff9e2c]">Einblick in die App</div>
+                        <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.1]" style="font-size: clamp(1.65rem, 3vw, 2.5rem); text-wrap: balance;">
+                            Nur das, was du wirklich brauchst.
                         </h2>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between md:justify-end gap-3 reveal-up">
-                        <div class="hidden lg:inline-flex items-center p-1 rounded-xl bg-white/[0.05] border border-white/[0.12]" role="tablist" aria-label="Ansichten filtern">
-                            <button type="button" data-gallery-filter="all" class="gallery-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[#ff9e2c] text-[#0d2419] shadow-sm transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                Alle (9)
-                            </button>
-                            <button type="button" data-gallery-filter="mobile" class="gallery-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                Smartphone
-                            </button>
-                            <button type="button" data-gallery-filter="laptop" class="gallery-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                                Laptop
-                            </button>
-                        </div>
-
-                        <div class="flex items-center gap-2.5 text-xs font-bold text-[#f7f2e8]/80 tabular-nums">
-                            <span id="galleryProgressLabel">01 / 09</span>
-                            <div class="w-16 sm:w-24 h-1 rounded-full bg-white/15 overflow-hidden">
-                                <div id="galleryProgressFill" class="h-full w-full bg-[#ff9e2c] origin-left" style="transform: scaleX(0.11);"></div>
+                    <div class="divide-y divide-white/[0.08]" role="tablist" aria-label="App-Ansichten">
+                        <button type="button" role="tab" aria-selected="true" data-shot-index="0"
+                                class="showcase-tab is-active w-full text-left py-4 flex items-baseline justify-between gap-4 cursor-pointer">
+                            <div>
+                                <div class="font-epilogue font-bold text-base sm:text-lg text-[#f7f2e8]">01 · Dashboard &amp; Schnitt</div>
+                                <p class="text-xs sm:text-[13.5px] text-[#f7f2e8]/72 mt-1 leading-relaxed">
+                                    Dein aktueller Punkteschnitt, alle Fächer im gewählten Halbjahr und der Countdown bis zur nächsten Klausur.
+                                </p>
                             </div>
-                        </div>
+                        </button>
+
+                        <button type="button" role="tab" aria-selected="false" data-shot-index="1"
+                                class="showcase-tab w-full text-left py-4 flex items-baseline justify-between gap-4 cursor-pointer">
+                            <div>
+                                <div class="font-epilogue font-bold text-base sm:text-lg text-[#f7f2e8]">02 · Wunschnoten-Rechner</div>
+                                <p class="text-xs sm:text-[13.5px] text-[#f7f2e8]/72 mt-1 leading-relaxed">
+                                    Sieh sofort, welche Note du in der nächsten Prüfung brauchst, um deinen Wunschschnitt zu halten oder zu knacken.
+                                </p>
+                            </div>
+                        </button>
+
+                        <button type="button" role="tab" aria-selected="false" data-shot-index="2"
+                                class="showcase-tab w-full text-left py-4 flex items-baseline justify-between gap-4 cursor-pointer">
+                            <div>
+                                <div class="font-epilogue font-bold text-base sm:text-lg text-[#f7f2e8]">03 · Kalender, Stundenplan &amp; Push</div>
+                                <p class="text-xs sm:text-[13.5px] text-[#f7f2e8]/72 mt-1 leading-relaxed">
+                                    Ferien für alle 16 Bundesländer, Google-Kalender-Sync und flexible Erinnerungen — auch direkt als Android-Widget.
+                                </p>
+                            </div>
+                        </button>
+
+                        <button type="button" role="tab" aria-selected="false" data-shot-index="3"
+                                class="showcase-tab w-full text-left py-4 flex items-baseline justify-between gap-4 cursor-pointer">
+                            <div>
+                                <div class="font-epilogue font-bold text-base sm:text-lg text-[#f7f2e8]">04 · Oberstufe &amp; Abitur-Check</div>
+                                <p class="text-xs sm:text-[13.5px] text-[#f7f2e8]/72 mt-1 leading-relaxed">
+                                    Alle 40 einbringungspflichtigen Kurse mit automatischer Streichung, Block I &amp; II und P1–P5 Simulation.
+                                </p>
+                            </div>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Unified Studio Bays (phones-only enlarged on Mobile, full duo on Desktop) -->
-                <div id="galleryViewport" class="w-full overflow-hidden touch-pan-y">
-                    <div id="galleryTrack" class="flex items-stretch gap-4 sm:gap-6 w-max px-5 sm:px-8 lg:px-[max(2rem,calc((100vw-1280px)/2+2rem))] pb-1.5">
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw0" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-faecher-mobile" data-yaw="18.0" data-rot="-0.02" aria-label="schooly Fächer und Gewichtung Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Fächer</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Schriftlich &amp; mündlich frei gewichten</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw1" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-wunschnote-mobile" data-yaw="-17.5" data-rot="0.02" aria-label="schooly Wunschnoten-Rechner Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Wunschnote</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Sofort sehen, welche Punktzahl reicht</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="laptop" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(370px,34vw,490px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-4 overflow-hidden">
-                                <canvas id="galleryHw2Mob" class="gallery-hw-canvas lg:hidden relative z-10 h-[97%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-dash-mobile" data-yaw="18.0" data-rot="-0.02" aria-label="schooly Dashboard Smartphone Mockup"></canvas>
-                                <canvas id="galleryHw2" class="gallery-hw-canvas hidden lg:block relative z-10 w-[96%] h-auto max-h-[90%] aspect-[480/355]" data-hw-type="mac" data-img-id="tex-dash-laptop" data-yaw="5.5" aria-label="schooly Laptop Dashboard Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">
-                                    <span class="lg:hidden">Smartphone · Dashboard</span>
-                                    <span class="hidden lg:inline">Laptop · Dashboard</span>
-                                </div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">
-                                    <span class="lg:hidden">Alle Fächer, Schnitt &amp; Fokus im Blick</span>
-                                    <span class="hidden lg:inline">Volle Übersicht am großen Monitor</span>
-                                </div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw3" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-aufgaben-mobile" data-yaw="18.0" data-rot="-0.02" aria-label="schooly Aufgaben Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Aufgaben</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Deadlines &amp; Klausur-Countdown</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw4" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-stundenplan-mobile" data-yaw="-17.5" data-rot="0.02" aria-label="schooly Stundenplan Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Stundenplan</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">A/B-Wochen &amp; Prüfungslast im Blick</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="laptop" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(370px,34vw,490px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-4 overflow-hidden">
-                                <canvas id="galleryHw5Mob" class="gallery-hw-canvas lg:hidden relative z-10 h-[97%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-kalender-mobile" data-yaw="18.0" data-rot="-0.02" aria-label="schooly Kalender Smartphone Mockup"></canvas>
-                                <canvas id="galleryHw5" class="gallery-hw-canvas hidden lg:block relative z-10 w-[96%] h-auto max-h-[90%] aspect-[480/355]" data-hw-type="mac" data-img-id="tex-kalender-laptop" data-yaw="-5.2" aria-label="schooly Kalender Laptop Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">
-                                    <span class="lg:hidden">Smartphone · Kalender &amp; Ferien</span>
-                                    <span class="hidden lg:inline">Laptop · Kalender &amp; Ferien</span>
-                                </div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">16 Bundesländer &amp; Google Calendar</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw6" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-insights-mobile" data-yaw="18.0" data-rot="-0.02" aria-label="schooly Insights Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Insights</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Notenverlauf über alle Halbjahre</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="laptop" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(370px,34vw,490px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-4 overflow-hidden">
-                                <canvas id="galleryHw7Mob" class="gallery-hw-canvas lg:hidden relative z-10 h-[97%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-abi-mobile" data-yaw="-17.5" data-rot="0.02" aria-label="schooly Abitur-Check Smartphone Mockup"></canvas>
-                                <canvas id="galleryHw7" class="gallery-hw-canvas hidden lg:block relative z-10 w-[96%] h-auto max-h-[90%] aspect-[480/355]" data-hw-type="mac" data-img-id="tex-abi-laptop" data-yaw="5.2" aria-label="schooly Abitur-Check Laptop Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">
-                                    <span class="lg:hidden">Smartphone · Abitur-Check</span>
-                                    <span class="hidden lg:inline">Laptop · Abitur-Check</span>
-                                </div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Alle 40 Kurse &amp; P1–P5 im Blick</div>
-                            </figcaption>
-                        </figure>
-
-                        <figure data-device="mobile" class="gallery-card snap-start w-[min(76vw,292px)] sm:w-[300px] lg:w-[clamp(235px,21vw,295px)] shrink-0 space-y-2.5 sm:space-y-3">
-                            <div class="gallery-bay relative h-[clamp(315px,47svh,430px)] sm:h-[clamp(340px,46svh,430px)] lg:h-[clamp(240px,42svh,385px)] rounded-2xl flex items-center justify-center p-1.5 sm:p-2 lg:p-3 overflow-hidden">
-                                <canvas id="galleryHw8" class="gallery-hw-canvas relative z-10 h-[97%] lg:h-[92%] w-auto aspect-[320/610]" data-hw-type="phone" data-img-id="tex-recap-mobile" data-yaw="-17.5" data-rot="0.02" aria-label="schooly Wochenrückblick Smartphone Mockup"></canvas>
-                            </div>
-                            <figcaption class="px-0.5 space-y-0.5">
-                                <div class="text-xs font-bold text-[#ff9e2c]">Smartphone · Rückblick</div>
-                                <div class="text-sm font-bold text-[#f7f2e8]">Fortschritt Woche für Woche sehen</div>
-                            </figcaption>
-                        </figure>
+                <!-- Right Single Clean Phone Display (4 Screenshots crossfade softly) -->
+                <div class="lg:col-span-6 flex justify-center reveal-block">
+                    <div class="phone-frame w-[250px] sm:w-[272px]">
+                        <div class="phone-screen-clip aspect-[9/19.2]">
+                            <img data-showcase-img="0" src="/assets/screenshot_dashboard_mobile.png" alt="schooly Dashboard Übersicht"
+                                 class="shot-layer is-active w-full h-full object-cover object-top" loading="lazy" />
+                            <img data-showcase-img="1" src="/assets/screenshot_wunschnote_mobile.png" alt="schooly Wunschnoten-Rechner"
+                                 class="shot-layer is-hidden absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
+                            <img data-showcase-img="2" src="/assets/screenshot_kalender_mobile.png" alt="schooly Planer und Kalender"
+                                 class="shot-layer is-hidden absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
+                            <img data-showcase-img="3" src="/assets/screenshot_abi_mobile.png" alt="schooly Abitur-Check"
+                                 class="shot-layer is-hidden absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
+                        </div>
                     </div>
-                </div>
-
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 pt-2.5 lg:pt-4 flex items-center justify-between gap-3 text-[11px] sm:text-xs font-semibold text-[#f7f2e8]/65">
-                    <span class="lg:hidden">Alle 9 Ansichten · Smartphone</span>
-                    <span class="hidden lg:inline">Alle 9 Ansichten im Live-Überblick</span>
-                    <span class="lg:hidden text-[#ff9e2c] font-bold">Scrollen ↓</span>
                 </div>
             </div>
         </section>
 
-        <!-- 04 · LIGHT & DARK MODE (#themes) -->
-        <section id="themes" class="scroll-mt-20 relative bg-[#0f281c] text-[#f7f2e8] py-16 sm:py-20 lg:pt-24 lg:pb-16 border-t border-white/[0.08] overflow-x-clip">
-            <div class="max-w-[1280px] mx-auto px-4 sm:px-8 space-y-6 sm:space-y-8">
-                <div class="max-w-2xl mx-auto text-center space-y-3 reveal-up">
-                    <div class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">04 · Light &amp; Dark Mode</div>
-                    <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.5rem, 3.3vw, 2.75rem); text-wrap: balance;">
-                        Warmes Leinen am Tag. <span class="text-[#ff9e2c]">Anthrazit am Abend.</span>
-                    </h2>
-                    <p class="text-[14px] sm:text-base text-[#f7f2e8]/80 font-medium leading-relaxed">
-                        Sanft getöntes Leinenpapier schont deine Augen tagsüber ohne hartes Weiß — abends schaltet ein Klick in ruhiges Anthrazit-Dark um.
+        <!-- SECTION 3: MINIMAL 3-COLUMN ESSENTIALS -->
+        <section id="funktionen" class="scroll-mt-20 bg-[#0f281c] py-16 sm:py-22 border-t border-white/[0.08]">
+            <div class="max-w-[1160px] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
+                <div class="reveal-block pt-4 border-t border-[#ff9e2c]/60 space-y-2">
+                    <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">01 · Noten 1–6 &amp; 0–15 Punkte</div>
+                    <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Exakt gewichtet</h3>
+                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                        Eigene Klausur-Gewichtung je Fach, Halbjahre automatisch berechnet und jederzeit als PDF-Notenspiegel exportierbar.
                     </p>
                 </div>
 
-                <div class="flex justify-center">
-                    <div class="inline-flex items-center p-1 rounded-xl bg-white/[0.05] border border-white/[0.12]" role="tablist" aria-label="Theme vergleichen">
-                        <button type="button" data-theme-focus="light" class="theme-focus-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                            Leinenpapier
-                        </button>
-                        <button type="button" data-theme-focus="both" class="theme-focus-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#ff9e2c] text-[#0d2419] shadow-sm transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                            Beide
-                        </button>
-                        <button type="button" data-theme-focus="dark" class="theme-focus-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer min-h-[38px] whitespace-nowrap">
-                            Anthrazit Dark
-                        </button>
-                    </div>
-                </div>
-
-                <div id="themePhonesStage" class="relative py-2 flex items-center justify-center gap-2 sm:gap-10 lg:gap-16">
-                    <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[88%] max-w-[500px] aspect-square rounded-full border border-white/[0.08]"></div>
-                    <div class="pointer-events-none absolute inset-x-[10%] sm:inset-x-[18%] bottom-1 h-px bg-white/15"></div>
-
-                    <div id="themePhoneLight" class="hw-actor w-[clamp(158px,43vw,196px)] sm:w-[clamp(210px,26vw,250px)] lg:w-[clamp(195px,16.5vw,242px)] aspect-[320/610]">
-                        <canvas id="themePhoneLightCanvas" class="w-full h-full block"></canvas>
-                    </div>
-
-                    <div id="themePhoneDark" class="hw-actor w-[clamp(158px,43vw,196px)] sm:w-[clamp(210px,26vw,250px)] lg:w-[clamp(195px,16.5vw,242px)] aspect-[320/610]">
-                        <canvas id="themePhoneDarkCanvas" class="w-full h-full block"></canvas>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 05 · OBERSTUFE & ABITUR (#abitur) — MATCHED SISTER SCROLL STAGE (MOBILE & DESKTOP) -->
-        <section id="abitur" class="scroll-mt-0 relative bg-[#153626] text-[#f7f2e8] overflow-x-clip border-t border-white/[0.08]">
-            <div id="abiPinWrap" class="relative min-h-[100svh] w-full flex flex-col justify-between pt-[70px] pb-3 sm:pt-[94px] sm:pb-6 lg:pt-[86px] lg:pb-6 space-y-2 sm:space-y-4 lg:space-y-3">
-                <div id="abiGridLayer" class="abi-grid-bg pointer-events-none absolute -inset-y-20 inset-x-0" aria-hidden="true"></div>
-
-                <!-- Top Section Label + Chapter Controls (Identical symmetry to 02 · Live-Einblick) -->
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 space-y-2 sm:space-y-3 relative z-30">
-                    <div class="flex items-center justify-between gap-4">
-                        <span class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">05 · Oberstufe &amp; Abitur</span>
-                        <div class="flex items-center gap-2.5 sm:gap-3 text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 tabular-nums">
-                            <span id="abiStepCounter">Schritt 01 / 04</span>
-                            <div class="w-16 sm:w-24 h-1 rounded-full bg-white/15 overflow-hidden">
-                                <div id="abiProgressFill" class="h-full w-full bg-[#ff9e2c] origin-left" style="transform: scaleX(0.08);"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-black/20 border border-white/[0.12] w-full sm:w-auto" role="tablist" aria-label="Abitur Kapitel">
-                        <button type="button" data-abi-step="0" class="abi-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold bg-[#ff9e2c] text-[#0d2419] shadow-sm transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            01 Kurse
-                        </button>
-                        <button type="button" data-abi-step="1" class="abi-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            02 Abzüge
-                        </button>
-                        <button type="button" data-abi-step="2" class="abi-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            03 P1–P5
-                        </button>
-                        <button type="button" data-abi-step="3" class="abi-step-btn px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold text-[#f7f2e8]/80 hover:text-white transition-colors cursor-pointer whitespace-nowrap min-h-[38px] text-center">
-                            04 PDF
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Main Choreographed 3D Hardware + Abitur Editorial Copy -->
-                <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-6 lg:gap-8 items-center py-0.5 relative z-20">
-                    <div id="abiStageTouch" class="lg:col-span-7 relative w-full h-[clamp(235px,37.5svh,390px)] sm:h-[clamp(320px,44svh,420px)] lg:h-[clamp(270px,48svh,490px)] flex items-center justify-center touch-pan-y">
-                        <div class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[88%] aspect-square rounded-full border border-white/[0.08]"></div>
-                        <div class="pointer-events-none absolute inset-x-[4%] bottom-[8%] h-px bg-white/15"></div>
-
-                        <div id="abiMacActor" class="hw-actor hidden lg:block absolute h-[82%] max-w-[82%] aspect-[480/355]" style="left: 14%; bottom: 9%;">
-                            <canvas id="abiMacScreen0" class="w-full h-full block object-contain object-bottom"></canvas>
-                        </div>
-
-                        <div id="abiPhoneActor" class="hw-actor absolute inset-x-0 mx-auto lg:inset-x-auto lg:mx-0 lg:left-[3%] bottom-[2%] h-[95%] lg:h-[80%] max-w-[80%] lg:max-w-[36%] aspect-[320/610] z-20">
-                            <canvas id="abiPhoneScreen0" class="screen-layer is-active"></canvas>
-                            <canvas id="abiPhoneScreen1" class="screen-layer"></canvas>
-                            <canvas id="abiPhoneScreen2" class="screen-layer"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="lg:col-span-5 grid grid-cols-1 items-center">
-                        <div id="abiCopy0" class="abi-copy-block is-active flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">01 / 04 · Block I &amp; II im Überblick</div>
-                            <h2 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Alle 40 Halbjahreskurse automatisch gesammelt.
-                            </h2>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                schooly führt deine 11/1 bis 12/2 Punkte zusammen, zählt Leistungskurse doppelt und trennt Block I sauber von den Prüfungen in Block II.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>40 Kurse · LK doppelt gewichtet</span>
-                                <span class="text-[#ff9e2c]">Block I &amp; II</span>
-                            </div>
-                        </div>
-
-                        <div id="abiCopy1" class="abi-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">02 / 04 · Streichungen &amp; Unterkurse</div>
-                            <h2 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Bestmögliche Einbringung auf einen Blick.
-                            </h2>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Pflichtkurse bleiben fest, schwächere Grundkurse werden automatisch geklammert — inklusive sofortiger Warnung bei Unterkursen unter 5 Punkten.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>Unterkurs-Warnung &lt; 5 Pkt.</span>
-                                <span class="text-[#ff9e2c]">Streichung automatisch</span>
-                            </div>
-                        </div>
-
-                        <div id="abiCopy2" class="abi-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">03 / 04 · P1–P5 Simulation</div>
-                            <h2 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Alle 5 Bestehens-Kriterien live geprüft.
-                            </h2>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Simuliere deine Prüfungsergebnisse (P1–P5) vorab — vom 200-Punkte-Minimum in Block I über 100 Punkte in Block II bis zu deinem Gesamtschnitt.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>200 / 100 Pkt. · P1–P5 live</span>
-                                <span class="text-[#ff9e2c]">5 Kriterien geprüft</span>
-                            </div>
-                        </div>
-
-                        <div id="abiCopy3" class="abi-copy-block flex flex-col justify-center space-y-2 sm:space-y-3 py-0.5">
-                            <div class="text-xs font-bold tracking-[0.02em] text-[#ff9e2c] tabular-nums">04 / 04 · PDF-Export</div>
-                            <h2 class="font-epilogue font-black leading-[1.1] text-[#f7f2e8]" style="font-size: clamp(1.22rem, 2.3vw, 2.1rem); text-wrap: balance;">
-                                Sauberer Notenspiegel mit einem Klick.
-                            </h2>
-                            <p class="text-[13.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium">
-                                Erstelle jederzeit ein übersichtliches PDF mit allen Fächern, Punkten und deinem aktuellen Schnitt — ideal für Bewerbungen oder Praktika.
-                            </p>
-                            <div class="pt-2.5 sm:pt-3 border-t border-white/12 flex items-center justify-between text-xs font-semibold text-[#f7f2e8]/75">
-                                <span>Alle Fächer &amp; Punkte · 1 Klick</span>
-                                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="text-[#ff9e2c] hover:underline">Jetzt testen →</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="border-t border-white/[0.08] relative z-20">
-                    <div class="max-w-[1280px] w-full mx-auto px-5 sm:px-8 py-2 sm:py-3 flex items-center justify-between gap-3 text-[11px] sm:text-xs font-semibold text-[#f7f2e8]/65">
-                        <span id="abiCaptionText" class="truncate">01 / 04 · Abitur-Übersicht &amp; Punktekonto</span>
-                        <span class="lg:hidden text-[#ff9e2c] font-bold shrink-0">Scrollen ↓</span>
-                        <span class="hidden lg:inline text-[#ff9e2c] font-bold shrink-0">schooly · Oberstufe &amp; Abitur</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- KENNZAHLEN LEDGER (UNIFIED CARDS) -->
-        <section id="kennzahlen" class="scroll-mt-20 bg-[#0f281c] text-[#f7f2e8] py-14 sm:py-20 border-t border-white/[0.08]">
-            <div class="max-w-[1280px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-10">
-                <div class="stat-ledger p-5 sm:p-0 sm:pt-4 rounded-2xl sm:rounded-none bg-[#133122] sm:bg-transparent border border-white/10 sm:border-0 relative space-y-1.5 overflow-hidden sm:overflow-visible">
-                    <div class="stat-rule block absolute top-0 left-0 right-0 h-[2px] bg-[#ff9e2c] origin-left"></div>
-                    <div class="font-epilogue font-black text-2xl sm:text-4xl text-[#ff9e2c] tabular-nums">0 €</div>
-                    <div class="text-sm font-extrabold text-[#f7f2e8]">Dauerhaft kostenlos</div>
-                    <p class="text-xs text-[#f7f2e8]/72 font-medium">Ohne Abo und ohne Werbung.</p>
-                </div>
-                <div class="stat-ledger p-5 sm:p-0 sm:pt-4 rounded-2xl sm:rounded-none bg-[#133122] sm:bg-transparent border border-white/10 sm:border-0 relative space-y-1.5 overflow-hidden sm:overflow-visible">
-                    <div class="stat-rule block absolute top-0 left-0 right-0 h-[2px] bg-[#ff9e2c] origin-left"></div>
-                    <div class="font-epilogue font-black text-2xl sm:text-4xl text-[#f7f2e8] tabular-nums">0–<span data-count-target="15">15</span> Pkt.</div>
-                    <div class="text-sm font-extrabold text-[#f7f2e8]">Beide Notensysteme</div>
-                    <p class="text-xs text-[#f7f2e8]/72 font-medium">Klassen 5–10 &amp; Oberstufe.</p>
-                </div>
-                <div class="stat-ledger p-5 sm:p-0 sm:pt-4 rounded-2xl sm:rounded-none bg-[#133122] sm:bg-transparent border border-white/10 sm:border-0 relative space-y-1.5 overflow-hidden sm:overflow-visible">
-                    <div class="stat-rule block absolute top-0 left-0 right-0 h-[2px] bg-[#ff9e2c] origin-left"></div>
-                    <div class="font-epilogue font-black text-2xl sm:text-4xl text-[#ff9e2c] tabular-nums"><span data-count-target="40">40</span> Kurse</div>
-                    <div class="text-sm font-extrabold text-[#f7f2e8]">Abitur-Vollcheck</div>
-                    <p class="text-xs text-[#f7f2e8]/72 font-medium">Block I &amp; II samt Streichung.</p>
-                </div>
-                <div class="stat-ledger p-5 sm:p-0 sm:pt-4 rounded-2xl sm:rounded-none bg-[#133122] sm:bg-transparent border border-white/10 sm:border-0 relative space-y-1.5 overflow-hidden sm:overflow-visible">
-                    <div class="stat-rule block absolute top-0 left-0 right-0 h-[2px] bg-[#ff9e2c] origin-left"></div>
-                    <div class="font-epilogue font-black text-2xl sm:text-4xl text-[#f7f2e8] tabular-nums"><span data-count-target="16">16</span> Länder</div>
-                    <div class="text-sm font-extrabold text-[#f7f2e8]">Ferien integriert</div>
-                    <p class="text-xs text-[#f7f2e8]/72 font-medium">Jedes Bundesland automatisch.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- LAUNCH FINALE -->
-        <section id="launch" class="scroll-mt-20 relative bg-[#133122] text-[#f7f2e8] py-16 sm:py-22 lg:py-26 border-t border-white/[0.08] overflow-x-clip">
-            <div class="max-w-[1280px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center relative z-10">
-                <div class="lg:col-span-6 space-y-5 reveal-up">
-                    <div class="text-xs sm:text-[13px] font-bold tracking-[0.02em] text-[#ff9e2c]">
-                        Bereit für entspanntere Schulwochen
-                    </div>
-                    <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.6rem, 3.5vw, 3.05rem); text-wrap: balance;">
-                        Kostenlos starten — <span class="text-[#ff9e2c]">auf Handy und Laptop.</span>
-                    </h2>
-                    <p class="text-[14.5px] sm:text-base text-[#f7f2e8]/80 leading-relaxed font-medium max-w-xl">
-                        Wähle einfach deine Plattform: Direkt im Browser starten, als <strong class="text-[#f7f2e8] font-bold">Android APK inklusive Homescreen-Widgets</strong> laden oder unter iOS auf den Home-Bildschirm legen.
+                <div class="reveal-block pt-4 border-t border-white/18 space-y-2">
+                    <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">02 · Android Widgets &amp; Push</div>
+                    <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Direkt am Homescreen</h3>
+                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                        Als native Android-APK mit passenden Widgets für Schnitt, Countdown und offene Aufgaben sowie frei wählbaren Erinnerungen.
                     </p>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                        <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="btn-install-method flex items-center gap-3 px-4 py-3 rounded-xl min-h-[58px] text-left">
-                            <span class="w-9 h-9 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="9" />
-                                    <path d="M3.6 9h16.8M3.6 15h16.8" />
-                                    <path d="M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
-                                </svg>
-                            </span>
-                            <span class="min-w-0 leading-tight">
-                                <span class="block text-[13.5px] font-extrabold text-[#f7f2e8] truncate">Web-App</span>
-                                <span class="block text-[11.5px] font-semibold text-[#f7f2e8]/65 truncate">Browser &amp; PC</span>
-                            </span>
-                        </a>
-                        <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk" class="btn-install-method flex items-center gap-3 px-4 py-3 rounded-xl min-h-[58px] text-left">
-                            <span class="w-9 h-9 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M12 3v12" />
-                                    <path d="m7 11 5 5 5-5" />
-                                    <path d="M5 20h14" />
-                                </svg>
-                            </span>
-                            <span class="min-w-0 leading-tight">
-                                <span class="block text-[13.5px] font-extrabold text-[#f7f2e8] truncate">Android APK</span>
-                                <span class="block text-[11.5px] font-semibold text-[#f7f2e8]/65 truncate">Mit Widgets</span>
-                            </span>
-                        </a>
-                        <button type="button" data-open-ios-install class="btn-install-method flex items-center gap-3 px-4 py-3 rounded-xl min-h-[58px] text-left cursor-pointer">
-                            <span class="w-9 h-9 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
-                                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                                    <rect x="7" y="2.5" width="10" height="19" rx="2.2" />
-                                    <path d="M11 18h2" />
-                                </svg>
-                            </span>
-                            <span class="min-w-0 leading-tight">
-                                <span class="block text-[13.5px] font-extrabold text-[#f7f2e8] truncate">iPhone &amp; iPad</span>
-                                <span class="block text-[11.5px] font-semibold text-[#f7f2e8]/65 truncate">Home-Bildschirm</span>
-                            </span>
-                        </button>
-                    </div>
                 </div>
 
-                <div class="lg:col-span-6 relative">
-                    <div class="relative rounded-2xl overflow-hidden border border-white/14 aspect-[16/11] bg-[#0f281c]">
-                        <img id="launchParallaxImg" src="/assets/images/student_study_desk_1794779563076.jpg" alt="Schreibtisch-Umgebung mit Lernunterlagen" class="w-full h-[114%] object-cover -mt-[7%] will-change-transform" />
-                        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-6 bg-[#0d2419]/92 border-t border-white/12">
-                            <div class="text-xs font-bold text-[#ff9e2c]">Web-App &amp; Android APK mit Widgets</div>
-                            <div class="text-base sm:text-lg font-extrabold text-[#f7f2e8] mt-0.5">Startet ohne App-Store im Vollbild — inkl. Android-Widgets</div>
-                        </div>
-                    </div>
+                <div class="reveal-block pt-4 border-t border-white/18 space-y-2">
+                    <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">03 · 0 € dauerhaft</div>
+                    <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Ohne Abo &amp; Werbung</h3>
+                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                        In Echtzeit synchronisiert zwischen Smartphone, Tablet und Laptop — auch offline direkt einsatzbereit.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: QUIET DOWNLOAD / START CTA -->
+        <section id="download" class="scroll-mt-20 bg-[#133122] py-16 sm:py-24 border-t border-white/[0.08]">
+            <div class="max-w-[780px] mx-auto px-5 sm:px-8 text-center space-y-7 reveal-block">
+                <div class="space-y-3">
+                    <div class="text-xs font-bold text-[#ff9e2c]">Direkt loslegen</div>
+                    <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.75rem, 3.5vw, 2.8rem); text-wrap: balance;">
+                        Bereit für entspanntere Schulwochen.
+                    </h2>
+                    <p class="text-[15px] text-[#f7f2e8]/74 max-w-md mx-auto leading-relaxed">
+                        Im Browser öffnen, als Android APK inklusive Widgets laden oder unter iOS zum Home-Bildschirm hinzufügen.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 max-w-xl mx-auto">
+                    <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer"
+                       class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
+                        <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M3.6 9h16.8M3.6 15h16.8" />
+                                <path d="M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
+                            </svg>
+                        </span>
+                        <span class="min-w-0 leading-tight">
+                            <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Web-App</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Browser &amp; PC</span>
+                        </span>
+                    </a>
+
+                    <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk"
+                       class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
+                        <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v12" />
+                                <path d="m7 11 5 5 5-5" />
+                                <path d="M5 20h14" />
+                            </svg>
+                        </span>
+                        <span class="min-w-0 leading-tight">
+                            <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Android APK</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Mit Widgets</span>
+                        </span>
+                    </a>
+
+                    <button type="button" data-open-ios-install
+                            class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left cursor-pointer">
+                        <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="7" y="2.5" width="10" height="19" rx="2.2" />
+                                <path d="M11 18h2" />
+                            </svg>
+                        </span>
+                        <span class="min-w-0 leading-tight">
+                            <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">iPhone</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Home-Bildschirm</span>
+                        </span>
+                    </button>
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- QUIET EDITORIAL FOOTER -->
-    <footer class="bg-[#0b2016] text-[#f7f2e8]/75 border-t border-white/[0.08] py-10">
-        <div class="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <!-- QUIET MINIMAL FOOTER -->
+    <footer class="bg-[#0b2016] text-[#f7f2e8]/70 border-t border-white/[0.08] py-8">
+        <div class="max-w-[1160px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-medium">
             <div class="flex items-center gap-3">
-                <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-5 w-auto object-contain" />
-                <span class="text-xs font-medium text-[#f7f2e8]/65">· Für deinen gesamten Schulalltag</span>
+                <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-4.5 w-auto object-contain" />
+                <span class="text-[#f7f2e8]/55">· Dein Schulalltag an einem Ort</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-semibold">
-                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="text-[#ff9e2c] font-bold hover:underline">schooly26.vercel.app</a>
-                <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk" class="text-[#f7f2e8]/80 hover:text-[#ff9e2c] hover:underline">Android APK laden</a>
-                <a href="https://www.instagram.com/schooly.app/" target="_blank" rel="noopener noreferrer" class="text-[#f7f2e8]/80 hover:text-[#ff9e2c] hover:underline">Instagram @schooly.app</a>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 font-semibold">
+                <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer" class="text-[#ff9e2c] hover:underline">schooly26.vercel.app</a>
+                <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk" class="hover:text-[#ff9e2c] hover:underline">Android APK</a>
+                <a href="https://www.instagram.com/schooly.app/" target="_blank" rel="noopener noreferrer" class="hover:text-[#ff9e2c] hover:underline">@schooly.app</a>
             </div>
         </div>
     </footer>
 
     <!-- IOS HOME-SCREEN INSTALL MODAL -->
     <div id="iosInstallModal" class="hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
-        <div class="w-full max-w-md rounded-2xl bg-[#133122] border border-white/16 text-[#f7f2e8] p-6 shadow-2xl space-y-4">
+        <div class="w-full max-w-md rounded-2xl bg-[#133122] border border-white/15 text-[#f7f2e8] p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <div class="text-xs font-bold text-[#ff9e2c]">iPhone &amp; iPad</div>
-                    <h3 id="iosInstallTitle" class="font-epilogue font-black text-xl text-[#f7f2e8] mt-0.5">Auf dem Home-Bildschirm installieren</h3>
+                    <h3 id="iosInstallTitle" class="font-epilogue font-black text-xl text-[#f7f2e8] mt-0.5">Zum Home-Bildschirm</h3>
                 </div>
                 <button type="button" id="closeIosInstallBtn" aria-label="Schließen" class="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">✕</button>
             </div>
@@ -1145,864 +549,135 @@
                     <span>In Safari öffnen</span>
                     <span aria-hidden="true">→</span>
                 </a>
-                <button type="button" id="closeIosInstallFooterBtn" class="btn-surface px-4 py-3 rounded-xl font-bold text-sm cursor-pointer">Fertig</button>
+                <button type="button" id="closeIosInstallFooterBtn" class="btn-install-method px-4 py-3 rounded-xl font-bold text-sm cursor-pointer">Fertig</button>
             </div>
         </div>
     </div>
 
-    <!-- SITE-WIDE SCROLL CHOREOGRAPHY SCRIPT -->
-    <script type="module">
-        import {
-            resolveTourChapter,
-            resolveAbiChapter,
-            computeWordRevealOpacities
-        } from '/landing-engine.mjs';
-        import {
-            drawStudio3DPhone,
-            drawStudio3DMacBook,
-            sizeCanvas,
-            waitForTextures
-        } from '/landing-hardware.mjs';
-
-        function prepareManifestoWords() {
-            const heading = document.getElementById('manifestoHeading');
-            if (!heading) return [];
-            const tokens = heading.textContent.trim().split(/\s+/);
-            heading.innerHTML = tokens.map((word, idx) => {
-                let colorCls = '';
-                if (word.startsWith('schooly') || word.startsWith('Fächer') || word.startsWith('Termine') || word.startsWith('Aufgaben') || word.startsWith('Abitur') || word.startsWith('Oberfläche')) {
-                    colorCls = 'text-[#ff9e2c]';
-                }
-                return `<span class="manifesto-word ${colorCls}" data-word-idx="${idx}">${word}</span>`;
-            }).join(' ');
-            return Array.from(heading.querySelectorAll('.manifesto-word'));
-        }
-
-        (async function bootLanding() {
-            const loaderStart = performance.now();
-            const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const manifestoWords = prepareManifestoWords();
-            await waitForTextures();
-            const tex = (id) => document.getElementById(id);
-
-            const renderPhone = (canvasId, imgId, yaw = 22.0, rotZ = -0.02) => {
-                const cv = document.getElementById(canvasId);
-                if (!cv) return;
-                const w = 320, h = 610;
-                const ctx = sizeCanvas(cv, w, h, 2);
-                ctx.clearRect(0, 0, w, h);
-                drawStudio3DPhone(ctx, w * 0.50, h * 0.49, 0.94, rotZ, tex(imgId), yaw, -4.2);
-            };
-
-            const renderMac = (canvasId, imgId, yaw = 5.4) => {
-                const cv = document.getElementById(canvasId);
-                if (!cv) return;
-                const w = 480, h = 355;
-                const ctx = sizeCanvas(cv, w, h, 2);
-                ctx.clearRect(0, 0, w, h);
-                drawStudio3DMacBook(ctx, w * 0.50, h * 0.45, 438, tex(imgId), yaw);
-            };
-
-            renderMac('heroMacCanvas', 'tex-dash-laptop', 5.5);
-            renderPhone('heroPhoneLightCanvas', 'tex-dash-mobile', 22.0, -0.025);
-            renderPhone('heroPhoneDarkCanvas', 'tex-dash-dark-mobile', 22.0, -0.025);
-
-            renderMac('tourMacScreen0', 'tex-dash-laptop', 5.4);
-            renderMac('tourMacScreen1', 'tex-kalender-laptop', 5.4);
-            renderMac('tourMacScreen2', 'tex-abi-laptop', 5.4);
-
-            renderPhone('tourPhoneScreen0', 'tex-dash-mobile', 21.5, -0.02);
-            renderPhone('tourPhoneScreen1', 'tex-faecher-mobile', 21.5, -0.02);
-            renderPhone('tourPhoneScreen2', 'tex-wunschnote-mobile', 21.5, -0.02);
-            renderPhone('tourPhoneScreen3', 'tex-kalender-mobile', 21.5, -0.02);
-            renderPhone('tourPhoneScreen4', 'tex-abi-mobile', 21.5, -0.02);
-
-            renderPhone('themePhoneLightCanvas', 'tex-dash-mobile', 20.0, -0.03);
-            renderPhone('themePhoneDarkCanvas', 'tex-dash-dark-mobile', -20.0, 0.03);
-
-            renderMac('abiMacScreen0', 'tex-abi-laptop', 5.4);
-            renderPhone('abiPhoneScreen0', 'tex-abi-mobile', 20.5, -0.02);
-            renderPhone('abiPhoneScreen1', 'tex-abi-kocheck-mobile', 20.5, -0.02);
-            renderPhone('abiPhoneScreen2', 'tex-pdf-mobile', 20.5, -0.02);
-
-            document.querySelectorAll('.gallery-hw-canvas').forEach(cv => {
-                const hwType = cv.getAttribute('data-hw-type');
-                const imgId = cv.getAttribute('data-img-id');
-                const yaw = Number(cv.getAttribute('data-yaw') || '18');
-                const rot = Number(cv.getAttribute('data-rot') || '-0.02');
-                if (hwType === 'mac') renderMac(cv.id, imgId, yaw);
-                else renderPhone(cv.id, imgId, yaw, rot);
-            });
-
-            // Dismiss Preloader cleanly
-            const loaderBar = document.getElementById('landingLoaderBar');
-            if (loaderBar) {
-                loaderBar.style.animation = 'none';
-                loaderBar.style.transform = 'scaleX(1)';
-            }
-            const minLoaderMs = reducedMotion ? 0 : 650;
-            const remainingLoaderMs = Math.max(0, minLoaderMs - (performance.now() - loaderStart));
-            if (remainingLoaderMs > 0) {
-                await new Promise(resolve => setTimeout(resolve, remainingLoaderMs));
-            }
-            window.__dismissLandingPreloader?.();
-
-            // Unified smooth scrolling helper (coordinates cleanly with desktop Lenis when active)
-            let desktopLenis = null;
-            const smoothScrollTo = (target, duration = 1.05) => {
-                if (desktopLenis) {
-                    desktopLenis.scrollTo(target, { duration });
-                    return;
-                }
-                if (typeof target === 'number') {
-                    window.scrollTo({ top: target, behavior: reducedMotion ? 'auto' : 'smooth' });
-                } else if (target && typeof target.scrollIntoView === 'function') {
-                    target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-                }
-            };
-
-            // Smooth anchor scrolling
-            document.querySelectorAll('a[href^="#"]').forEach(link => {
-                link.addEventListener('click', (e) => {
-                    const href = link.getAttribute('href');
-                    if (!href || href === '#') return;
-                    const target = document.querySelector(href);
-                    if (target) {
-                        e.preventDefault();
-                        smoothScrollTo(target, 1.1);
-                    }
+    <script>
+        (function() {
+            // Mobile Navigation Drawer
+            var menuBtn = document.getElementById('mobileMenuBtn');
+            var menuDrawer = document.getElementById('mobileMenuDrawer');
+            if (menuBtn && menuDrawer) {
+                menuBtn.addEventListener('click', function() {
+                    var open = menuDrawer.classList.toggle('hidden') === false;
+                    menuBtn.setAttribute('aria-expanded', String(open));
                 });
-            });
-
-            // Hero Mode & Dark Mode Preview
-            const heroMac = document.getElementById('heroMacActor');
-            const heroPhone = document.getElementById('heroPhoneActor');
-            const setHeroMode = (mode) => {
-                document.querySelectorAll('.hero-mode-btn').forEach(btn => {
-                    const active = btn.getAttribute('data-hero-mode') === mode;
-                    btn.classList.toggle('bg-[#ff9e2c]', active);
-                    btn.classList.toggle('text-[#0d2419]', active);
-                    btn.classList.toggle('shadow-sm', active);
-                    btn.classList.toggle('text-[#f7f2e8]/75', !active);
-                });
-                if (typeof gsap === 'undefined') return;
-                if (mode === 'duo') {
-                    gsap.to(heroMac, { xPercent: 0, scale: 1, opacity: 1, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(heroPhone, { xPercent: 0, scale: 1, opacity: 1, duration: 0.65, ease: 'power2.inOut' });
-                } else if (mode === 'phone') {
-                    gsap.to(heroMac, { xPercent: 14, scale: 0.88, opacity: 0.14, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(heroPhone, { xPercent: 68, scale: 1.1, opacity: 1, duration: 0.65, ease: 'power2.inOut' });
-                } else {
-                    gsap.to(heroMac, { xPercent: -7, scale: 1.07, opacity: 1, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(heroPhone, { xPercent: -28, scale: 0.86, opacity: 0.14, duration: 0.65, ease: 'power2.inOut' });
-                }
-            };
-            document.querySelectorAll('.hero-mode-btn').forEach(b => {
-                b.addEventListener('click', () => setHeroMode(b.getAttribute('data-hero-mode') || 'duo'));
-            });
-
-            let isHeroDark = false;
-            const heroDarkBtn = document.getElementById('heroDarkToggleBtn');
-            if (heroDarkBtn) {
-                heroDarkBtn.addEventListener('click', () => {
-                    isHeroDark = !isHeroDark;
-                    heroDarkBtn.setAttribute('aria-pressed', String(isHeroDark));
-                    heroDarkBtn.classList.toggle('bg-[#ff9e2c]', isHeroDark);
-                    heroDarkBtn.classList.toggle('text-[#0d2419]', isHeroDark);
-                    heroDarkBtn.classList.toggle('border-[#ff9e2c]', isHeroDark);
-                    document.getElementById('heroPhoneLightCanvas')?.classList.toggle('is-active', !isHeroDark);
-                    document.getElementById('heroPhoneDarkCanvas')?.classList.toggle('is-active', isHeroDark);
-                    const lbl = document.getElementById('heroThemeLabel');
-                    const mLbl = document.getElementById('heroThemeLabelMobile');
-                    if (lbl) lbl.textContent = isHeroDark ? 'Leinenpapier Vorschau' : 'Dark Mode Vorschau';
-                    if (mLbl) mLbl.textContent = isHeroDark ? 'Leinenpapier' : 'Dark Mode';
-                });
-            }
-
-            // Theme Focus Switcher
-            const setThemeFocus = (focus) => {
-                document.querySelectorAll('.theme-focus-btn').forEach(btn => {
-                    const active = btn.getAttribute('data-theme-focus') === focus;
-                    btn.classList.toggle('bg-[#ff9e2c]', active);
-                    btn.classList.toggle('text-[#0d2419]', active);
-                    btn.classList.toggle('shadow-sm', active);
-                    btn.classList.toggle('text-[#f7f2e8]/80', !active);
-                });
-                const pLight = document.getElementById('themePhoneLight');
-                const pDark = document.getElementById('themePhoneDark');
-                if (!pLight || !pDark || typeof gsap === 'undefined') return;
-                if (focus === 'both') {
-                    gsap.to(pLight, { scale: 1, opacity: 1, x: 0, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(pDark, { scale: 1, opacity: 1, x: 0, duration: 0.65, ease: 'power2.inOut' });
-                } else if (focus === 'light') {
-                    gsap.to(pLight, { scale: 1.06, opacity: 1, x: 20, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(pDark, { scale: 0.86, opacity: 0.28, x: 0, duration: 0.65, ease: 'power2.inOut' });
-                } else {
-                    gsap.to(pDark, { scale: 1.06, opacity: 1, x: -20, duration: 0.65, ease: 'power2.inOut' });
-                    gsap.to(pLight, { scale: 0.86, opacity: 0.28, x: 0, duration: 0.65, ease: 'power2.inOut' });
-                }
-            };
-            document.querySelectorAll('.theme-focus-btn').forEach(b => {
-                b.addEventListener('click', () => setThemeFocus(b.getAttribute('data-theme-focus') || 'both'));
-            });
-
-            // Mobile Drawer
-            const mobileBtn = document.getElementById('mobileNavBtn');
-            const mobileDrawer = document.getElementById('mobileNavDrawer');
-            if (mobileBtn && mobileDrawer) {
-                mobileBtn.addEventListener('click', () => {
-                    const hidden = mobileDrawer.classList.toggle('hidden');
-                    mobileBtn.setAttribute('aria-expanded', String(!hidden));
-                });
-                mobileDrawer.querySelectorAll('a').forEach(a => {
-                    a.addEventListener('click', () => {
-                        mobileDrawer.classList.add('hidden');
-                        mobileBtn.setAttribute('aria-expanded', 'false');
+                menuDrawer.querySelectorAll('a').forEach(function(link) {
+                    link.addEventListener('click', function() {
+                        menuDrawer.classList.add('hidden');
+                        menuBtn.setAttribute('aria-expanded', 'false');
                     });
                 });
             }
 
-            const setTourScreens = (macIdx, phoneIdx) => {
-                [0, 1, 2].forEach(i => document.getElementById(`tourMacScreen${i}`)?.classList.toggle('is-active', i === macIdx));
-                [0, 1, 2, 3, 4].forEach(i => document.getElementById(`tourPhoneScreen${i}`)?.classList.toggle('is-active', i === phoneIdx));
-            };
-
-            let activeTourIdx = 0;
-            const updateTourUI = (state, force = false) => {
-                setTourScreens(state.macScreenIndex, state.phoneScreenIndex);
-                if (!force && state.chapterIndex === activeTourIdx) return;
-                activeTourIdx = state.chapterIndex;
-
-                document.querySelectorAll('.tour-step-btn').forEach(btn => {
-                    const active = Number(btn.getAttribute('data-tour-step')) === state.chapterIndex;
-                    btn.classList.toggle('bg-[#ff9e2c]', active);
-                    btn.classList.toggle('text-[#0d2419]', active);
-                    btn.classList.toggle('shadow-sm', active);
-                    btn.classList.toggle('text-[#f7f2e8]/80', !active);
-                });
-                [0, 1, 2, 3].forEach(i => {
-                    document.getElementById(`tourCopy${i}`)?.classList.toggle('is-active', i === state.chapterIndex);
-                });
-                const cnt = document.getElementById('tourStepCounter');
-                const cap = document.getElementById('tourCaptionText');
-                if (cnt) cnt.textContent = state.counterLabel;
-                if (cap) cap.textContent = state.caption;
-            };
-
-            const setStaticTourChapter = (idx) => {
-                const safeIdx = ((idx % 4) + 4) % 4;
-                const progressStops = [0.05, 0.42, 0.62, 0.90];
-                const state = resolveTourChapter(progressStops[safeIdx]);
-                updateTourUI(state, true);
-                [0, 1, 2, 3].forEach(i => {
-                    const c = document.getElementById(`tourCopy${i}`);
-                    if (c) c.style.opacity = i === safeIdx ? '1' : '0';
-                });
-            };
-
-            // Gallery Filter & Pinned Horizontal Scrub Setup
-            const galleryViewport = document.getElementById('galleryViewport');
-            const galleryTrack = document.getElementById('galleryTrack');
-            const galleryCards = Array.from(document.querySelectorAll('#galleryTrack .gallery-card'));
-            let activeGalleryFilter = 'all';
-            let activeGalleryTween = null;
-
-            const updateGalleryProgressLabel = (prog) => {
-                const visibleCards = galleryCards.filter(c => !c.classList.contains('hidden'));
-                const total = Math.max(1, visibleCards.length);
-                const idx = Math.min(total, Math.max(1, Math.round(prog * (total - 1)) + 1));
-                const labelText = `${String(idx).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-                const lbl = document.getElementById('galleryProgressLabel');
-                const fill = document.getElementById('galleryProgressFill');
-                if (lbl) lbl.textContent = labelText;
-                if (fill) fill.style.transform = `scaleX(${Math.max(1 / total, prog)})`;
-            };
-
-            document.querySelectorAll('.gallery-filter-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    activeGalleryFilter = btn.getAttribute('data-gallery-filter') || 'all';
-                    document.querySelectorAll('.gallery-filter-btn').forEach(b => {
-                        const on = b.getAttribute('data-gallery-filter') === activeGalleryFilter;
-                        b.classList.toggle('bg-[#ff9e2c]', on);
-                        b.classList.toggle('text-[#0d2419]', on);
-                        b.classList.toggle('shadow-sm', on);
-                        b.classList.toggle('text-[#f7f2e8]/80', !on);
-                    });
-                    galleryCards.forEach(c => {
-                        const match = activeGalleryFilter === 'all' || c.getAttribute('data-device') === activeGalleryFilter;
-                        c.classList.toggle('hidden', !match);
-                    });
-                    if (typeof gsap !== 'undefined') gsap.set('#galleryTrack', { x: 0 });
-                    if (activeGalleryTween?.scrollTrigger) {
-                        const st = activeGalleryTween.scrollTrigger;
-                        if (window.scrollY > st.start && window.scrollY < st.end) {
-                            if (desktopLenis) desktopLenis.scrollTo(st.start + 1, { immediate: true });
-                            else window.scrollTo({ top: st.start + 1, behavior: 'auto' });
-                        }
-                        activeGalleryTween.progress(0).invalidate();
-                    }
-                    updateGalleryProgressLabel(0);
-                    if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
-                });
-            });
-
-            // Abitur Pinned Stage Switcher
-            let activeAbiIdx = 0;
-            const updateAbiUI = (state, force = false) => {
-                [0, 1, 2].forEach(i => document.getElementById(`abiPhoneScreen${i}`)?.classList.toggle('is-active', i === state.phoneScreenIndex));
-                if (!force && state.chapterIndex === activeAbiIdx) return;
-                activeAbiIdx = state.chapterIndex;
-
-                document.querySelectorAll('.abi-step-btn').forEach(btn => {
-                    const active = Number(btn.getAttribute('data-abi-step')) === state.chapterIndex;
-                    btn.classList.toggle('bg-[#ff9e2c]', active);
-                    btn.classList.toggle('text-[#0d2419]', active);
-                    btn.classList.toggle('shadow-sm', active);
-                    btn.classList.toggle('text-[#f7f2e8]/80', !active);
-                });
-                [0, 1, 2, 3].forEach(i => {
-                    document.getElementById(`abiCopy${i}`)?.classList.toggle('is-active', i === state.chapterIndex);
-                });
-                const cnt = document.getElementById('abiStepCounter');
-                const cap = document.getElementById('abiCaptionText');
-                if (cnt) cnt.textContent = state.counterLabel;
-                if (cap) cap.textContent = state.caption;
-            };
-
-            const setStaticAbiChapter = (idx) => {
-                const safeIdx = ((idx % 4) + 4) % 4;
-                const progressStops = [0.06, 0.34, 0.62, 0.88];
-                const state = resolveAbiChapter(progressStops[safeIdx]);
-                updateAbiUI(state, true);
-                [0, 1, 2, 3].forEach(i => {
-                    const c = document.getElementById(`abiCopy${i}`);
-                    if (c) c.style.opacity = i === safeIdx ? '1' : '0';
-                });
-            };
-
-            // Liquid Glass Nav Glider State & Physics
-            const glassNav = document.getElementById('landingGlassNav');
-            const navGlider = document.getElementById('landingNavGlider');
-            const navPills = Array.from(document.querySelectorAll('.landing-nav-pill'));
-            let activeNavSec = 'top';
-            let navLockUntil = 0;
-
-            const moveLandingGlider = (targetPill, immediate = false) => {
-                if (!glassNav || !navGlider || !targetPill) return;
-                const left = targetPill.offsetLeft;
-                const width = targetPill.offsetWidth;
-                if (width <= 0) return;
-                if (immediate) navGlider.style.transition = 'none';
-                navGlider.style.left = `${left}px`;
-                navGlider.style.width = `${width}px`;
-                navGlider.style.opacity = '1';
-                if (immediate) {
-                    navGlider.getBoundingClientRect();
-                    navGlider.style.transition = '';
-                }
-                navPills.forEach(p => {
-                    const isCurrent = p === targetPill;
-                    p.classList.toggle('text-[#0d2419]', isCurrent);
-                    p.classList.toggle('text-[#f7f2e8]/85', !isCurrent);
-                });
-            };
-
-            const setActiveNavSection = (sec, { fromScroll = false, immediate = false } = {}) => {
-                if (!sec) return;
-                if (fromScroll && performance.now() < navLockUntil) return;
-                activeNavSec = sec;
-                const pill = navPills.find(p => p.getAttribute('data-nav-sec') === sec) || navPills[0];
-                if (pill) moveLandingGlider(pill, immediate);
-            };
-
-            navPills.forEach(pill => {
-                pill.addEventListener('mouseenter', () => moveLandingGlider(pill));
-                pill.addEventListener('focus', () => moveLandingGlider(pill));
-                pill.addEventListener('click', () => {
-                    const sec = pill.getAttribute('data-nav-sec');
-                    if (sec) {
-                        navLockUntil = performance.now() + 750;
-                        setActiveNavSection(sec);
-                    }
-                });
-            });
-
-            if (glassNav) {
-                glassNav.addEventListener('mouseleave', () => {
-                    const activePill = navPills.find(p => p.getAttribute('data-nav-sec') === activeNavSec) || navPills[0];
-                    if (activePill) moveLandingGlider(activePill);
+            // Hero Light / Dark Phone Preview Toggle
+            var themeBtn = document.getElementById('heroThemeToggle');
+            var lightShot = document.getElementById('heroPhoneLight');
+            var darkShot = document.getElementById('heroPhoneDark');
+            var themeText = document.getElementById('heroThemeText');
+            var isDarkPreview = false;
+            if (themeBtn && lightShot && darkShot && themeText) {
+                themeBtn.addEventListener('click', function() {
+                    isDarkPreview = !isDarkPreview;
+                    themeBtn.setAttribute('aria-pressed', String(isDarkPreview));
+                    lightShot.classList.toggle('is-active', !isDarkPreview);
+                    lightShot.classList.toggle('is-hidden', isDarkPreview);
+                    darkShot.classList.toggle('is-active', isDarkPreview);
+                    darkShot.classList.toggle('is-hidden', !isDarkPreview);
+                    themeText.textContent = isDarkPreview ? 'Light Mode ansehen' : 'Dark Mode ansehen';
                 });
             }
 
-            requestAnimationFrame(() => setActiveNavSection(activeNavSec, { immediate: true }));
-            document.fonts?.ready?.then(() => setActiveNavSection(activeNavSec, { immediate: true }));
-            window.addEventListener('resize', () => setActiveNavSection(activeNavSec, { immediate: true }), { passive: true });
-            window.addEventListener('landingPreloaderHidden', () => {
-                setActiveNavSection(activeNavSec, { immediate: true });
-                if (typeof ScrollTrigger !== 'undefined') ScrollTrigger.refresh();
+            // 4-View App Showcase Tabs
+            var tabs = Array.from(document.querySelectorAll('[data-shot-index]'));
+            var shots = Array.from(document.querySelectorAll('[data-showcase-img]'));
+            var setShowcaseIndex = function(idx) {
+                tabs.forEach(function(tab) {
+                    var active = Number(tab.getAttribute('data-shot-index')) === idx;
+                    tab.classList.toggle('is-active', active);
+                    tab.setAttribute('aria-selected', String(active));
+                });
+                shots.forEach(function(img) {
+                    var active = Number(img.getAttribute('data-showcase-img')) === idx;
+                    img.classList.toggle('is-active', active);
+                    img.classList.toggle('is-hidden', !active);
+                });
+            };
+            tabs.forEach(function(tab) {
+                tab.addEventListener('click', function() {
+                    setShowcaseIndex(Number(tab.getAttribute('data-shot-index')));
+                });
             });
 
-            // SITE-WIDE GSAP + SCROLLTRIGGER CHOREOGRAPHY (DESKTOP & MOBILE)
-            if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined' && !reducedMotion) {
-                gsap.registerPlugin(ScrollTrigger);
-                ScrollTrigger.config({ ignoreMobileResize: true });
-
-                gsap.from('.hero-enter', { y: 16, opacity: 0, duration: 0.95, delay: 0.08, stagger: 0.08, ease: 'power2.out' });
-                gsap.from('#heroMacActor', { xPercent: 5, yPercent: 4, opacity: 0, scale: 0.97, duration: 1.05, delay: 0.1, ease: 'power2.out' });
-                gsap.from('#heroPhoneActor', { xPercent: -6, yPercent: 5, opacity: 0, scale: 0.96, duration: 1.08, delay: 0.16, ease: 'power2.out' });
-
-                const heroScrollTl = gsap.timeline({
-                    scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 0.4 }
+            // iOS Install Modal
+            var iosModal = document.getElementById('iosInstallModal');
+            var closeIos = function() { if (iosModal) iosModal.classList.add('hidden'); };
+            document.querySelectorAll('[data-open-ios-install]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    if (iosModal) iosModal.classList.remove('hidden');
                 });
-                heroScrollTl
-                    .to('#heroGridLayer', { yPercent: 12, ease: 'none' }, 0)
-                    .to('#heroCopyWrap', { y: -14, opacity: 0.62, ease: 'none' }, 0)
-                    .to('#heroMacActor', { y: -18, x: 5, ease: 'none' }, 0)
-                    .to('#heroPhoneActor', { y: -28, x: -5, rotate: -1.3, ease: 'none' }, 0);
+            });
+            document.getElementById('closeIosInstallBtn')?.addEventListener('click', closeIos);
+            document.getElementById('closeIosInstallFooterBtn')?.addEventListener('click', closeIos);
+            iosModal?.addEventListener('click', function(e) {
+                if (e.target === iosModal) closeIos();
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') closeIos();
+            });
 
-                if (manifestoWords.length) {
-                    gsap.set(manifestoWords, { opacity: 0.28 });
-                    const manifestoProxy = { p: 0 };
-                    gsap.to(manifestoProxy, {
-                        p: 1,
-                        ease: 'none',
-                        scrollTrigger: {
-                            trigger: '#manifesto',
-                            start: 'top 84%',
-                            end: 'bottom 45%',
-                            scrub: 0.45
-                        },
-                        onUpdate: () => {
-                            const ops = computeWordRevealOpacities(manifestoProxy.p, manifestoWords.length, 0.28);
-                            for (let i = 0; i < manifestoWords.length; i++) {
-                                manifestoWords[i].style.opacity = String(ops[i]);
-                            }
-                        }
-                    });
+            // Soft GSAP Animations (respecting prefers-reduced-motion)
+            var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!reduced && window.gsap) {
+                if (window.ScrollTrigger) {
+                    window.gsap.registerPlugin(window.ScrollTrigger);
                 }
 
-                gsap.to('#manifestoLine', {
-                    scaleX: 1,
-                    ease: 'none',
-                    scrollTrigger: { trigger: '#manifesto', start: 'top 80%', end: 'bottom 45%', scrub: 0.45 }
+                window.gsap.from('.hero-stagger', {
+                    y: 16,
+                    opacity: 0,
+                    duration: 0.75,
+                    stagger: 0.08,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity'
                 });
 
-                gsap.fromTo('.manifesto-pillar',
-                    { y: 20, opacity: 0 },
-                    {
-                        y: 0,
-                        opacity: 1,
-                        duration: 0.85,
-                        stagger: 0.12,
-                        ease: 'power3.out',
-                        scrollTrigger: { trigger: '.manifesto-pillar', start: 'top 84%', toggleActions: 'play none none reverse' }
-                    }
-                );
-
-                const mm = gsap.matchMedia();
-
-                mm.add({
-                    isDesktop: '(min-width: 1024px)',
-                    isMobile: '(max-width: 1023px)'
-                }, (context) => {
-                    const { isMobile, isDesktop } = context.conditions;
-
-                    // Enable Lenis inertia wheel smoothing on Desktop / Laptop so trackpads & mouse wheels glide at 60/120fps
-                    let tickerRaf = null;
-                    if (isDesktop && typeof Lenis !== 'undefined') {
-                        desktopLenis = new Lenis({
-                            duration: 1.25,
-                            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-                            smoothWheel: true,
-                            wheelMultiplier: 0.78,
-                            touchMultiplier: 1.0
-                        });
-                        desktopLenis.on('scroll', ScrollTrigger.update);
-                        tickerRaf = (time) => {
-                            desktopLenis?.raf(time * 1000);
-                        };
-                        gsap.ticker.add(tickerRaf);
-                        gsap.ticker.lagSmoothing(0);
-                    }
-
-                    // Tight scrub + generous scroll runway eliminates 1.85s rubber-band desync on laptop while pacing each section calmly
-                    const stageScrub = isMobile ? 0.65 : 0.42;
-                    const galleryScrub = isMobile ? 0.6 : 0.42;
-                    const tourPinDist = isMobile ? '+=260%' : '+=520%';
-                    const abiPinDist = isMobile ? '+=260%' : '+=520%';
-
-                    if (isMobile) {
-                        setHeroMode('duo');
-                        if (activeGalleryFilter !== 'all') {
-                            activeGalleryFilter = 'all';
-                            document.querySelectorAll('.gallery-filter-btn').forEach(b => {
-                                const on = b.getAttribute('data-gallery-filter') === 'all';
-                                b.classList.toggle('bg-[#ff9e2c]', on);
-                                b.classList.toggle('text-[#0d2419]', on);
-                                b.classList.toggle('shadow-sm', on);
-                                b.classList.toggle('text-[#f7f2e8]/80', !on);
-                            });
-                            galleryCards.forEach(c => c.classList.remove('hidden'));
-                            gsap.set('#galleryTrack', { x: 0 });
-                            updateGalleryProgressLabel(0);
-                        }
-                    }
-
-                    const tourMac = document.getElementById('tourMacActor');
-                    const tourPhone = document.getElementById('tourPhoneActor');
-                    const tourProgressFill = document.getElementById('tourProgressFill');
-
-                    gsap.set(['#tourCopy1', '#tourCopy2', '#tourCopy3'], { y: 12, opacity: 0 });
-                    gsap.set('#tourCopy0', { y: 0, opacity: 1 });
-                    gsap.set(tourMac, { xPercent: 0, yPercent: 0, scale: 1, opacity: 1, rotation: 0 });
-                    gsap.set(tourPhone, { xPercent: 0, yPercent: 0, scale: 1, opacity: 1, rotation: 0 });
-
-                    const tourTl = gsap.timeline({
-                        scrollTrigger: {
-                            trigger: '#tour',
-                            start: 'top top',
-                            end: tourPinDist,
-                            pin: '#tourPinWrap',
-                            scrub: stageScrub,
-                            anticipatePin: 1,
-                            invalidateOnRefresh: true
-                        },
-                        onUpdate: function () {
-                            // Synchronize UI & screens directly to the smoothed timeline progress (zero desync!)
-                            const p = this.progress();
-                            if (tourProgressFill) tourProgressFill.style.transform = `scaleX(${Math.max(0.06, p)})`;
-                            updateTourUI(resolveTourChapter(p));
-                        }
-                    });
-
-                    if (isMobile) {
-                        tourTl
-                            .to(tourPhone, { yPercent: -1.2, scale: 1.015, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to('#tourCopy0', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.18)
-                            .to(tourPhone, { xPercent: 0, yPercent: -1.8, scale: 1.035, rotation: 1.1, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to('#tourCopy1', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.24)
-                            .to(tourPhone, { yPercent: -2.4, rotation: 0.4, duration: 0.12, ease: 'sine.inOut' }, 0.32)
-                            .to('#tourCopy1', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.43)
-                            .to(tourPhone, { xPercent: 0, yPercent: 0.4, scale: 1.0, rotation: -1.0, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to('#tourCopy2', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.49)
-                            .to(tourPhone, { scale: 1.025, yPercent: -0.6, duration: 0.12, ease: 'sine.inOut' }, 0.57)
-                            .to('#tourCopy2', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.68)
-                            .to(tourPhone, { xPercent: 0, yPercent: -0.8, scale: 1.035, rotation: 0.5, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to('#tourCopy3', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.74)
-                            .to(tourPhone, { yPercent: -0.3, scale: 1.015, duration: 0.18, ease: 'sine.inOut' }, 0.82);
-                    } else {
-                        tourTl
-                            .to(tourMac, { xPercent: 1.2, yPercent: -0.6, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to(tourPhone, { yPercent: -1.2, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to('#tourCopy0', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.18)
-                            .to(tourMac, { xPercent: -7, yPercent: -2, scale: 0.88, opacity: 0.42, rotation: -0.9, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to(tourPhone, { xPercent: 48, yPercent: -1.8, scale: 1.06, opacity: 1, rotation: 0.9, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to('#tourCopy1', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.24)
-                            .to(tourPhone, { yPercent: -3.0, rotation: 0.4, duration: 0.12, ease: 'sine.inOut' }, 0.32)
-                            .to('#tourCopy1', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.43)
-                            .to(tourMac, { xPercent: -3, yPercent: 0, scale: 1.04, opacity: 1, rotation: 0.3, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to(tourPhone, { xPercent: 84, yPercent: 2.2, scale: 0.90, opacity: 1, rotation: 1.4, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to('#tourCopy2', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.49)
-                            .to(tourMac, { scale: 1.055, yPercent: -0.8, duration: 0.12, ease: 'sine.inOut' }, 0.57)
-                            .to('#tourCopy2', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.68)
-                            .to(tourMac, { xPercent: 2, yPercent: -1.2, scale: 0.99, opacity: 1, rotation: 0, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to(tourPhone, { xPercent: 0, yPercent: 0.8, scale: 1.01, opacity: 1, rotation: -0.7, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to('#tourCopy3', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.74)
-                            .to(tourPhone, { yPercent: -0.4, duration: 0.18, ease: 'sine.inOut' }, 0.82);
-                    }
-
-                    const chapterJumpStops = [0.06, 0.36, 0.62, 0.88];
-                    const jumpToTourChapter = (idx) => {
-                        const safe = Math.max(0, Math.min(3, idx));
-                        const st = tourTl.scrollTrigger;
-                        if (!st) return;
-                        smoothScrollTo(st.start + (st.end - st.start) * chapterJumpStops[safe], 1.15);
-                    };
-                    const onStepClick = (e) => {
-                        jumpToTourChapter(Number(e.currentTarget.getAttribute('data-tour-step')) || 0);
-                    };
-                    document.querySelectorAll('.tour-step-btn').forEach(btn => btn.addEventListener('click', onStepClick));
-
-                    const getGalleryMaxShift = () => {
-                        if (!galleryTrack || !galleryViewport) return 0;
-                        return Math.max(0, galleryTrack.scrollWidth - galleryViewport.clientWidth + (isMobile ? 20 : 48));
-                    };
-
-                    activeGalleryTween = gsap.timeline({
-                        scrollTrigger: {
-                            trigger: '#funktionen',
-                            start: 'top top',
-                            end: () => isMobile
-                                ? `+=${Math.max(760, getGalleryMaxShift() * 0.92 + 240)}`
-                                : `+=${Math.max(1800, getGalleryMaxShift() * 2.25 + 650)}`,
-                            pin: '#funktionenPinWrap',
-                            scrub: galleryScrub,
-                            anticipatePin: 1,
-                            invalidateOnRefresh: true
-                        },
-                        onUpdate: function () {
-                            const glideProg = Math.min(1, Math.max(0, (this.progress() - 0.04) / 0.90));
-                            updateGalleryProgressLabel(glideProg);
-                        }
-                    });
-                    activeGalleryTween
-                        .to({}, { duration: 0.04 }, 0)
-                        .fromTo('#galleryTrack', { x: 0 }, { x: () => -getGalleryMaxShift(), duration: 0.90, ease: 'none' }, 0.04)
-                        .to({}, { duration: 0.06 }, 0.94);
-
-                    const abiMac = document.getElementById('abiMacActor');
-                    const abiPhone = document.getElementById('abiPhoneActor');
-                    const abiProgressFill = document.getElementById('abiProgressFill');
-
-                    gsap.set(['#abiCopy1', '#abiCopy2', '#abiCopy3'], { y: 12, opacity: 0 });
-                    gsap.set('#abiCopy0', { y: 0, opacity: 1 });
-                    gsap.set(abiMac, { xPercent: 0, yPercent: 0, scale: 1, opacity: 1, rotation: 0 });
-                    gsap.set(abiPhone, { xPercent: 0, yPercent: 0, scale: 1, opacity: 1, rotation: 0 });
-
-                    const abiTl = gsap.timeline({
-                        scrollTrigger: {
-                            trigger: '#abitur',
-                            start: 'top top',
-                            end: abiPinDist,
-                            pin: '#abiPinWrap',
-                            scrub: stageScrub,
-                            anticipatePin: 1,
-                            invalidateOnRefresh: true
-                        },
-                        onUpdate: function () {
-                            const p = this.progress();
-                            if (abiProgressFill) abiProgressFill.style.transform = `scaleX(${Math.max(0.06, p)})`;
-                            updateAbiUI(resolveAbiChapter(p));
-                        }
-                    });
-
-                    if (isMobile) {
-                        abiTl
-                            .to('#abiGridLayer', { yPercent: 10, duration: 1, ease: 'none' }, 0)
-                            .to(abiPhone, { yPercent: -1.2, scale: 1.015, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to('#abiCopy0', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.18)
-                            .to(abiPhone, { xPercent: 0, yPercent: -1.8, scale: 1.035, rotation: 1.0, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to('#abiCopy1', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.24)
-                            .to(abiPhone, { yPercent: -2.4, rotation: 0.3, duration: 0.12, ease: 'sine.inOut' }, 0.32)
-                            .to('#abiCopy1', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.43)
-                            .to(abiPhone, { xPercent: 0, yPercent: 0.4, scale: 1.0, rotation: -0.9, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to('#abiCopy2', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.49)
-                            .to(abiPhone, { scale: 1.025, yPercent: -0.6, duration: 0.12, ease: 'sine.inOut' }, 0.57)
-                            .to('#abiCopy2', { y: -10, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.68)
-                            .to(abiPhone, { xPercent: 0, yPercent: -0.8, scale: 1.04, rotation: 0.4, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to('#abiCopy3', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.74)
-                            .to(abiPhone, { yPercent: -0.3, scale: 1.015, duration: 0.18, ease: 'sine.inOut' }, 0.82);
-                    } else {
-                        abiTl
-                            .to('#abiGridLayer', { yPercent: 10, duration: 1, ease: 'none' }, 0)
-                            .to(abiMac, { xPercent: 1.2, yPercent: -0.6, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to(abiPhone, { yPercent: -1.2, duration: 0.18, ease: 'sine.inOut' }, 0)
-                            .to('#abiCopy0', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.18)
-                            .to(abiMac, { xPercent: -7, yPercent: -1.8, scale: 0.88, opacity: 0.36, rotation: -0.9, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to(abiPhone, { xPercent: 50, yPercent: -1.6, scale: 1.07, opacity: 1, rotation: 0.9, duration: 0.14, ease: 'power2.inOut' }, 0.18)
-                            .to('#abiCopy1', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.24)
-                            .to(abiPhone, { yPercent: -2.8, rotation: 0.3, duration: 0.12, ease: 'sine.inOut' }, 0.32)
-                            .to('#abiCopy1', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.43)
-                            .to(abiMac, { xPercent: -2.5, yPercent: 0, scale: 1.035, opacity: 1, rotation: 0.3, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to(abiPhone, { xPercent: 82, yPercent: 2.2, scale: 0.90, opacity: 1, rotation: 1.3, duration: 0.14, ease: 'power2.inOut' }, 0.43)
-                            .to('#abiCopy2', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.49)
-                            .to(abiMac, { scale: 1.05, yPercent: -0.8, duration: 0.12, ease: 'sine.inOut' }, 0.57)
-                            .to('#abiCopy2', { y: -12, opacity: 0, duration: 0.08, ease: 'power2.inOut' }, 0.68)
-                            .to(abiMac, { xPercent: -8, yPercent: -1.4, scale: 0.86, opacity: 0.32, rotation: -1.1, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to(abiPhone, { xPercent: 52, yPercent: -1.2, scale: 1.08, opacity: 1, rotation: -0.8, duration: 0.14, ease: 'power2.inOut' }, 0.68)
-                            .to('#abiCopy3', { y: 0, opacity: 1, duration: 0.08, ease: 'power2.out' }, 0.74)
-                            .to(abiPhone, { yPercent: -0.4, duration: 0.18, ease: 'sine.inOut' }, 0.82);
-                    }
-
-                    const abiJumpStops = [0.06, 0.36, 0.62, 0.88];
-                    const jumpToAbiChapter = (idx) => {
-                        const safe = Math.max(0, Math.min(3, idx));
-                        const st = abiTl.scrollTrigger;
-                        if (!st) return;
-                        smoothScrollTo(st.start + (st.end - st.start) * abiJumpStops[safe], 1.15);
-                    };
-                    const onAbiStepClick = (e) => {
-                        jumpToAbiChapter(Number(e.currentTarget.getAttribute('data-abi-step')) || 0);
-                    };
-                    document.querySelectorAll('.abi-step-btn').forEach(btn => btn.addEventListener('click', onAbiStepClick));
-
-                    // Touch horizontal swipe gesture also scrubs/advances pinned stages harmoniously on mobile
-                    const tourStageTouch = document.getElementById('tourStageTouch');
-                    let tourStartX = 0;
-                    const onTourTouchStart = (e) => { tourStartX = e.changedTouches[0]?.clientX || 0; };
-                    const onTourTouchEnd = (e) => {
-                        const dx = (e.changedTouches[0]?.clientX || 0) - tourStartX;
-                        if (Math.abs(dx) > 42) jumpToTourChapter(activeTourIdx + (dx < 0 ? 1 : -1));
-                    };
-                    tourStageTouch?.addEventListener('touchstart', onTourTouchStart, { passive: true });
-                    tourStageTouch?.addEventListener('touchend', onTourTouchEnd, { passive: true });
-
-                    const abiStageTouch = document.getElementById('abiStageTouch');
-                    let abiStartX = 0;
-                    const onAbiTouchStart = (e) => { abiStartX = e.changedTouches[0]?.clientX || 0; };
-                    const onAbiTouchEnd = (e) => {
-                        const dx = (e.changedTouches[0]?.clientX || 0) - abiStartX;
-                        if (Math.abs(dx) > 42) jumpToAbiChapter(activeAbiIdx + (dx < 0 ? 1 : -1));
-                    };
-                    abiStageTouch?.addEventListener('touchstart', onAbiTouchStart, { passive: true });
-                    abiStageTouch?.addEventListener('touchend', onAbiTouchEnd, { passive: true });
-
-                    let galStartX = 0;
-                    const onGalTouchStart = (e) => { galStartX = e.changedTouches[0]?.clientX || 0; };
-                    const onGalTouchEnd = (e) => {
-                        const dx = (e.changedTouches[0]?.clientX || 0) - galStartX;
-                        const st = activeGalleryTween?.scrollTrigger;
-                        if (!st || Math.abs(dx) < 38) return;
-                        const delta = (dx < 0 ? 1 : -1) * Math.max(180, (st.end - st.start) * 0.22);
-                        const nextY = Math.max(st.start, Math.min(st.end, window.scrollY + delta));
-                        smoothScrollTo(nextY, 0.85);
-                    };
-                    galleryViewport?.addEventListener('touchstart', onGalTouchStart, { passive: true });
-                    galleryViewport?.addEventListener('touchend', onGalTouchEnd, { passive: true });
-
-                    gsap.fromTo('#themePhoneLight',
-                        { x: isMobile ? -24 : -40, y: 18, rotate: -3.5, opacity: 0.78 },
-                        { x: 0, y: 0, rotate: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: '#themes', start: 'top 88%', end: 'center 52%', scrub: isMobile ? 0.65 : 0.45 } }
-                    );
-                    gsap.fromTo('#themePhoneDark',
-                        { x: isMobile ? 24 : 40, y: 18, rotate: 3.5, opacity: 0.78 },
-                        { x: 0, y: 0, rotate: 0, opacity: 1, ease: 'none', scrollTrigger: { trigger: '#themes', start: 'top 88%', end: 'center 52%', scrub: isMobile ? 0.65 : 0.45 } }
-                    );
-
-                    return () => {
-                        if (tickerRaf) gsap.ticker.remove(tickerRaf);
-                        if (desktopLenis) {
-                            desktopLenis.destroy();
-                            desktopLenis = null;
-                        }
-                        document.querySelectorAll('.tour-step-btn').forEach(btn => btn.removeEventListener('click', onStepClick));
-                        document.querySelectorAll('.abi-step-btn').forEach(btn => btn.removeEventListener('click', onAbiStepClick));
-                        tourStageTouch?.removeEventListener('touchstart', onTourTouchStart);
-                        tourStageTouch?.removeEventListener('touchend', onTourTouchEnd);
-                        abiStageTouch?.removeEventListener('touchstart', onAbiTouchStart);
-                        abiStageTouch?.removeEventListener('touchend', onAbiTouchEnd);
-                        galleryViewport?.removeEventListener('touchstart', onGalTouchStart);
-                        galleryViewport?.removeEventListener('touchend', onGalTouchEnd);
-                        activeGalleryTween?.kill();
-                        activeGalleryTween = null;
-                    };
+                window.gsap.from('.hero-visual', {
+                    y: 18,
+                    opacity: 0,
+                    duration: 0.85,
+                    delay: 0.14,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity'
                 });
 
-                document.querySelectorAll('.reveal-up').forEach(el => {
-                    gsap.fromTo(el,
-                        { y: 16, opacity: 0 },
-                        {
-                            y: 0,
-                            opacity: 1,
-                            duration: 0.9,
+                window.gsap.to('#heroFloatPhone', {
+                    y: -7,
+                    duration: 3.4,
+                    repeat: -1,
+                    yoyo: true,
+                    ease: 'sine.inOut'
+                });
+
+                if (window.ScrollTrigger) {
+                    document.querySelectorAll('.reveal-block').forEach(function(el) {
+                        window.gsap.from(el, {
+                            y: 20,
+                            opacity: 0,
+                            duration: 0.72,
                             ease: 'power2.out',
-                            scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' }
-                        }
-                    );
-                });
-
-                gsap.fromTo('.stat-ledger',
-                    { y: 16, opacity: 0 },
-                    {
-                        y: 0,
-                        opacity: 1,
-                        duration: 0.9,
-                        stagger: 0.1,
-                        ease: 'power2.out',
-                        scrollTrigger: { trigger: '#kennzahlen', start: 'top 86%', toggleActions: 'play none none reverse' }
-                    }
-                );
-
-                gsap.fromTo('.stat-rule',
-                    { scaleX: 0 },
-                    { scaleX: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '#kennzahlen', start: 'top 90%', end: 'top 52%', scrub: 0.45 } }
-                );
-
-                document.querySelectorAll('[data-count-target]').forEach(el => {
-                    const target = Number(el.getAttribute('data-count-target')) || 0;
-                    const proxy = { val: 0 };
-                    gsap.to(proxy, {
-                        val: target,
-                        duration: 1.35,
-                        ease: 'power2.out',
-                        scrollTrigger: { trigger: '#kennzahlen', start: 'top 86%', once: true },
-                        onUpdate: () => { el.textContent = String(Math.round(proxy.val)); }
+                            clearProps: 'transform,opacity',
+                            scrollTrigger: {
+                                trigger: el,
+                                start: 'top 86%',
+                                once: true
+                            }
+                        });
                     });
-                });
-
-                gsap.fromTo('#launchParallaxImg',
-                    { yPercent: -6, scale: 1.05 },
-                    { yPercent: 6, scale: 1.0, ease: 'none', scrollTrigger: { trigger: '#launch', start: 'top bottom', end: 'bottom top', scrub: 0.45 } }
-                );
-
-                const secMap = [
-                    { sel: '#hero', nav: 'top' },
-                    { sel: '#manifesto', nav: 'manifesto' },
-                    { sel: '#tour', nav: 'tour' },
-                    { sel: '#funktionen', nav: 'funktionen' },
-                    { sel: '#themes', nav: 'funktionen' },
-                    { sel: '#abitur', nav: 'abitur' },
-                    { sel: '#kennzahlen', nav: 'abitur' },
-                    { sel: '#launch', nav: 'abitur' }
-                ];
-                secMap.forEach(({ sel, nav }) => {
-                    const sec = document.querySelector(sel);
-                    if (!sec) return;
-                    ScrollTrigger.create({
-                        trigger: sec, start: 'top 52%', end: 'bottom 52%',
-                        onEnter: () => setActiveNavSection(nav, { fromScroll: true }),
-                        onEnterBack: () => setActiveNavSection(nav, { fromScroll: true })
-                    });
-                });
-            } else {
-                updateTourUI(resolveTourChapter(0));
-                updateAbiUI(resolveAbiChapter(0));
-                document.querySelectorAll('.tour-step-btn').forEach(btn => {
-                    btn.addEventListener('click', () => setStaticTourChapter(Number(btn.getAttribute('data-tour-step')) || 0));
-                });
-                document.querySelectorAll('.abi-step-btn').forEach(btn => {
-                    btn.addEventListener('click', () => setStaticAbiChapter(Number(btn.getAttribute('data-abi-step')) || 0));
-                });
-
-                const fallbackMap = [
-                    { sel: '#hero', nav: 'top' },
-                    { sel: '#manifesto', nav: 'manifesto' },
-                    { sel: '#tour', nav: 'tour' },
-                    { sel: '#funktionen', nav: 'funktionen' },
-                    { sel: '#themes', nav: 'funktionen' },
-                    { sel: '#abitur', nav: 'abitur' },
-                    { sel: '#launch', nav: 'abitur' }
-                ];
-                const syncNavByScroll = () => {
-                    const mid = window.innerHeight * 0.45;
-                    let matched = 'top';
-                    fallbackMap.forEach(({ sel, nav }) => {
-                        const el = document.querySelector(sel);
-                        if (!el) return;
-                        const r = el.getBoundingClientRect();
-                        if (r.top <= mid && r.bottom >= mid) matched = nav;
-                    });
-                    setActiveNavSection(matched, { fromScroll: true });
-                };
-                window.addEventListener('scroll', syncNavByScroll, { passive: true });
-            }
-
-            const iosModal = document.getElementById('iosInstallModal');
-            const closeIosModal = () => iosModal && iosModal.classList.add('hidden');
-            const openIosModal = () => iosModal && iosModal.classList.remove('hidden');
-            document.querySelectorAll('[data-open-ios-install]').forEach((btn) => {
-                btn.addEventListener('click', openIosModal);
-            });
-            document.getElementById('closeIosInstallBtn')?.addEventListener('click', closeIosModal);
-            document.getElementById('closeIosInstallFooterBtn')?.addEventListener('click', closeIosModal);
-            iosModal?.addEventListener('click', (e) => {
-                if (e.target === iosModal) closeIosModal();
-            });
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && iosModal && !iosModal.classList.contains('hidden')) {
-                    closeIosModal();
                 }
-            });
+            }
         })();
     </script>
 </body>

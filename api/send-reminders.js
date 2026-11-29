@@ -112,6 +112,9 @@ export default async function handler(req, res) {
 
       checkedUsers++;
       const reminderDays = typeof config.examReminderDays === 'number' ? config.examReminderDays : 1;
+      const reminderDaysList = Array.isArray(config.examReminderDaysList) && config.examReminderDaysList.length > 0
+        ? Array.from(new Set(config.examReminderDaysList.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 30)))
+        : null;
       const sentMap = (config.pushSentDates && typeof config.pushSentDates === 'object') ? { ...config.pushSentDates } : {};
 
       const [tasks, subsUpper, subsLower] = await Promise.all([
@@ -131,7 +134,11 @@ export default async function handler(req, res) {
         if (task.type !== 'Klausur' && task.type !== 'Test') continue;
 
         const daysUntil = diffDaysYmd(task.date, todayStr);
-        if (!Number.isFinite(daysUntil) || daysUntil < 0 || daysUntil > reminderDays) continue;
+        if (!Number.isFinite(daysUntil) || daysUntil < 0) continue;
+        const matchesDay = reminderDaysList
+          ? reminderDaysList.includes(daysUntil)
+          : daysUntil <= reminderDays;
+        if (!matchesDay) continue;
         if (sentMap[task.id] === todayStr) continue;
 
         const subject = subjectsById[task.subjectId];
