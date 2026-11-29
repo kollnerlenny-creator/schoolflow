@@ -26,18 +26,27 @@ class GradeAverageWidgetProvider : AppWidgetProvider() {
             val openSubjects = WidgetDataStore.openTabPendingIntent(context, "subjects", 101)
             val refreshPi = WidgetDataStore.refreshPendingIntent(context, 201)
 
+            val gaugeBitmap = WidgetBitmapRenderer.renderAverageGauge(
+                context = context,
+                theme = theme,
+                progressRatio = data.average.progressRatio,
+                hasGrades = data.isSignedIn && data.average.hasGrades,
+                sizeDp = 108f,
+                strokeDp = 9f
+            )
+
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_grade_average)
 
-                // Dynamic Schooly theme (light / evening / dim / dark)
                 views.setInt(R.id.widget_avg_root, "setBackgroundResource", theme.cardBgRes)
                 views.setInt(R.id.avg_halfyear_badge, "setBackgroundResource", theme.accentBadgeRes)
-                views.setInt(R.id.avg_footer_box, "setBackgroundResource", theme.rowBgRes)
+                views.setInt(R.id.avg_footer_box, "setBackgroundResource", theme.innerPanelRes)
                 views.setInt(R.id.avg_refresh_btn, "setColorFilter", theme.textMuted)
+                views.setImageViewBitmap(R.id.avg_gauge_image, gaugeBitmap)
 
                 views.setTextColor(R.id.avg_header_title, theme.textPrimary)
                 views.setTextColor(R.id.avg_halfyear_badge, theme.accent)
-                views.setTextColor(R.id.avg_value_text, theme.accent)
+                views.setTextColor(R.id.avg_value_text, if (data.isSignedIn && data.average.hasGrades) theme.textPrimary else theme.textMuted)
                 views.setTextColor(R.id.avg_unit_text, theme.textMuted)
                 views.setTextColor(R.id.avg_secondary_text, theme.textPrimary)
                 views.setTextColor(R.id.avg_subjects_text, theme.accent)

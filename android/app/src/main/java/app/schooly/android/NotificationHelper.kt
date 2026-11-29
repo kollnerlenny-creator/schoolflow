@@ -129,6 +129,15 @@ object NotificationHelper {
         return true
     }
 
+    private fun normalizeTaskCategory(rawType: String): String? {
+        return when (rawType.trim().lowercase()) {
+            "klausur", "klausuren" -> "Klausur"
+            "test", "tests" -> "Test"
+            "hausaufgabe", "hausaufgaben", "hausaufg." -> "Hausaufgabe"
+            else -> null
+        }
+    }
+
     fun maybeTriggerDueReminders(context: Context, summary: SchoolyWidgetSummary) {
         if (!summary.isSignedIn || !summary.reminders.enabled) return
         if (!hasPermission(context)) return
@@ -147,44 +156,50 @@ object NotificationHelper {
             .toMutableSet()
 
         var changed = false
-        val candidates = mutableListOf<ExamWidgetData>()
-        summary.nextExam?.let { candidates.add(it) }
+        val candidates = mutableListOf<TaskRowData>()
+
+        summary.nextExam?.let { exam ->
+            candidates.add(
+                TaskRowData(
+                    id = exam.id,
+                    title = exam.title,
+                    type = exam.type,
+                    subjectName = exam.subjectName,
+                    subjectColor = exam.subjectColor,
+                    dueLabel = exam.countdownLabel,
+                    dateFormatted = exam.dateFormatted,
+                    daysUntil = exam.daysUntil
+                )
+            )
+        }
         for (row in summary.tasks.items) {
-            if (row.type == "Klausur" || row.type == "Test") {
-                if (candidates.none { it.title == row.title && it.daysUntil == row.daysUntil }) {
-                    candidates.add(
-                        ExamWidgetData(
-                            id = row.id,
-                            title = row.title,
-                            type = row.type,
-                            subjectName = row.subjectName,
-                            dateFormatted = row.dateFormatted,
-                            daysUntil = row.daysUntil,
-                            countdownLabel = row.dueLabel
-                        )
-                    )
+            if (candidates.none {
+                    (it.id.isNotBlank() && it.id == row.id) ||
+                    (it.title == row.title && it.daysUntil == row.daysUntil && it.type == row.type)
                 }
+            ) {
+                candidates.add(row)
             }
         }
 
-        for (exam in candidates) {
-            val matches = if (summary.reminders.daysList.isNotEmpty()) {
-                exam.daysUntil in summary.reminders.daysList
-            } else {
-                exam.daysUntil in 0..summary.reminders.daysBefore
-            }
-            if (!matches) continue
-            val dedupeKey = "${exam.id.ifBlank { exam.title }}_$todayStr"
+        for (task in candidates) {
+            val category = normalizeTaskCategory(task.type) ?: continue
+            val rule = summary.reminders.ruleFor(category)
+            if (!rule.enabled) continue
+            if (task.daysUntil < 0 || task.daysUntil !in rule.daysList) continue
+
+            val dedupeKey = "${category}_${task.id.ifBlank { task.title }}_$todayStr"
             if (sentSet.contains(dedupeKey)) continue
 
             val dayLabel = when {
-                exam.daysUntil <= 0 -> "heute"
-                exam.daysUntil == 1 -> "morgen"
-                else -> "in ${exam.daysUntil} Tagen"
+                task.daysUntil <= 0 -> "heute fällig"
+                task.daysUntil == 1 -> "morgen fällig"
+                task.daysUntil == 7 -> "in 1 Woche"
+                else -> "in ${task.daysUntil} Tagen"
             }
-            val subjPrefix = if (exam.subjectName.isNotBlank()) "${exam.type}: ${exam.subjectName}" else exam.type
-            val body = "${exam.title} — $dayLabel"
-            val notifId = ("exam_" + dedupeKey).hashCode()
+            val subjPrefix = if (task.subjectName.isNotBlank()) "$category: ${task.subjectName}" else category
+            val body = "${task.title} — $dayLabel"
+            val notifId = ("rem_" + dedupeKey).hashCode()
             if (showNotification(context, subjPrefix, body, "planner", notifId)) {
                 sentSet.add(dedupeKey)
                 changed = true

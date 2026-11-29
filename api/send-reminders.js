@@ -9,6 +9,7 @@ import {
   extractTokensFromConfig,
   sendPushToUserConfig,
 } from './_fcm.js';
+import { shouldNotifyTask } from './_reminder-rules.js';
 
 function timingSafeMatch(provided, expected) {
   if (!provided || !expected) return false;
@@ -111,10 +112,6 @@ export default async function handler(req, res) {
       if (!forceAllHours && Number.isFinite(reminderHour) && reminderHour !== currentHour) continue;
 
       checkedUsers++;
-      const reminderDays = typeof config.examReminderDays === 'number' ? config.examReminderDays : 1;
-      const reminderDaysList = Array.isArray(config.examReminderDaysList) && config.examReminderDaysList.length > 0
-        ? Array.from(new Set(config.examReminderDaysList.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 30)))
-        : null;
       const sentMap = (config.pushSentDates && typeof config.pushSentDates === 'object') ? { ...config.pushSentDates } : {};
 
       const [tasks, subsUpper, subsLower] = await Promise.all([
@@ -131,26 +128,26 @@ export default async function handler(req, res) {
       let didSendForUser = false;
       for (const task of tasks) {
         if (!task || task.done) continue;
-        if (task.type !== 'Klausur' && task.type !== 'Test') continue;
 
         const daysUntil = diffDaysYmd(task.date, todayStr);
-        if (!Number.isFinite(daysUntil) || daysUntil < 0) continue;
-        const matchesDay = reminderDaysList
-          ? reminderDaysList.includes(daysUntil)
-          : daysUntil <= reminderDays;
-        if (!matchesDay) continue;
+        const match = shouldNotifyTask(task, daysUntil, config);
+        if (!match.shouldNotify) continue;
         if (sentMap[task.id] === todayStr) continue;
 
+        const categoryLabel = match.category || task.type || 'Aufgabe';
         const subject = subjectsById[task.subjectId];
         const dayLabel = daysUntil === 0 ? 'heute' : daysUntil === 1 ? 'morgen' : `in ${daysUntil} Tagen`;
         const subjectPrefix = subject?.name ? `${subject.name}: ` : '';
+        const title = categoryLabel === 'Hausaufgabe'
+          ? (daysUntil === 0 ? 'Hausaufgabe heute fällig' : `Hausaufgabe ${dayLabel}`)
+          : `${categoryLabel} ${dayLabel}`;
 
         const pushRes = await sendPushToUserConfig(projectId, accessToken, uid, config, {
-          title: `${task.type} ${dayLabel}`,
-          body: `${subjectPrefix}${task.title || task.type}`,
+          title,
+          body: `${subjectPrefix}${task.title || categoryLabel}`,
           tag: `sf-exam-${task.id}-${todayStr}`,
           link: '/',
-          data: { type: 'exam_reminder', taskId: task.id, date: task.date },
+          data: { type: 'exam_reminder', category: categoryLabel, taskId: task.id, date: task.date },
         });
 
         tokensRemoved += pushRes.removedTokens;

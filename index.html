@@ -723,7 +723,68 @@
             color: #fecdd3 !important;
         }
 
-        /* ── CUSTOM REMINDER PICKERS (THEME-AWARE LIGHT/EVENING/DIM/DARK) ── */
+        /* ── HEADER ACTION CAPSULE (LIGHT / EVENING / DIM / DARK) ── */
+        .schooly-header-capsule {
+            background-color: #f4ece4;
+            border: 1px solid #dfd5c5;
+            box-shadow: 0 2px 10px rgba(31, 27, 22, 0.06);
+        }
+        html.evening .schooly-header-capsule {
+            background-color: #e6d6be;
+            border-color: #cbb99e;
+            box-shadow: 0 2px 10px rgba(44, 36, 28, 0.08);
+        }
+        html.dark .schooly-header-capsule {
+            background-color: #191f1c;
+            border-color: rgba(255, 255, 255, 0.11);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+        html.dark.dim .schooly-header-capsule {
+            background-color: #2c3530;
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+        .schooly-header-capsule-btn {
+            color: #1f1b16;
+            transition: background-color 0.16s ease, transform 0.14s ease, color 0.16s ease;
+        }
+        .schooly-header-capsule-btn:hover {
+            background-color: rgba(31, 27, 22, 0.07);
+        }
+        html.evening .schooly-header-capsule-btn {
+            color: #2c241c;
+        }
+        html.evening .schooly-header-capsule-btn:hover {
+            background-color: rgba(44, 36, 28, 0.08);
+        }
+        html.dark .schooly-header-capsule-btn {
+            color: #f5f0e6;
+        }
+        html.dark .schooly-header-capsule-btn:hover {
+            background-color: rgba(255, 255, 255, 0.09);
+        }
+        .schooly-header-capsule-divider {
+            width: 1px;
+            height: 18px;
+            background-color: rgba(31, 27, 22, 0.11);
+            flex-shrink: 0;
+        }
+        html.dark .schooly-header-capsule-divider {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+        .schooly-header-badge-ring {
+            border-color: #f4ece4;
+        }
+        html.evening .schooly-header-badge-ring {
+            border-color: #e6d6be;
+        }
+        html.dark .schooly-header-badge-ring {
+            border-color: #191f1c;
+        }
+        html.dark.dim .schooly-header-badge-ring {
+            border-color: #2c3530;
+        }
+
+        /* ── CUSTOM REMINDER PICKERS & CATEGORY CARDS (THEME-AWARE LIGHT/EVENING/DIM/DARK) ── */
         .schooly-reminder-tray {
             background-color: #f7f2e8;
             border: 1px solid #d7cdbc;
@@ -742,6 +803,26 @@
         html.dim .schooly-reminder-tray {
             background-color: #232926;
             border-color: rgba(255, 255, 255, 0.14);
+            color: #f7f2e8;
+        }
+        .schooly-reminder-cat-card {
+            background-color: #f7f2e8;
+            border: 1px solid #ded4c4;
+            color: #1f1b16;
+        }
+        html.evening .schooly-reminder-cat-card {
+            background-color: #f1e4d0;
+            border-color: #cbb99e;
+            color: #2c241c;
+        }
+        html.dark .schooly-reminder-cat-card {
+            background-color: rgba(255, 255, 255, 0.04);
+            border-color: rgba(255, 255, 255, 0.09);
+            color: #f7f2e8;
+        }
+        html.dim .schooly-reminder-cat-card {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.12);
             color: #f7f2e8;
         }
         .schooly-time-box {
@@ -3062,7 +3143,7 @@
                     </div>
                 </div>
                 
-                <!-- Right Actions: Schlichte runde Buttons ohne äußeren Kasten -->
+                <!-- Right Actions: Einheitlicher abgerundeter Rahmen um Design-Modus, Benachrichtigungen & Einstellungen -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
                     <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-9 sm:h-11 shadow-2xs">
@@ -3077,32 +3158,38 @@
                         <i data-lucide="download" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-white"></i>
                         <span class="hidden sm:inline whitespace-nowrap">Installieren</span>
                     </button>
-                    <!-- Design-Modus Toggle Button (Light -> Abendpapier -> Dämmerung -> Dark) -->
-                    <button @click="toggleDarkMode"
-                            :title="colorMode === 'light' ? 'Modus: Light — Klick für Abendpapier' : (colorMode === 'evening' ? 'Modus: Abendpapier — Klick für Dämmerung' : (colorMode === 'dim' ? 'Modus: Dämmerung — Klick für Dark' : 'Modus: Dark — Klick für Light'))"
-                            :aria-label="colorMode === 'light' ? 'Abendpapier aktivieren' : (colorMode === 'evening' ? 'Dämmerung aktivieren' : (colorMode === 'dim' ? 'Dark Mode aktivieren' : 'Light Mode aktivieren'))"
-                            class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#f0e6df] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] hover:bg-[#e6dcd3] active:scale-95 transition-all cursor-pointer shadow-xs">
-                        <svg v-if="colorMode === 'light'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#825500]"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-                        <svg v-else-if="colorMode === 'evening'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#6d4500]"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
-                        <svg v-else-if="colorMode === 'dim'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#f3c471]"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
-                        <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#6ee7b7]"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                    </button>
-                    <!-- Benachrichtigungen Button mit Live-Badge -->
-                    <button @click="isNotificationsOpen = true; refreshSocialData({ quiet: true })"
-                            :title="notificationBadgeCount > 0 ? `${notificationBadgeCount} offene Benachrichtigung(en)` : 'Benachrichtigungen'"
-                            aria-label="Benachrichtigungen"
-                            class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#f0e6df] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] hover:bg-[#e6dcd3] active:scale-95 transition-all cursor-pointer shadow-xs">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                        <span v-if="notificationBadgeCount > 0"
-                              style="color: #ffffff"
-                              class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-[10px] font-black leading-none flex items-center justify-center border-2 border-[#f8f3eb] shadow-xs">
-                            {{ notificationBadgeCount > 9 ? '9+' : notificationBadgeCount }}
-                        </span>
-                    </button>
-                    <!-- Einstellungen Button (Schlicht & einheitlich ohne äußeren Kasten) -->
-                    <button @click="tempWeeklyRecapWeekday = weeklyRecapWeekday; tempFederalState = federalState; isAppSettingsModalOpen = true" title="Einstellungen" aria-label="Einstellungen" class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#f0e6df] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] hover:bg-[#e6dcd3] active:scale-95 transition-all cursor-pointer shadow-xs">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 sm:w-5 sm:h-5"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-                    </button>
+                    <div class="schooly-header-capsule inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-full shrink-0" role="group" aria-label="Darstellung, Benachrichtigungen und Einstellungen">
+                        <!-- Design-Modus Toggle Button (Light -> Abendpapier -> Dämmerung -> Dark) -->
+                        <button @click="toggleDarkMode"
+                                :title="colorMode === 'light' ? 'Modus: Light — Klick für Abendpapier' : (colorMode === 'evening' ? 'Modus: Abendpapier — Klick für Dämmerung' : (colorMode === 'dim' ? 'Modus: Dämmerung — Klick für Dark' : 'Modus: Dark — Klick für Light'))"
+                                :aria-label="colorMode === 'light' ? 'Abendpapier aktivieren' : (colorMode === 'evening' ? 'Dämmerung aktivieren' : (colorMode === 'dim' ? 'Dark Mode aktivieren' : 'Light Mode aktivieren'))"
+                                class="schooly-header-capsule-btn w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg v-if="colorMode === 'light'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#825500]"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                            <svg v-else-if="colorMode === 'evening'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#6d4500]"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+                            <svg v-else-if="colorMode === 'dim'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#f3c471]"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+                            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#6ee7b7]"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                        </button>
+                        <span class="schooly-header-capsule-divider" aria-hidden="true"></span>
+                        <!-- Benachrichtigungen Button mit Live-Badge -->
+                        <button @click="isNotificationsOpen = true; refreshSocialData({ quiet: true })"
+                                :title="notificationBadgeCount > 0 ? `${notificationBadgeCount} offene Benachrichtigung(en)` : 'Benachrichtigungen'"
+                                aria-label="Benachrichtigungen"
+                                class="schooly-header-capsule-btn relative w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span v-if="notificationBadgeCount > 0"
+                                  style="color: #ffffff"
+                                  class="schooly-header-badge-ring absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-[10px] font-black leading-none flex items-center justify-center border-2 shadow-xs">
+                                {{ notificationBadgeCount > 9 ? '9+' : notificationBadgeCount }}
+                            </span>
+                        </button>
+                        <span class="schooly-header-capsule-divider" aria-hidden="true"></span>
+                        <!-- Einstellungen Button -->
+                        <button @click="tempWeeklyRecapWeekday = weeklyRecapWeekday; tempFederalState = federalState; isAppSettingsModalOpen = true"
+                                title="Einstellungen" aria-label="Einstellungen"
+                                class="schooly-header-capsule-btn w-8 h-8 sm:w-9.5 sm:h-9.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 sm:w-4.5 sm:h-4.5"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
                 </div>
             </header>
 
@@ -7714,7 +7801,7 @@
                             </div>
                             <span v-if="isNativeAndroidWidgetApp" class="text-[11px] font-bold text-[#2d694c]">Android-App aktiv</span>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 3 Homescreen-Widgets (Klausur-Countdown, Offene Aufgaben &amp; Notendurchschnitt) in der kostenlosen Android-App.</p>
+                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 5 Homescreen-Widgets (Notenschnitt, Klausur-Countdown, Offene Aufgaben, Stundenplan heute &amp; Schooly Cockpit) in der kostenlosen Android-App.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="syncAndroidWidgetsNow(true)" :disabled="widgetSyncBusy"
                                     class="flex-1 min-w-[140px] bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 min-h-[44px]">
@@ -7935,12 +8022,12 @@
                 </h2>
                 <p class="text-xs text-slate-500 mb-6">Aktivitäten und Freundschaftsanfragen</p>
 
-                <!-- Klausur-Erinnerungen & Sperrbildschirm-Push -->
+                <!-- Erinnerungen (Klausur, Test & Hausaufgaben) & Sperrbildschirm-Push -->
                 <div class="bg-black/20 border border-white/5 rounded-3xl p-5 mb-6 space-y-4">
                     <div class="flex justify-between items-center gap-3">
                         <div>
-                            <p class="font-black text-white text-sm">Klausur-Erinnerungen</p>
-                            <p class="text-[11px] text-slate-500 mt-0.5">Sperrbildschirm- &amp; In-App-Benachrichtigungen</p>
+                            <p class="font-black text-white text-sm">Push-Erinnerungen</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Klausuren, Tests &amp; Hausaufgaben individuell steuern</p>
                         </div>
                         <button type="button" @click="examRemindersEnabled ? (examRemindersEnabled = false, saveReminderSettings()) : requestPushPermission()" :class="examRemindersEnabled ? 'bg-accent' : 'bg-slate-700'" class="relative inline-flex h-8 w-14 rounded-full transition-all cursor-pointer shrink-0">
                             <span :class="examRemindersEnabled ? 'translate-x-7' : 'translate-x-1'" class="inline-block h-6 w-6 transform rounded-full bg-white mt-1 shadow-md" style="transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);"></span>
@@ -7949,71 +8036,46 @@
                     <p v-if="isIOS && !isInstalled" class="text-[11px] text-amber-300/90 leading-snug">
                         Hinweis für iPhone/iPad: Für Sperrbildschirm-Push erst in Safari über Teilen → „Zum Home-Bildschirm“ installieren und dort öffnen.
                     </p>
-                    <div v-if="examRemindersEnabled" class="space-y-3">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs text-slate-400">Erinnere mich</span>
-                            <button type="button" @click.stop="toggleCustomDropdown('examReminderDays')"
-                                    :aria-expanded="activeCustomDropdown === 'examReminderDays'"
-                                    class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none inline-flex items-center gap-1.5 cursor-pointer transition-colors">
-                                <span>{{ getReminderDaysSummaryLabel(examReminderDaysList) }}</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" :class="activeCustomDropdown === 'examReminderDays' ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <span class="text-xs text-slate-400">um</span>
-                            <button type="button" @click.stop="toggleCustomDropdown('examReminderTime')"
-                                    :aria-expanded="activeCustomDropdown === 'examReminderTime'"
-                                    class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none inline-flex items-center gap-1.5 cursor-pointer transition-colors tabular-nums">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-accent shrink-0"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
-                                <span>{{ examReminderTime }} Uhr</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" :class="activeCustomDropdown === 'examReminderTime' ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
+                    <div v-if="examRemindersEnabled" class="space-y-3.5">
+                        <!-- Uhrzeit & Test-Push Leiste -->
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-slate-400">Uhrzeit:</span>
+                                <button type="button" @click.stop="toggleCustomDropdown('examReminderTime')"
+                                        :aria-expanded="activeCustomDropdown === 'examReminderTime'"
+                                        class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3 py-1.5 outline-none inline-flex items-center gap-1.5 cursor-pointer transition-colors tabular-nums">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-accent shrink-0"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                                    <span>{{ examReminderTime }} Uhr</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 text-slate-400 shrink-0 transition-transform duration-200" :class="activeCustomDropdown === 'examReminderTime' ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
+                                </button>
+                            </div>
                             <button type="button" @click="sendTestPushNotification" :disabled="testPushSending"
-                                    class="ml-auto bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50">
+                                    class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-bold text-white px-3.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50">
                                 {{ testPushSending ? 'Sende…' : 'Test-Push senden' }}
                             </button>
                         </div>
 
-                        <!-- Multi-Select Erinnerungs-Zeitpunkte -->
-                        <div v-if="activeCustomDropdown === 'examReminderDays'" @click.stop class="schooly-reminder-tray rounded-2xl p-3.5 space-y-2.5 animate-fade-in">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[11px] font-bold opacity-75">Mehrfachauswahl möglich (z. B. 1 Woche &amp; 2 Tage vorher)</p>
-                                <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2 py-0.5 rounded-full hover:bg-accent-dim">Fertig</button>
-                            </div>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                                <button v-for="opt in REMINDER_DAY_OPTIONS" :key="opt.value" type="button"
-                                        @click="toggleReminderDayOption(opt.value)"
-                                        :class="examReminderDaysList.includes(opt.value) ? 'is-selected' : ''"
-                                        class="schooly-reminder-option px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between gap-1.5 cursor-pointer">
-                                    <span class="truncate">{{ opt.label }}</span>
-                                    <svg v-if="examReminderDaysList.includes(opt.value)" xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Custom App-Design Uhrzeit-Wähler -->
+                        <!-- Custom App-Design Uhrzeit-Wähler (Vertikal gestapelt, komplett ohne Überlauf auf schmalen Screens) -->
                         <div v-if="activeCustomDropdown === 'examReminderTime'" @click.stop class="schooly-reminder-tray rounded-2xl p-4 space-y-3.5 animate-fade-in">
                             <div class="flex items-center justify-between gap-2">
                                 <p class="text-xs font-extrabold">Erinnerungszeit wählen</p>
-                                <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2 py-0.5 rounded-full hover:bg-accent-dim">Fertig</button>
+                                <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2.5 py-1 rounded-full hover:bg-accent-dim">Fertig</button>
                             </div>
-                            <div class="schooly-time-box rounded-2xl p-3 flex items-center justify-center gap-3 sm:gap-5">
+                            <div class="schooly-time-box rounded-2xl p-3.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
                                 <!-- Stunden -->
                                 <div class="flex flex-col items-center gap-1.5">
                                     <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Stunde</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" @click="stepReminderHour(-1)" aria-label="Stunde verringern" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
-                                        <span class="w-11 text-center font-epilogue font-black text-2xl tabular-nums">{{ String(reminderHour).padStart(2, '0') }}</span>
-                                        <button type="button" @click="stepReminderHour(1)" aria-label="Stunde erhöhen" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
-                                    </div>
+                                    <button type="button" @click="stepReminderHour(1)" aria-label="Stunde erhöhen" class="schooly-time-step-btn w-full max-w-[84px] h-8 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
+                                    <span class="font-epilogue font-black text-3xl leading-none py-1 tabular-nums">{{ String(reminderHour).padStart(2, '0') }}</span>
+                                    <button type="button" @click="stepReminderHour(-1)" aria-label="Stunde verringern" class="schooly-time-step-btn w-full max-w-[84px] h-8 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
                                 </div>
                                 <span class="font-epilogue font-black text-2xl opacity-45 pt-4">:</span>
                                 <!-- Minuten -->
                                 <div class="flex flex-col items-center gap-1.5">
                                     <span class="text-[10px] font-bold uppercase tracking-wider opacity-60">Minute</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" @click="stepReminderMinute(-5)" aria-label="Minute verringern" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
-                                        <span class="w-11 text-center font-epilogue font-black text-2xl tabular-nums">{{ String(reminderMinute).padStart(2, '0') }}</span>
-                                        <button type="button" @click="stepReminderMinute(5)" aria-label="Minute erhöhen" class="schooly-time-step-btn w-9 h-9 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
-                                    </div>
+                                    <button type="button" @click="stepReminderMinute(5)" aria-label="Minute erhöhen" class="schooly-time-step-btn w-full max-w-[84px] h-8 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">+</button>
+                                    <span class="font-epilogue font-black text-3xl leading-none py-1 tabular-nums">{{ String(reminderMinute).padStart(2, '0') }}</span>
+                                    <button type="button" @click="stepReminderMinute(-5)" aria-label="Minute verringern" class="schooly-time-step-btn w-full max-w-[84px] h-8 rounded-xl flex items-center justify-center font-black text-base cursor-pointer">−</button>
                                 </div>
                             </div>
                             <div class="grid grid-cols-4 gap-1.5">
@@ -8023,6 +8085,55 @@
                                         class="schooly-reminder-option py-1.5 rounded-xl text-xs font-extrabold tabular-nums text-center cursor-pointer">
                                     {{ preset }}
                                 </button>
+                            </div>
+                        </div>
+
+                        <!-- Getrennte Regeln pro Typ: Klausur · Test · Hausaufgabe -->
+                        <div class="space-y-2.5">
+                            <div v-for="cat in REMINDER_CATEGORIES" :key="cat.key" class="schooly-reminder-cat-card rounded-2xl p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2.5">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: cat.dotColor }"></span>
+                                            <p class="font-extrabold text-xs sm:text-sm truncate">{{ cat.label }}</p>
+                                        </div>
+                                        <p class="text-[11px] opacity-65 mt-0.5 truncate">
+                                            {{ examReminderRules[cat.key]?.enabled ? getReminderDaysSummaryLabel(examReminderRules[cat.key]?.daysList) : 'Deaktiviert' }}
+                                        </p>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <button v-if="examReminderRules[cat.key]?.enabled" type="button"
+                                                @click.stop="toggleCustomDropdown('days_' + cat.key)"
+                                                :aria-expanded="activeCustomDropdown === 'days_' + cat.key"
+                                                class="schooly-reminder-option px-2.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                                            <span>Zeitpunkt</span>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-200" :class="activeCustomDropdown === 'days_' + cat.key ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
+                                        </button>
+                                        <button type="button" @click="toggleReminderCategory(cat.key)"
+                                                :aria-label="cat.label + ' Erinnerungen umschalten'"
+                                                :class="examReminderRules[cat.key]?.enabled ? 'bg-accent' : 'bg-slate-600/60'"
+                                                class="relative inline-flex h-6 w-11 rounded-full transition-colors cursor-pointer shrink-0">
+                                            <span :class="examReminderRules[cat.key]?.enabled ? 'translate-x-5.5' : 'translate-x-0.5'" class="inline-block h-5 w-5 transform rounded-full bg-white mt-0.5 shadow-sm transition-transform duration-200"></span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Multi-Select Erinnerungs-Zeitpunkte je Typ -->
+                                <div v-if="examReminderRules[cat.key]?.enabled && activeCustomDropdown === 'days_' + cat.key" @click.stop class="schooly-reminder-tray rounded-xl p-3 space-y-2 animate-fade-in">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-[11px] font-bold opacity-75">Wann für {{ cat.label }} erinnern?</p>
+                                        <button type="button" @click="activeCustomDropdown = null" class="text-[11px] font-extrabold text-accent cursor-pointer px-2 py-0.5 rounded-full hover:bg-accent-dim">Fertig</button>
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                                        <button v-for="opt in REMINDER_DAY_OPTIONS" :key="cat.key + '-' + opt.value" type="button"
+                                                @click="toggleReminderDayForCategory(cat.key, opt.value)"
+                                                :class="(examReminderRules[cat.key]?.daysList || []).includes(opt.value) ? 'is-selected' : ''"
+                                                class="schooly-reminder-option px-2.5 py-2 rounded-xl text-[11px] font-bold flex items-center justify-between gap-1 cursor-pointer">
+                                            <span class="truncate">{{ opt.label }}</span>
+                                            <svg v-if="(examReminderRules[cat.key]?.daysList || []).includes(opt.value)" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -9639,6 +9750,33 @@
                 const examReminderDays = ref(1);
                 const examReminderDaysList = ref([1]);
                 const examReminderTime = ref('18:00'); // HH:MM, für lokale Erinnerung UND als Vorgabe für die Cloud Function
+                const REMINDER_CATEGORIES = [
+                    { key: 'Klausur', label: 'Klausuren', dotColor: '#ef4444' },
+                    { key: 'Test', label: 'Tests', dotColor: '#38bdf8' },
+                    { key: 'Hausaufgabe', label: 'Hausaufgaben', dotColor: '#f59e0b' }
+                ];
+                const examReminderRules = ref({
+                    Klausur: { enabled: true, daysList: [1] },
+                    Test: { enabled: true, daysList: [1] },
+                    Hausaufgabe: { enabled: false, daysList: [1, 0] }
+                });
+                const buildNormalizedReminderRules = (rawRules = {}, legacyList = [1]) => {
+                    const r = rawRules && typeof rawRules === 'object' ? rawRules : {};
+                    return {
+                        Klausur: {
+                            enabled: typeof r.Klausur?.enabled === 'boolean' ? r.Klausur.enabled : true,
+                            daysList: normalizeReminderDaysList(r.Klausur?.daysList, legacyList[0] ?? 1)
+                        },
+                        Test: {
+                            enabled: typeof r.Test?.enabled === 'boolean' ? r.Test.enabled : true,
+                            daysList: normalizeReminderDaysList(r.Test?.daysList, legacyList[0] ?? 1)
+                        },
+                        Hausaufgabe: {
+                            enabled: typeof r.Hausaufgabe?.enabled === 'boolean' ? r.Hausaufgabe.enabled : false,
+                            daysList: normalizeReminderDaysList(r.Hausaufgabe?.daysList, 1)
+                        }
+                    };
+                };
                 const reminderHour = computed(() => {
                     const h = parseInt((examReminderTime.value || '18:00').split(':')[0], 10);
                     return Number.isFinite(h) ? Math.min(23, Math.max(0, h)) : 18;
@@ -9662,33 +9800,65 @@
                     examReminderTime.value = hm;
                     saveReminderSettings();
                 };
-                const toggleReminderDayOption = (val) => {
+                const toggleReminderCategory = (catKey) => {
+                    const cur = examReminderRules.value[catKey] || { enabled: false, daysList: [1] };
+                    const nextEnabled = !cur.enabled;
+                    examReminderRules.value = {
+                        ...examReminderRules.value,
+                        [catKey]: {
+                            enabled: nextEnabled,
+                            daysList: normalizeReminderDaysList(cur.daysList, 1)
+                        }
+                    };
+                    if (!nextEnabled && activeCustomDropdown.value === 'days_' + catKey) {
+                        activeCustomDropdown.value = null;
+                    }
+                    saveReminderSettings();
+                    checkExamReminders();
+                };
+                const toggleReminderDayForCategory = (catKey, val) => {
                     const num = Number(val);
-                    const current = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
+                    const cur = examReminderRules.value[catKey] || { enabled: true, daysList: [1] };
+                    const current = normalizeReminderDaysList(cur.daysList, 1);
+                    let nextList;
                     if (current.includes(num)) {
                         if (current.length <= 1) {
                             showToast('Mindestens ein Zeitpunkt bleibt aktiv');
                             return;
                         }
-                        examReminderDaysList.value = current.filter(v => v !== num);
+                        nextList = current.filter(v => v !== num);
                     } else {
-                        examReminderDaysList.value = normalizeReminderDaysList([...current, num]);
+                        nextList = normalizeReminderDaysList([...current, num]);
                     }
-                    examReminderDays.value = Math.max(...examReminderDaysList.value);
+                    examReminderRules.value = {
+                        ...examReminderRules.value,
+                        [catKey]: {
+                            enabled: cur.enabled !== false,
+                            daysList: nextList
+                        }
+                    };
+                    if (catKey === 'Klausur') {
+                        examReminderDaysList.value = nextList;
+                        examReminderDays.value = Math.max(...nextList);
+                    }
                     saveReminderSettings();
                     checkExamReminders();
                 };
+                const toggleReminderDayOption = (val) => toggleReminderDayForCategory('Klausur', val);
                 const saveReminderSettings = async () => {
                     const uid = getActiveUid();
                     if (!uid) return;
-                    const normalizedDays = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
+                    const normalizedRules = buildNormalizedReminderRules(examReminderRules.value, examReminderDaysList.value);
+                    examReminderRules.value = normalizedRules;
+                    const normalizedDays = normalizeReminderDaysList(normalizedRules.Klausur.daysList, examReminderDays.value);
                     examReminderDaysList.value = normalizedDays;
                     examReminderDays.value = Math.max(...normalizedDays);
                     const patch = {
                         examRemindersEnabled: examRemindersEnabled.value,
                         examReminderDays: examReminderDays.value,
                         examReminderDaysList: normalizedDays,
-                        examReminderTime: examReminderTime.value
+                        examReminderTime: examReminderTime.value,
+                        examReminderRules: normalizedRules
                     };
                     enqueueConfigPatch(uid, 'reminders', patch);
                     flushPendingUserOps(uid);
@@ -9721,18 +9891,26 @@
                     const notifiedKeys = getNotifiedTaskIds();
                     const today = new Date(); today.setHours(0,0,0,0);
                     const todayKey = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-                    const activeDays = normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value);
+                    const rules = buildNormalizedReminderRules(examReminderRules.value, examReminderDaysList.value);
                     tasks.value.forEach(t => {
-                        if (t.done || (t.type !== 'Klausur' && t.type !== 'Test')) return;
+                        if (t.done) return;
+                        const catKey = t.type === 'Klausur' ? 'Klausur' : (t.type === 'Test' ? 'Test' : (t.type === 'Hausaufgabe' ? 'Hausaufgabe' : null));
+                        if (!catKey) return;
+                        const rule = rules[catKey];
+                        if (!rule || !rule.enabled) return;
                         const dedupeKey = `${t.id}_${todayKey}`;
                         if (notifiedKeys.includes(dedupeKey) || notifiedKeys.includes(t.id)) return;
                         const taskDate = new Date(t.date + 'T00:00:00');
                         const daysUntil = Math.round((taskDate - today) / 86400000);
-                        if (daysUntil >= 0 && activeDays.includes(daysUntil)) {
+                        if (daysUntil >= 0 && rule.daysList.includes(daysUntil)) {
                             const subject = subjects.value.find(s => s.id === t.subjectId);
                             const dayLabel = daysUntil === 0 ? 'heute' : (daysUntil === 1 ? 'morgen' : `in ${daysUntil} Tagen`);
-                            const notifTitle = `${t.type}: ${subject?.name || ''}`.trim();
-                            const notifBody = `${t.title} — ${dayLabel}`;
+                            const notifTitle = catKey === 'Hausaufgabe'
+                                ? (daysUntil === 0 ? `Hausaufgabe heute fällig` : `Hausaufgabe ${dayLabel}`)
+                                : `${catKey}: ${subject?.name || ''}`.trim();
+                            const notifBody = catKey === 'Hausaufgabe'
+                                ? `${subject?.name ? subject.name + ': ' : ''}${t.title}`
+                                : `${t.title} — ${dayLabel}`;
                             try {
                                 if (hasNativeNotif) {
                                     window.SchoolyAndroidWidget.showNativeNotification(notifTitle, notifBody, 'planner');
@@ -11262,6 +11440,9 @@
                     const activeSubjs = (processedData.value?.semesterSubjects || []).filter((s) => s.finalPoints !== null || s.reportCardGrade !== null);
                     const hasGrades = activeSubjs.length > 0;
                     const sys = gradeSystem.value === '6' ? '6' : '15';
+                    const progressRatio = hasGrades
+                        ? Number(Math.max(0.05, Math.min(1, sys === '6' ? (6 - avgNum) / 5 : avgNum / 15)).toFixed(3))
+                        : 0;
 
                     const fmtShortDate = (ymd) => {
                         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return '';
@@ -11280,6 +11461,24 @@
                     const openUpcoming = (upcomingTasks.value || []).filter((t) => t && !t.done);
                     const nowHm = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
 
+                    const todayWeekdayKey = weekdayKeys[(today.getDay() + 6) % 7] || 'mo';
+                    const weekdayShortMap = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
+                    const rawLessons = Array.isArray(timetable.value?.[todayWeekdayKey]) ? timetable.value[todayWeekdayKey] : [];
+                    const lessonsToday = [];
+                    rawLessons.forEach((sid, idx) => {
+                        const subj = (subjects.value || []).find((s) => s.id === sid);
+                        if (!subj) return;
+                        lessonsToday.push({
+                            id: String(subj.id),
+                            name: String(subj.name || 'Fach'),
+                            color: String(subj.color || '#2d694c'),
+                            isLK: Boolean(subj.isLK),
+                            slot: idx + 1,
+                        });
+                    });
+
+                    const rulesNorm = buildNormalizedReminderRules(examReminderRules.value, examReminderDaysList.value);
+
                     return {
                         colorMode: colorMode.value || 'light',
                         average: {
@@ -11293,6 +11492,7 @@
                             gradeSystem: sys,
                             halfYear: selectedHalfYear.value || '',
                             activeSubjectsCount: activeSubjs.length,
+                            progressRatio,
                         },
                         nextExam: nextEx
                             ? {
@@ -11300,6 +11500,7 @@
                                 type: String(nextEx.type || 'Klausur'),
                                 title: String(nextEx.title || nextEx.type || 'Klausur'),
                                 subjectName: String(nextEx.subject?.name || nextEx.type || ''),
+                                subjectColor: String(nextEx.subject?.color || '#2d694c'),
                                 date: String(nextEx.date || ''),
                                 dateFormatted: fmtShortDate(nextEx.date),
                                 daysUntil: Number(nextEx.daysUntil || 0),
@@ -11308,7 +11509,7 @@
                             : null,
                         tasks: {
                             openCount: openUpcoming.length,
-                            items: openUpcoming.slice(0, 4).map((t) => {
+                            items: openUpcoming.slice(0, 8).map((t) => {
                                 const tDate = new Date(String(t.date || '') + 'T00:00:00');
                                 const days = Number.isNaN(tDate.getTime()) ? 0 : Math.round((tDate - today) / 86400000);
                                 return {
@@ -11316,17 +11517,25 @@
                                     title: String(t.title || t.type || 'Aufgabe'),
                                     type: String(t.type || 'Aufgabe'),
                                     subjectName: String(t.subject?.name || ''),
+                                    subjectColor: String(t.subject?.color || '#2d694c'),
                                     dateFormatted: fmtShortDate(t.date),
                                     daysUntil: days,
                                     dueLabel: fmtCountdown(days),
                                 };
                             }),
                         },
+                        timetableToday: {
+                            weekdayKey: todayWeekdayKey,
+                            weekdayLabel: weekdayLabels[todayWeekdayKey] || 'Montag',
+                            weekdayShort: weekdayShortMap[todayWeekdayKey] || 'Mo',
+                            lessons: lessonsToday,
+                        },
                         reminders: {
                             enabled: Boolean(examRemindersEnabled.value),
                             daysBefore: Number(examReminderDays.value ?? 1),
                             daysList: normalizeReminderDaysList(examReminderDaysList.value, examReminderDays.value),
                             time: String(examReminderTime.value || '18:00'),
+                            rules: rulesNorm,
                         },
                         updatedAt: new Date().toISOString(),
                         updatedHm: nowHm,
@@ -12611,6 +12820,7 @@
                     } else if (typeof data.examReminderDays === 'number') {
                         examReminderDaysList.value = normalizeReminderDaysList([data.examReminderDays], 1);
                     }
+                    examReminderRules.value = buildNormalizedReminderRules(data.examReminderRules, examReminderDaysList.value);
                     if (typeof data.examReminderTime === 'string') examReminderTime.value = data.examReminderTime;
                     if (Array.isArray(data.fcmTokens) || data.fcmToken) {
                         knownFcmTokens = Array.from(new Set([
@@ -17908,11 +18118,11 @@
                 watch(calendarViewMode, () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderTime], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
-                    });
+                    }, { deep: true });
                     if (user.value) {
                         setTimeout(pushSummaryToAndroidBridge, 120);
                     }
@@ -18402,7 +18612,7 @@
                     isFriendsOpen, confirmingRemoveFriendUid, memberSearchQuery, filteredAllMembers, filteredFriends,
                     isNotificationsOpen, friendsTab, allMembers, friends, socialLoading, sentRequests, notifications,
                     toastState, triggerToastAction, dismissToast,
-                    examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderTime, reminderHour, reminderMinute, stepReminderHour, stepReminderMinute, setReminderTimePreset, toggleReminderDayOption, saveReminderSettings, requestPushPermission, pushSetupStatus, sendTestPushNotification, testPushSending,
+                    REMINDER_CATEGORIES, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, reminderHour, reminderMinute, stepReminderHour, stepReminderMinute, setReminderTimePreset, toggleReminderCategory, toggleReminderDayForCategory, toggleReminderDayOption, saveReminderSettings, requestPushPermission, pushSetupStatus, sendTestPushNotification, testPushSending,
                     isNativeAndroidWidgetApp, widgetSyncBusy, syncAndroidWidgetsNow, rotateWidgetToken,
                     selectedFriend, pushNotificationSettings, unreadNotifications, incomingFriendRequests, notificationBadgeCount, getIncomingRequestFrom, isFriend, hasSentRequest, availableThemes, activeTheme, setTheme,
                     colorMode, setColorMode, isDarkMode, toggleDarkMode, GERMAN_STATES, federalState, tempFederalState, setFederalState, selectedDayHolidayInfo,

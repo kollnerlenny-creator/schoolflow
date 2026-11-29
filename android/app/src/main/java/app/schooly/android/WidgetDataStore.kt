@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class AverageWidgetData(
@@ -13,7 +14,8 @@ data class AverageWidgetData(
     val unitLabel: String = "Pkt.",
     val secondaryLabel: String = "Schooly",
     val halfYear: String = "",
-    val activeSubjectsCount: Int = 0
+    val activeSubjectsCount: Int = 0,
+    val progressRatio: Float = 0f
 )
 
 data class ExamWidgetData(
@@ -21,6 +23,7 @@ data class ExamWidgetData(
     val title: String = "",
     val type: String = "Klausur",
     val subjectName: String = "",
+    val subjectColor: String = "#2D694C",
     val dateFormatted: String = "",
     val daysUntil: Int = 0,
     val countdownLabel: String = ""
@@ -31,6 +34,7 @@ data class TaskRowData(
     val title: String = "",
     val type: String = "Aufgabe",
     val subjectName: String = "",
+    val subjectColor: String = "#2D694C",
     val dueLabel: String = "",
     val dateFormatted: String = "",
     val daysUntil: Int = 0
@@ -41,12 +45,42 @@ data class TasksWidgetData(
     val items: List<TaskRowData> = emptyList()
 )
 
+data class TimetableLessonData(
+    val id: String = "",
+    val name: String = "",
+    val color: String = "#2D694C",
+    val isLK: Boolean = false,
+    val slot: Int = 1
+)
+
+data class TimetableTodayData(
+    val weekdayKey: String = "",
+    val weekdayLabel: String = "Heute",
+    val weekdayShort: String = "He",
+    val lessons: List<TimetableLessonData> = emptyList()
+)
+
+data class CategoryReminderRule(
+    val enabled: Boolean = true,
+    val daysList: List<Int> = listOf(1)
+)
+
 data class ReminderSettingsData(
     val enabled: Boolean = false,
     val daysBefore: Int = 1,
     val daysList: List<Int> = listOf(1),
-    val time: String = "18:00"
-)
+    val time: String = "18:00",
+    val rules: Map<String, CategoryReminderRule> = emptyMap()
+) {
+    fun ruleFor(category: String): CategoryReminderRule {
+        rules[category]?.let { return it }
+        return if (category == "Hausaufgabe") {
+            CategoryReminderRule(enabled = false, daysList = listOf(1, 0))
+        } else {
+            CategoryReminderRule(enabled = true, daysList = daysList.ifEmpty { listOf(daysBefore) })
+        }
+    }
+}
 
 data class SchoolyWidgetSummary(
     val isSignedIn: Boolean = false,
@@ -54,6 +88,7 @@ data class SchoolyWidgetSummary(
     val average: AverageWidgetData = AverageWidgetData(),
     val nextExam: ExamWidgetData? = null,
     val tasks: TasksWidgetData = TasksWidgetData(),
+    val timetableToday: TimetableTodayData = TimetableTodayData(),
     val reminders: ReminderSettingsData = ReminderSettingsData(),
     val updatedHm: String = ""
 )
@@ -150,6 +185,19 @@ object WidgetDataStore {
     fun getToken(context: Context): String =
         prefs(context).getString(KEY_TOKEN, "") ?: ""
 
+    private fun parseDaysArray(arr: JSONArray?, fallback: List<Int>): List<Int> {
+        val list = mutableListOf<Int>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val d = arr.optInt(i, -1)
+                if (d in 0..30 && !list.contains(d)) {
+                    list.add(d)
+                }
+            }
+        }
+        return if (list.isNotEmpty()) list.sortedDescending() else fallback
+    }
+
     fun loadSummary(context: Context): SchoolyWidgetSummary {
         val p = prefs(context)
         val storedColorMode = WidgetTheme.normalizeMode(p.getString(KEY_COLOR_MODE, null))
@@ -165,13 +213,21 @@ object WidgetDataStore {
 
             val avgObj = root.optJSONObject("average")
             val average = if (avgObj != null) {
+                val hasGrades = avgObj.optBoolean("hasGrades", false)
+                val rawProgress = avgObj.optDouble("progressRatio", Double.NaN)
+                val progress = if (rawProgress.isNaN()) {
+                    if (hasGrades) 0.65f else 0f
+                } else {
+                    rawProgress.toFloat().coerceIn(0f, 1f)
+                }
                 AverageWidgetData(
-                    hasGrades = avgObj.optBoolean("hasGrades", false),
+                    hasGrades = hasGrades,
                     displayValue = avgObj.optString("displayValue", "–"),
                     unitLabel = avgObj.optString("unitLabel", "Pkt."),
                     secondaryLabel = avgObj.optString("secondaryLabel", "Schooly"),
                     halfYear = avgObj.optString("halfYear", ""),
-                    activeSubjectsCount = avgObj.optInt("activeSubjectsCount", 0)
+                    activeSubjectsCount = avgObj.optInt("activeSubjectsCount", 0),
+                    progressRatio = progress
                 )
             } else {
                 AverageWidgetData()
@@ -184,6 +240,7 @@ object WidgetDataStore {
                     title = examObj.optString("title", "Klausur"),
                     type = examObj.optString("type", "Klausur"),
                     subjectName = examObj.optString("subjectName", ""),
+                    subjectColor = examObj.optString("subjectColor", "#2D694C").ifBlank { "#2D694C" },
                     dateFormatted = examObj.optString("dateFormatted", ""),
                     daysUntil = examObj.optInt("daysUntil", 0),
                     countdownLabel = examObj.optString("countdownLabel", "")
@@ -197,7 +254,7 @@ object WidgetDataStore {
             if (tasksObj != null) {
                 val arr = tasksObj.optJSONArray("items")
                 if (arr != null) {
-                    for (i in 0 until minOf(arr.length(), 4)) {
+                    for (i in 0 until minOf(arr.length(), 8)) {
                         val item = arr.optJSONObject(i) ?: continue
                         taskItems.add(
                             TaskRowData(
@@ -205,6 +262,7 @@ object WidgetDataStore {
                                 title = item.optString("title", "Aufgabe"),
                                 type = item.optString("type", "Aufgabe"),
                                 subjectName = item.optString("subjectName", ""),
+                                subjectColor = item.optString("subjectColor", "#2D694C").ifBlank { "#2D694C" },
                                 dueLabel = item.optString("dueLabel", ""),
                                 dateFormatted = item.optString("dateFormatted", ""),
                                 daysUntil = item.optInt("daysUntil", 0)
@@ -218,23 +276,67 @@ object WidgetDataStore {
                 items = taskItems
             )
 
+            val ttObj = root.optJSONObject("timetableToday")
+            val lessons = mutableListOf<TimetableLessonData>()
+            if (ttObj != null) {
+                val arr = ttObj.optJSONArray("lessons")
+                if (arr != null) {
+                    for (i in 0 until minOf(arr.length(), 10)) {
+                        val item = arr.optJSONObject(i) ?: continue
+                        lessons.add(
+                            TimetableLessonData(
+                                id = item.optString("id", ""),
+                                name = item.optString("name", "Fach"),
+                                color = item.optString("color", "#2D694C").ifBlank { "#2D694C" },
+                                isLK = item.optBoolean("isLK", false),
+                                slot = item.optInt("slot", i + 1)
+                            )
+                        )
+                    }
+                }
+            }
+            val timetableToday = if (ttObj != null) {
+                TimetableTodayData(
+                    weekdayKey = ttObj.optString("weekdayKey", ""),
+                    weekdayLabel = ttObj.optString("weekdayLabel", "Heute").ifBlank { "Heute" },
+                    weekdayShort = ttObj.optString("weekdayShort", "He").ifBlank { "He" },
+                    lessons = lessons
+                )
+            } else {
+                TimetableTodayData()
+            }
+
             val remObj = root.optJSONObject("reminders")
             val reminders = if (remObj != null) {
                 val fallbackDays = remObj.optInt("daysBefore", 1)
-                val parsedList = mutableListOf<Int>()
-                val daysArr = remObj.optJSONArray("daysList")
-                if (daysArr != null) {
-                    for (i in 0 until daysArr.length()) {
-                        val d = daysArr.optInt(i, -1)
-                        if (d in 0..30 && !parsedList.contains(d)) parsedList.add(d)
-                    }
-                }
-                if (parsedList.isEmpty()) parsedList.add(fallbackDays)
+                val parsedList = parseDaysArray(remObj.optJSONArray("daysList"), listOf(fallbackDays))
+                val rulesObj = remObj.optJSONObject("rules")
+                val rulesMap = mutableMapOf<String, CategoryReminderRule>()
+
+                val klausurRaw = rulesObj?.optJSONObject("Klausur")
+                rulesMap["Klausur"] = CategoryReminderRule(
+                    enabled = klausurRaw?.optBoolean("enabled", true) ?: true,
+                    daysList = parseDaysArray(klausurRaw?.optJSONArray("daysList"), parsedList)
+                )
+
+                val testRaw = rulesObj?.optJSONObject("Test")
+                rulesMap["Test"] = CategoryReminderRule(
+                    enabled = testRaw?.optBoolean("enabled", true) ?: true,
+                    daysList = parseDaysArray(testRaw?.optJSONArray("daysList"), parsedList)
+                )
+
+                val hwRaw = rulesObj?.optJSONObject("Hausaufgabe")
+                rulesMap["Hausaufgabe"] = CategoryReminderRule(
+                    enabled = hwRaw?.optBoolean("enabled", false) ?: false,
+                    daysList = parseDaysArray(hwRaw?.optJSONArray("daysList"), listOf(1, 0))
+                )
+
                 ReminderSettingsData(
                     enabled = remObj.optBoolean("enabled", false),
                     daysBefore = fallbackDays,
                     daysList = parsedList,
-                    time = remObj.optString("time", "18:00")
+                    time = remObj.optString("time", "18:00"),
+                    rules = rulesMap
                 )
             } else {
                 ReminderSettingsData()
@@ -246,6 +348,7 @@ object WidgetDataStore {
                 average = average,
                 nextExam = nextExam,
                 tasks = tasks,
+                timetableToday = timetableToday,
                 reminders = reminders,
                 updatedHm = root.optString("updatedHm", "")
             )
@@ -271,6 +374,16 @@ object WidgetDataStore {
         val taskIds = manager.getAppWidgetIds(ComponentName(appContext, TasksWidgetProvider::class.java))
         if (taskIds.isNotEmpty()) {
             TasksWidgetProvider.updateWidgets(appContext, manager, taskIds)
+        }
+
+        val timetableIds = manager.getAppWidgetIds(ComponentName(appContext, TodayTimetableWidgetProvider::class.java))
+        if (timetableIds.isNotEmpty()) {
+            TodayTimetableWidgetProvider.updateWidgets(appContext, manager, timetableIds)
+        }
+
+        val overviewIds = manager.getAppWidgetIds(ComponentName(appContext, DashboardOverviewWidgetProvider::class.java))
+        if (overviewIds.isNotEmpty()) {
+            DashboardOverviewWidgetProvider.updateWidgets(appContext, manager, overviewIds)
         }
     }
 

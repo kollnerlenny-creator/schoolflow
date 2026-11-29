@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -41,12 +42,18 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splashScreenView ->
+                splashScreenView.remove()
+            }
+        }
         super.onCreate(savedInstanceState)
 
         configureFullscreenWindow()
         NotificationHelper.ensureChannel(this)
 
         val initialTheme = WidgetTheme.forMode(this)
+        window.setBackgroundDrawable(ColorDrawable(initialTheme.appBgColor))
         webView = WebView(this).apply {
             setBackgroundColor(initialTheme.appBgColor)
         }

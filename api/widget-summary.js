@@ -10,6 +10,12 @@ import {
   firestoreSetDoc,
   firestoreDeleteDoc,
 } from './_fcm.js';
+import {
+  normalizeDaysList,
+  resolveReminderRules,
+  buildTimetableToday,
+  computeAverageProgressRatio,
+} from './_reminder-rules.js';
 
 const WIDGET_TOKEN_RE = /^sf_w_[a-f0-9]{48}$/;
 
@@ -33,6 +39,23 @@ function getBerlinTimeHm() {
     minute: '2-digit',
     hour12: false,
   }).format(new Date());
+}
+
+function getBerlinWeekdayInfo() {
+  const shortEn = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Berlin',
+    weekday: 'short',
+  }).format(new Date());
+  const map = {
+    Mon: { key: 'mo', label: 'Montag', short: 'Mo' },
+    Tue: { key: 'di', label: 'Dienstag', short: 'Di' },
+    Wed: { key: 'mi', label: 'Mittwoch', short: 'Mi' },
+    Thu: { key: 'do', label: 'Donnerstag', short: 'Do' },
+    Fri: { key: 'fr', label: 'Freitag', short: 'Fr' },
+    Sat: { key: 'sa', label: 'Samstag', short: 'Sa' },
+    Sun: { key: 'so', label: 'Sonntag', short: 'So' },
+  };
+  return map[shortEn] || { key: 'mo', label: 'Montag', short: 'Mo' };
 }
 
 function diffDaysYmd(targetYmd, baseYmd) {
@@ -198,6 +221,10 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
   const resolvedColorMode = (config.colorMode === 'light' || config.colorMode === 'evening' || config.colorMode === 'dim' || config.colorMode === 'dark')
     ? config.colorMode
     : (config.darkMode ? 'dark' : 'light');
+  const reminderRules = resolveReminderRules(config);
+  const weekdayInfo = getBerlinWeekdayInfo();
+  const timetableToday = buildTimetableToday(config.timetable, subjectsById, weekdayInfo.key);
+  const progressRatio = computeAverageProgressRatio(avgValue, gradeSystem, hasGrades);
 
   return {
     colorMode: resolvedColorMode,
@@ -210,6 +237,7 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
       gradeSystem,
       halfYear,
       activeSubjectsCount,
+      progressRatio,
     },
     nextExam: nextExam
       ? {
@@ -217,6 +245,7 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
           type: nextExam.type,
           title: nextExam.title,
           subjectName: nextExam.subjectName || nextExam.type,
+          subjectColor: nextExam.subjectColor || '#2d694c',
           date: nextExam.date,
           dateFormatted: nextExam.dateFormatted,
           daysUntil: nextExam.daysUntil,
@@ -225,23 +254,29 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
       : null,
     tasks: {
       openCount: upcomingOpenTasks.length,
-      items: upcomingOpenTasks.slice(0, 4).map((t) => ({
+      items: upcomingOpenTasks.slice(0, 8).map((t) => ({
         id: t.id,
         title: t.title,
         type: t.type,
         subjectName: t.subjectName,
+        subjectColor: t.subjectColor,
         dateFormatted: t.dateFormatted,
         daysUntil: t.daysUntil,
         dueLabel: t.dueLabel,
       })),
     },
+    timetableToday: {
+      weekdayKey: weekdayInfo.key,
+      weekdayLabel: weekdayInfo.label,
+      weekdayShort: weekdayInfo.short,
+      lessons: timetableToday,
+    },
     reminders: {
       enabled: config.examRemindersEnabled === true,
       daysBefore: Number.isFinite(Number(config.examReminderDays)) ? Number(config.examReminderDays) : 1,
-      daysList: Array.isArray(config.examReminderDaysList) && config.examReminderDaysList.length > 0
-        ? Array.from(new Set(config.examReminderDaysList.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0 && n <= 30))).sort((a, b) => b - a)
-        : [Number.isFinite(Number(config.examReminderDays)) ? Number(config.examReminderDays) : 1],
+      daysList: normalizeDaysList(config.examReminderDaysList, Number.isFinite(Number(config.examReminderDays)) ? Number(config.examReminderDays) : 1),
       time: typeof config.examReminderTime === 'string' && /^\d{2}:\d{2}$/.test(config.examReminderTime) ? config.examReminderTime : '18:00',
+      rules: reminderRules,
     },
     updatedAt: new Date().toISOString(),
     updatedHm: getBerlinTimeHm(),
