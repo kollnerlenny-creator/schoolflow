@@ -9378,7 +9378,12 @@ Handschriftlich mit dem Stift auf dem iPad mitschreiben, am Laptop weitertippen 
             try {
                 const res = await fetch('/api/reel-voiceover', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(typeof getSocialAdminSecret === 'function' && getSocialAdminSecret()
+                            ? { 'x-social-secret': getSocialAdminSecret() }
+                            : {})
+                    },
                     body: JSON.stringify({ text, voiceName }),
                 });
                 const data = await res.json();
@@ -9643,7 +9648,12 @@ Handschriftlich mit dem Stift auf dem iPad mitschreiben, am Laptop weitertippen 
                 try {
                     const mp4Res = await fetch('/api/export-reel-mp4', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/octet-stream' },
+                        headers: {
+                            'Content-Type': 'application/octet-stream',
+                            ...(typeof getSocialAdminSecret === 'function' && getSocialAdminSecret()
+                                ? { 'x-social-secret': getSocialAdminSecret() }
+                                : {})
+                        },
                         body: webmBlob,
                     });
                     if (!mp4Res.ok) throw new Error('MP4 conversion endpoint failed');

@@ -17,6 +17,7 @@ import {
   buildTimetableToday,
   computeAverageProgressRatio,
 } from './_reminder-rules.js';
+import { getClientIp, checkRateLimit } from './_rate-limit.js';
 
 const WIDGET_TOKEN_RE = /^sf_w_[a-f0-9]{48}$/;
 
@@ -315,6 +316,11 @@ export default async function handler(req, res) {
 
     // GET: Widget fetch using personal widget token
     if (req.method === 'GET') {
+      const ipLimit = checkRateLimit(`widget:get:${getClientIp(req)}`, { maxAttempts: 60, windowMs: 60_000 });
+      if (!ipLimit.allowed) {
+        res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
+        return res.status(429).json({ error: 'RATE_LIMITED' });
+      }
       const headerToken = String(req.headers?.['x-widget-token'] || '').trim();
       const authHeader = String(req.headers?.authorization || '');
       const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
@@ -351,6 +357,11 @@ export default async function handler(req, res) {
       }
 
       const uid = caller.uid;
+      const uidLimit = checkRateLimit(`widget:post:${uid}`, { maxAttempts: 20, windowMs: 300_000 });
+      if (!uidLimit.allowed) {
+        res.setHeader('Retry-After', String(uidLimit.retryAfterSec));
+        return res.status(429).json({ error: 'RATE_LIMITED' });
+      }
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const action = String(body.action || 'provision');
       const existingToken = typeof body.existingToken === 'string' ? body.existingToken.trim() : '';

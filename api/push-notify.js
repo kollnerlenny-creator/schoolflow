@@ -8,11 +8,23 @@ import {
   sendFcmWebPush,
   sendPushToUserConfig,
 } from './_fcm.js';
+import {
+  getClientIp,
+  checkRateLimit,
+  isSafePublicHttpsUrl,
+  stripHeaderControlChars,
+} from './_rate-limit.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  const ipLimit = checkRateLimit(`push:ip:${getClientIp(req)}`, { maxAttempts: 60, windowMs: 300_000 });
+  if (!ipLimit.allowed) {
+    res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
+    return res.status(429).json({ error: 'RATE_LIMITED' });
   }
 
   const sa = parseServiceAccount();
@@ -42,10 +54,20 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: 'INVALID_TOKEN', message: err?.message || 'Ungültige Anmeldung' });
   }
 
+  const uidLimit = checkRateLimit(`push:uid:${caller.uid}`, { maxAttempts: 30, windowMs: 300_000 });
+  if (!uidLimit.allowed) {
+    res.setHeader('Retry-After', String(uidLimit.retryAfterSec));
+    return res.status(429).json({ error: 'RATE_LIMITED' });
+  }
+
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const action = String(body.action || '');
+  const envPublicUrl = String(process.env.APP_PUBLIC_URL || '').trim().replace(/\/+$/, '');
   const reqHost = String(req.headers?.['x-forwarded-host'] || req.headers?.host || '').split(',')[0].trim();
-  const safeOriginLink = reqHost && !/localhost|127\.0\.0\.1/i.test(reqHost) ? `https://${reqHost}/` : '/';
+  const validHostFormat = /^[a-z0-9.-]+(:[0-9]{1,5})?$/i.test(reqHost);
+  const safeOriginLink = (envPublicUrl && isSafePublicHttpsUrl(envPublicUrl))
+    ? `${envPublicUrl}/`
+    : (validHostFormat && isSafePublicHttpsUrl(`https://${reqHost}`) ? `https://${reqHost}/` : '/');
 
   try {
     const accessToken = await getGoogleAccessToken(sa);
@@ -80,6 +102,12 @@ export default async function handler(req, res) {
       if (targetToken) {
         if (targetToken.length > 4096) {
           return res.status(400).json({ error: 'INVALID_TOKEN_FORMAT' });
+        }
+        if (!savedTokens.includes(targetToken)) {
+          return res.status(403).json({
+            error: 'FORBIDDEN_TOKEN',
+            message: 'Dieses Push-Token ist nicht für deinen Account registriert.',
+          });
         }
         const singleRes = await sendFcmWebPush(projectId, accessToken, targetToken, payload);
         if (!singleRes.ok) {
@@ -126,7 +154,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, skipped: true, reason: 'target_no_push_token' });
       }
 
-      const senderName = String(notifDoc.fromName || 'Jemand').slice(0, 60);
+      const senderName = stripHeaderControlChars(notifDoc.fromName || 'Jemand').slice(0, 60) || 'Jemand';
       const pushPayload = eventType === 'friend_request'
         ? {
             title: 'Neue Freundschaftsanfrage',

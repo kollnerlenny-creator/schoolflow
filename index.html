@@ -3048,7 +3048,7 @@
                             <div class="flex gap-2">
                                 <input type="text" v-model="newAdminInviteCode" placeholder="z.B. SCHOOLY-2026" 
                                        class="flex-1 bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-3 text-sm font-black uppercase text-[#1f1b16] outline-none focus:border-accent" />
-                                <button type="button" @click="newAdminInviteCode = 'SCHOOLY-' + Math.random().toString(36).substring(2,7).toUpperCase()" 
+                                <button type="button" @click="newAdminInviteCode = generateInviteCode()" 
                                         title="Zufallscode generieren" 
                                         class="px-3.5 bg-[#f0e6df] hover:bg-[#e6dcd3] rounded-xl text-sm font-bold text-[#524d44] cursor-pointer active:scale-95">
                                     🎲
@@ -3125,16 +3125,15 @@
 
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
         <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[calc(0.9rem+env(safe-area-inset-top))] sm:pt-6 md:pt-8">
-            <!-- STITCH TOP HEADER (Auf allen Haupt-Tabs verfügbar) -->
-            <header v-if="!selectedSubject"
-                    :class="currentTab === 'home' ? 'mb-4 sm:mb-7 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10' : 'mb-3.5 sm:mb-4 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10'"
-                    class="flex justify-between items-center gap-2">
-                <!-- Left: Profile Avatar + Class Subtitle + Schooly Title (voll auf Home, kompakt auf anderen Tabs) -->
-                <div v-if="currentTab === 'home'" class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: Schooly Logo + Design/Benachrichtigungen/Einstellungen) -->
+            <header v-if="!selectedSubject && currentTab === 'home'"
+                    class="flex justify-between items-center gap-2 mb-4 sm:mb-7 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
+                <!-- Left: Profile Avatar + Class Subtitle + Schooly Title -->
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <!-- Klickbarer Avatar mit Profilbild-Wechsel -->
                     <button type="button" @click="isAvatarModalOpen = true" title="Profilbild anpassen" class="group relative w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] shrink-0 flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ring-1 ring-[#ede3d8]">
                         <!-- Wenn ein Bild (Data URL oder URL) hochgeladen/hinterlegt ist -->
-                        <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" alt="Profilbild" class="w-full h-full object-cover" />
+                        <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" alt="Profilbild" class="w-full h-full object-cover" />
                         <!-- Wenn ein Emoji gewählt ist -->
                         <div v-else-if="userAvatar" class="w-full h-full flex items-center justify-center text-lg sm:text-2xl bg-[#ede4dc]">
                             {{ userAvatar }}
@@ -3158,15 +3157,6 @@
                              class="h-7 sm:h-9.5 md:h-10 w-auto object-contain my-0.5 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
                     </div>
                 </div>
-                <button v-else type="button" @click="currentTab = 'home'; selectedSubject = null" title="Zur Startseite"
-                        class="flex items-center gap-2 min-w-0 group cursor-pointer active:scale-95 transition-transform">
-                    <img src="/assets/schooly_logo_transparent.png"
-                         alt="Schooly"
-                         class="h-6.5 sm:h-8 w-auto object-contain origin-left transition-transform duration-300 group-hover:scale-105" />
-                    <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ede4dc] border border-[#ded5c7] text-[10.5px] font-bold text-[#6E665E] whitespace-nowrap">
-                        Kl. {{ currentClass }} · {{ selectedHalfYear }}
-                    </span>
-                </button>
                 
                 <!-- Right Actions: Einheitlicher abgerundeter Rahmen um Design-Modus, Benachrichtigungen & Einstellungen -->
                 <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
@@ -3508,22 +3498,9 @@
                         </button>
                     </div>
 
-                    <!-- Schnelle Suche & LK/GK Filter (LK/GK nur ab Oberstufe / 0–15 System) -->
-                    <div class="max-w-md md:max-w-lg mx-auto mb-5 md:mb-6 px-1 space-y-3">
-                        <div class="relative flex items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#857e72] absolute left-4 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <input type="text"
-                                   v-model="subjectSearchQuery"
-                                   placeholder="Fach suchen..."
-                                   aria-label="Fach suchen"
-                                   class="w-full bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none shadow-2xs transition-colors" />
-                            <button v-if="subjectSearchQuery" type="button" @click="subjectSearchQuery = ''" title="Suche leeren" aria-label="Suche leeren"
-                                    class="absolute right-2.5 w-6 h-6 rounded-full bg-[#ede4dc] hover:bg-[#ded5c7] text-[#524d44] flex items-center justify-center text-[11px] font-bold cursor-pointer">
-                                ✕
-                            </button>
-                        </div>
-
-                        <nav v-if="gradeSystem !== '6'" class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs bg-[#ede4dc] border border-[#ded5c7]">
+                    <!-- LK/GK Filter (LK/GK nur ab Oberstufe / 0–15 System) -->
+                    <div v-if="gradeSystem !== '6'" class="max-w-md md:max-w-lg mx-auto mb-5 md:mb-6 px-1">
+                        <nav class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs bg-[#ede4dc] border border-[#ded5c7]">
                             <div class="liquid-glass-glider pointer-events-none"
                                  :style="{
                                      width: 'calc((100% - 12px) / 3)',
@@ -3550,15 +3527,15 @@
                         </nav>
                     </div>
 
-                    <!-- Empty state if filter/search has no results -->
+                    <!-- Empty state if filter has no results -->
                     <div v-if="!sortedSubjectsList || sortedSubjectsList.length === 0" class="bg-white rounded-[2rem] p-8 text-center border border-[#ede3d8] shadow-xs">
                         <div class="w-12 h-12 rounded-full bg-[#f4ece4] flex items-center justify-center mx-auto mb-3 text-[#6E665E]">
                             <i data-lucide="book-open" class="w-6 h-6"></i>
                         </div>
                         <p class="font-bold text-sm text-[#1f1b16]">Keine Fächer in dieser Ansicht gefunden</p>
-                        <p class="text-xs text-[#6E665E] mt-1">Wechsle die Suche, den Filter oder lege ein neues Fach an.</p>
-                        <button @click="subjectFilter = 'all'; subjectSearchQuery = ''" class="mt-4 text-xs font-bold text-[#2d694c] uppercase tracking-wider hover:underline cursor-pointer">
-                            Suche &amp; Filter zurücksetzen
+                        <p class="text-xs text-[#6E665E] mt-1">Wechsle den Filter oder lege ein neues Fach an.</p>
+                        <button v-if="subjectFilter !== 'all'" @click="subjectFilter = 'all'" class="mt-4 text-xs font-bold text-[#2d694c] uppercase tracking-wider hover:underline cursor-pointer">
+                            Filter zurücksetzen
                         </button>
                     </div>
 
@@ -4009,21 +3986,8 @@
                         </button>
                     </div>
 
-                    <!-- Planer Suche & Filter-Pills (inkl. Hausaufgaben) -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-3 mt-2 px-1">
-                        <div class="relative max-w-md mx-auto flex items-center">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#857e72] absolute left-4 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <input type="text"
-                                   v-model="plannerSearchQuery"
-                                   placeholder="Titel, Fach oder Notizen durchsuchen..."
-                                   aria-label="Aufgaben durchsuchen"
-                                   class="w-full bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none shadow-2xs transition-colors" />
-                            <button v-if="plannerSearchQuery" type="button" @click="plannerSearchQuery = ''" title="Suche leeren" aria-label="Suche leeren"
-                                    class="absolute right-2.5 w-6 h-6 rounded-full bg-[#ede4dc] hover:bg-[#ded5c7] text-[#524d44] flex items-center justify-center text-[11px] font-bold cursor-pointer">
-                                ✕
-                            </button>
-                        </div>
-
+                    <!-- Planer Filter-Pills (inkl. Hausaufgaben) -->
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="mt-2 px-1">
                         <div class="flex gap-2 justify-center flex-wrap">
                             <button @click="plannerFilter = ['Klausur','Test','Hausaufgabe']" :class="plannerFilter.length === 3 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Alle</button>
                             <button @click="toggleFilterType('Klausur')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Klausur') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Klausuren</button>
@@ -4045,10 +4009,10 @@
 
                         <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8] space-y-3">
                             <p>Keine Aufgaben in dieser Ansicht.</p>
-                            <button v-if="plannerSearchQuery || plannerFilter.length !== 3" type="button"
-                                    @click="plannerSearchQuery = ''; plannerFilter = ['Klausur','Test','Hausaufgabe']"
+                            <button v-if="plannerFilter.length !== 3" type="button"
+                                    @click="plannerFilter = ['Klausur','Test','Hausaufgabe']"
                                     class="text-xs font-black uppercase tracking-wider text-[#2d694c] hover:underline cursor-pointer">
-                                Suche &amp; Filter zurücksetzen
+                                Filter zurücksetzen
                             </button>
                         </div>
 
@@ -4120,7 +4084,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <a v-if="t.isGoogleEvent" :href="t.htmlLink" target="_blank" rel="noopener" @click.stop class="shrink-0 w-9 h-9 rounded-full bg-[#f4ece4] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] active:bg-[#ede3d8] transition-colors cursor-pointer">
+                                    <a v-if="t.isGoogleEvent && isSafeExternalUrl(t.htmlLink)" :href="t.htmlLink" target="_blank" rel="noopener noreferrer" @click.stop class="shrink-0 w-9 h-9 rounded-full bg-[#f4ece4] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] active:bg-[#ede3d8] transition-colors cursor-pointer">
                                         <i data-lucide="external-link" class="w-4 h-4"></i>
                                     </a>
                                 </div>
@@ -6053,54 +6017,54 @@
                                     </div>
                                 </div>
 
-                                <!-- MODE A: SAUBERE NORMALE NOTENTABELLE (100% Mobile Viewport, Null horizontales Scrollen) -->
-                                <div v-if="mobileTableMode === 'clean'" class="bg-white rounded-[2rem] p-4 border border-[#ede3d8] shadow-xs">
-                                    <div class="flex items-center justify-between mb-3 px-1">
-                                        <h3 class="text-xs font-black uppercase text-[#1f1b16] font-['Epilogue'] flex items-center gap-1.5">
-                                            <i data-lucide="table" class="w-4 h-4 text-[#2d694c]"></i>
+                                <!-- MODE A: SAUBERE NORMALE NOTENTABELLE (Größer & optimal lesbar auf Handy) -->
+                                <div v-if="mobileTableMode === 'clean'" class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#ede3d8] shadow-xs">
+                                    <div class="flex items-center justify-between mb-3.5 px-1">
+                                        <h3 class="text-sm font-black uppercase text-[#1f1b16] font-['Epilogue'] flex items-center gap-2">
+                                            <i data-lucide="table" class="w-4.5 h-4.5 text-[#2d694c]"></i>
                                             <span>Zeugnisnoten ({{ mobileSelectedSemester === 'all' ? '11/1 – 12/2' : mobileSelectedSemester }})</span>
                                         </h3>
-                                        <span class="text-[10px] font-extrabold text-[#2d694c] bg-[#2d694c]/10 px-2 py-0.5 rounded-full">
+                                        <span class="text-[11px] font-extrabold text-[#2d694c] bg-[#2d694c]/10 px-2.5 py-0.5 rounded-full">
                                             {{ subjects.length }} Fächer
                                         </span>
                                     </div>
 
                                     <table class="w-full text-left border-collapse table-fixed">
                                         <thead>
-                                            <tr class="text-[10px] font-black uppercase text-[#857e72] border-b border-[#ede3d8]">
-                                                <th class="py-2 pr-1 w-[38%]">Fach</th>
+                                            <tr class="text-[11px] font-black uppercase text-[#857e72] border-b border-[#ede3d8]">
+                                                <th class="py-2.5 pr-1.5 w-[36%]">Fach</th>
                                                 <template v-if="mobileSelectedSemester === 'all'">
                                                     <th v-for="sem in (saxonSchoolType === 'Berufliches Gymnasium' ? ['12/1','12/2','13/1','13/2'] : ['11/1','11/2','12/1','12/2'])"
                                                         :key="sem"
-                                                        class="py-2 text-center w-[15.5%] text-[9.5px]">
+                                                        class="py-2.5 text-center w-[16%] text-[10.5px]">
                                                         {{ sem }}
                                                     </th>
                                                 </template>
                                                 <template v-else>
-                                                    <th class="py-2 text-center w-[20%] text-[10px]">Art</th>
-                                                    <th class="py-2 text-center w-[42%] text-[10px]">Punkte ({{ mobileSelectedSemester }})</th>
+                                                    <th class="py-2.5 text-center w-[22%] text-[11px]">Art</th>
+                                                    <th class="py-2.5 text-center w-[42%] text-[11px]">Punkte ({{ mobileSelectedSemester }})</th>
                                                 </template>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <tr v-for="s in subjects" :key="s.id" class="border-b border-[#f2ebe2] hover:bg-[#faf7f2] transition-colors">
-                                                <td class="py-2.5 pr-1">
+                                                <td class="py-3.5 pr-1.5">
                                                     <div class="flex items-center gap-1.5 min-w-0">
-                                                        <span class="w-2 h-2 rounded-full inline-block shrink-0" :style="{ backgroundColor: s.color || '#2d694c' }"></span>
-                                                        <span class="text-xs font-bold text-[#1f1b16] truncate block">{{ s.name }}</span>
-                                                        <span v-if="s.isLK" class="text-[8.5px] font-black uppercase px-1 py-0.2 rounded-md bg-[#2d694c] text-white shrink-0">LK</span>
+                                                        <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" :style="{ backgroundColor: s.color || '#2d694c' }"></span>
+                                                        <span class="text-[13px] font-bold text-[#1f1b16] truncate block">{{ s.name }}</span>
+                                                        <span v-if="s.isLK" class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md bg-[#2d694c] text-white shrink-0">LK</span>
                                                     </div>
                                                 </td>
 
-                                                <!-- Ansicht A1: Alle 4 Halbjahre kompakt auf einen Blick -->
+                                                <!-- Ansicht A1: Alle 4 Halbjahre groß & lesbar -->
                                                 <template v-if="mobileSelectedSemester === 'all'">
                                                     <td v-for="hy in (saxonSchoolType === 'Berufliches Gymnasium' ? ['12/1','12/2','13/1','13/2'] : ['11/1','11/2','12/1','12/2'])"
                                                         :key="hy"
-                                                        class="py-2.5 text-center px-0.5">
-                                                        <span v-if="s.reportCardGrades?.[hy] !== undefined && s.reportCardGrades[hy] !== null" class="inline-flex items-center justify-center font-black text-xs text-[#b45309] bg-[#fed8b1]/30 px-1 py-0.5 rounded-md min-w-[22px]">
+                                                        class="py-3.5 text-center px-0.5">
+                                                        <span v-if="s.reportCardGrades?.[hy] !== undefined && s.reportCardGrades[hy] !== null" class="inline-flex items-center justify-center font-black text-sm text-[#b45309] bg-[#fed8b1]/35 px-1.5 py-1 rounded-lg min-w-[28px]">
                                                             {{ s.reportCardGrades[hy] }}
                                                         </span>
-                                                        <span v-else class="text-xs font-bold text-[#1f1b16]">
+                                                        <span v-else class="text-sm font-black text-[#1f1b16] tabular-nums">
                                                             {{ getCalculatedSemesterPoints(s, hy) }}
                                                         </span>
                                                     </td>
@@ -6108,17 +6072,17 @@
 
                                                 <!-- Ansicht A2: Einzelfokus Halbjahr -->
                                                 <template v-else>
-                                                    <td class="py-2.5 text-center">
-                                                        <span v-if="s.isLK" class="text-[10px] font-black text-[#2d694c]">LK · 2x</span>
-                                                        <span v-else class="text-[10px] font-bold text-[#6E665E]">GK · 1x</span>
+                                                    <td class="py-3.5 text-center">
+                                                        <span v-if="s.isLK" class="text-[11px] font-black text-[#2d694c]">LK · 2x</span>
+                                                        <span v-else class="text-[11px] font-bold text-[#6E665E]">GK · 1x</span>
                                                     </td>
-                                                    <td class="py-2.5 text-center">
+                                                    <td class="py-3.5 text-center">
                                                         <span v-if="s.reportCardGrades?.[mobileSelectedSemester] !== undefined && s.reportCardGrades[mobileSelectedSemester] !== null"
-                                                              class="inline-flex items-center gap-1 font-black text-sm text-[#b45309] bg-[#fed8b1]/40 px-2.5 py-0.5 rounded-lg">
-                                                            <i data-lucide="award" class="w-3.5 h-3.5 text-[#b45309]"></i>
+                                                              class="inline-flex items-center gap-1 font-black text-base text-[#b45309] bg-[#fed8b1]/40 px-3 py-1 rounded-xl">
+                                                            <i data-lucide="award" class="w-4 h-4 text-[#b45309]"></i>
                                                             <span>{{ s.reportCardGrades[mobileSelectedSemester] }} Pkt.</span>
                                                         </span>
-                                                        <span v-else class="text-sm font-black text-[#1f1b16]">
+                                                        <span v-else class="text-base font-black text-[#1f1b16] tabular-nums">
                                                             {{ getCalculatedSemesterPoints(s, mobileSelectedSemester) }} Pkt.
                                                         </span>
                                                     </td>
@@ -6128,123 +6092,125 @@
                                     </table>
                                 </div>
 
-                                <!-- MODE B: ABITUR-EINBRINGUNG (Kompakt auf Bildschirmbreite abgestimmt) -->
+                                <!-- MODE B: ABITUR-EINBRINGUNG (Großzügige, leicht tippbare Kurseinbringungs-Tabelle fürs Handy) -->
                                 <div v-else class="space-y-3.5">
                                     <!-- Actions bar & Info -->
-                                    <div class="bg-white rounded-[2rem] p-3.5 border border-[#ede3d8] shadow-xs space-y-2.5">
-                                        <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                                            <span class="text-xs font-black text-[#1f1b16] flex items-center gap-1.5">
-                                                <i data-lucide="sparkles" class="w-4 h-4 text-[#2d694c]"></i>
-                                                <span>Abitur-Hochrechnung</span>
+                                    <div class="bg-white rounded-[2rem] p-4 border border-[#ede3d8] shadow-xs space-y-3">
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <span class="text-sm font-black text-[#1f1b16] flex items-center gap-1.5">
+                                                <i data-lucide="sparkles" class="w-4.5 h-4.5 text-[#2d694c]"></i>
+                                                <span>Kurseinbringung</span>
                                             </span>
                                             <div class="flex items-center gap-1.5">
-                                                <button @click="syncRealGrades" class="px-2 py-0.5 rounded-full bg-[#2d694c] text-white text-[9.5px] font-black cursor-pointer active:scale-95 shadow-2xs">Echt</button>
-                                                <button @click="autoProjectAllGrades" class="px-2 py-0.5 rounded-full bg-[#fed8b1] text-[#825500] text-[9.5px] font-black cursor-pointer active:scale-95 shadow-2xs">Prognose</button>
-                                                <button @click="resetSimulatedGrades" class="px-2 py-0.5 rounded-full bg-[#f4ece4] text-[#6E665E] text-[9.5px] font-bold border border-[#ede3d8] cursor-pointer active:scale-95">Reset</button>
+                                                <button @click="syncRealGrades" class="px-2.5 py-1 rounded-full bg-[#2d694c] text-white text-[11px] font-black cursor-pointer active:scale-95 shadow-2xs">Echt</button>
+                                                <button @click="autoProjectAllGrades" class="px-2.5 py-1 rounded-full bg-[#fed8b1] text-[#825500] text-[11px] font-black cursor-pointer active:scale-95 shadow-2xs">Prognose</button>
+                                                <button @click="resetSimulatedGrades" class="px-2.5 py-1 rounded-full bg-[#f4ece4] text-[#6E665E] text-[11px] font-bold border border-[#ede3d8] cursor-pointer active:scale-95">Reset</button>
                                             </div>
                                         </div>
 
-                                        <!-- Mini-Legende -->
-                                        <div class="flex items-center justify-between text-[9.5px] font-bold text-[#6E665E] pt-1.5 border-t border-[#f2ebe2]">
-                                            <div class="flex items-center gap-1">
-                                                <span class="w-2 h-2 rounded-xs bg-[#2d694c]"></span>
+                                        <!-- Legende -->
+                                        <div class="flex items-center justify-between text-[11px] font-bold text-[#6E665E] pt-2 border-t border-[#f2ebe2]">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-xs bg-[#2d694c]"></span>
                                                 <span>LK (2x)</span>
                                             </div>
-                                            <div class="flex items-center gap-1">
-                                                <span class="w-2 h-2 rounded-xs bg-[#2d694c]/20 border border-[#2d694c]"></span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-xs bg-[#2d694c]/20 border border-[#2d694c]"></span>
                                                 <span>GK (1x)</span>
                                             </div>
-                                            <div class="flex items-center gap-1">
-                                                <span class="w-2 h-2 rounded-xs bg-[#ede4dc] border border-[#ded5c7]"></span>
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="w-2.5 h-2.5 rounded-xs bg-[#ede4dc] border border-[#ded5c7]"></span>
                                                 <span class="line-through text-[#857e72]">Gestrichen</span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <!-- Interaktive Tabelle (Kompakte Stepper & Badges) -->
-                                    <div class="bg-white rounded-[2rem] p-3.5 border border-[#ede3d8] shadow-xs">
+                                    <!-- Fall B1: Alle 4 Halbjahre als große, übersichtliche Kurseinbringungs-Zeilen (volle Fachnamen + 4 große Stepper-Felder) -->
+                                    <div v-if="mobileSelectedSemester === 'all'" class="bg-white rounded-[2rem] p-3.5 sm:p-4.5 border border-[#ede3d8] shadow-xs divide-y divide-[#f2ebe2]">
+                                        <div v-for="s in subjects" :key="s.id" class="py-3.5 first:pt-1 last:pb-1 space-y-2.5">
+                                            <div class="flex items-center justify-between gap-2 px-0.5">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" :style="{ backgroundColor: s.color || '#2d694c' }"></span>
+                                                    <span class="text-sm font-black text-[#1f1b16] truncate">{{ s.name }}</span>
+                                                </div>
+                                                <span class="text-[10.5px] font-black uppercase px-2 py-0.5 rounded-full shrink-0"
+                                                      :class="s.isLK ? 'bg-[#2d694c] text-white' : 'bg-[#ede4dc] text-[#524d44]'">
+                                                    {{ s.isLK ? 'LK · 2x' : 'GK · 1x' }}
+                                                </span>
+                                            </div>
+
+                                            <div class="grid grid-cols-4 gap-1.5">
+                                                <div v-for="sem in (saxonSchoolType === 'Berufliches Gymnasium' ? ['12/1','12/2','13/1','13/2'] : ['11/1','11/2','12/1','12/2'])"
+                                                     :key="sem"
+                                                     class="rounded-2xl p-2 border flex flex-col items-center gap-1.5 transition-colors"
+                                                     :class="saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === sem) ? (s.isLK ? 'bg-[#2d694c]/8 border-[#2d694c]/30' : 'bg-[#faf7f2] border-[#ded5c7]') : 'bg-[#f4ece4]/45 border-[#ede3d8] opacity-75'">
+                                                    <div class="w-full flex items-center justify-between gap-0.5">
+                                                        <span class="text-[10px] font-black text-[#6E665E]">{{ sem }}</span>
+                                                        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-md leading-none"
+                                                              :class="saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === sem) ? (s.isLK ? 'bg-[#2d694c] text-white' : 'bg-[#2d694c]/15 text-[#2d694c]') : 'bg-[#ede4dc] text-[#857e72] line-through'">
+                                                            {{ saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === sem) ? (s.isLK ? '2x' : '1x') : '–' }}
+                                                        </span>
+                                                    </div>
+
+                                                    <span class="font-black text-base text-[#1f1b16] tabular-nums leading-none">
+                                                        {{ saxonInputPayload.khe[s.name]?.[sem] ?? 10 }}
+                                                    </span>
+
+                                                    <div class="w-full flex items-center gap-1">
+                                                        <button type="button" @click="stepSemesterPoints(s.name, sem, -1)" class="flex-1 h-7 rounded-lg bg-white border border-[#ded5c7] flex items-center justify-center text-sm font-black text-[#524d44] active:scale-90 cursor-pointer">−</button>
+                                                        <button type="button" @click="stepSemesterPoints(s.name, sem, 1)" class="flex-1 h-7 rounded-lg bg-white border border-[#ded5c7] flex items-center justify-center text-sm font-black text-[#524d44] active:scale-90 cursor-pointer">+</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Fall B2: Einzelselektiertes Halbjahr als große komfortable Tabelle -->
+                                    <div v-else class="bg-white rounded-[2rem] p-4 border border-[#ede3d8] shadow-xs">
                                         <table class="w-full text-left border-collapse table-fixed">
                                             <thead>
-                                                <tr class="text-[9.5px] font-black uppercase text-[#857e72] border-b border-[#ede3d8]">
-                                                    <th class="py-2 pr-1" :class="mobileSelectedSemester === 'all' ? 'w-[28%]' : 'w-[42%]'">Fach</th>
-                                                    <template v-if="mobileSelectedSemester === 'all'">
-                                                        <th v-for="sem in (saxonSchoolType === 'Berufliches Gymnasium' ? ['12/1','12/2','13/1','13/2'] : ['11/1','11/2','12/1','12/2'])"
-                                                            :key="sem"
-                                                            class="py-2 text-center w-[18%] text-[9px]">
-                                                            {{ sem }}
-                                                        </th>
-                                                    </template>
-                                                    <template v-else>
-                                                        <th class="py-2 text-center w-[20%] text-[10px]">Status</th>
-                                                        <th class="py-2 text-center w-[38%] text-[10px]">Punkte ({{ mobileSelectedSemester }})</th>
-                                                    </template>
+                                                <tr class="text-[11px] font-black uppercase text-[#857e72] border-b border-[#ede3d8]">
+                                                    <th class="py-2.5 pr-1.5 w-[40%]">Fach</th>
+                                                    <th class="py-2.5 text-center w-[22%]">Status</th>
+                                                    <th class="py-2.5 text-center w-[38%]">Punkte ({{ mobileSelectedSemester }})</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <tr v-for="s in subjects" :key="s.id" class="border-b border-[#f2ebe2] hover:bg-[#faf7f2] transition-colors">
-                                                    <td class="py-2 pr-1">
-                                                        <div class="flex items-center gap-1 min-w-0">
-                                                            <span class="w-1.5 h-1.5 rounded-full inline-block shrink-0" :style="{ backgroundColor: s.color || '#2d694c' }"></span>
-                                                            <span class="text-[11px] font-bold text-[#1f1b16] truncate block">{{ s.name }}</span>
+                                                    <td class="py-3.5 pr-1.5">
+                                                        <div class="flex items-center gap-1.5 min-w-0">
+                                                            <span class="w-2.5 h-2.5 rounded-full inline-block shrink-0" :style="{ backgroundColor: s.color || '#2d694c' }"></span>
+                                                            <span class="text-[13px] font-bold text-[#1f1b16] truncate block">{{ s.name }}</span>
                                                         </div>
-                                                        <span v-if="s.isLK" class="text-[8px] font-black text-[#2d694c] uppercase block ml-2.5">LK</span>
                                                     </td>
-
-                                                    <!-- Fall B1: Alle 4 Halbjahre kompakt auf Handy-Breite optimiert -->
-                                                    <template v-if="mobileSelectedSemester === 'all'">
-                                                        <td v-for="sem in (saxonSchoolType === 'Berufliches Gymnasium' ? ['12/1','12/2','13/1','13/2'] : ['11/1','11/2','12/1','12/2'])"
-                                                            :key="sem"
-                                                            class="py-1.5 text-center px-0.5">
-                                                            <div class="inline-flex flex-col items-center gap-0.5">
-                                                                <!-- Status Tag -->
-                                                                <span class="text-[7.5px] font-black px-1 py-0.2 rounded-xs leading-none"
-                                                                      :class="saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === sem) ? (s.isLK ? 'bg-[#2d694c] text-white' : 'bg-[#2d694c]/15 text-[#2d694c]') : 'bg-[#ede4dc] text-[#857e72] line-through'">
-                                                                    {{ saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === sem) ? (s.isLK ? '2x' : '1x') : '–' }}
-                                                                </span>
-
-                                                                <!-- Micro Stepper -->
-                                                                <div class="inline-flex items-center bg-white border border-[#ded5c7] rounded-md px-0.5 py-0 shadow-2xs">
-                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, -1)" class="w-4 h-5 flex items-center justify-center text-[10px] font-black text-[#6E665E] active:scale-90">−</button>
-                                                                    <span class="w-3.5 text-center font-black text-[10.5px] text-[#1f1b16] tabular-nums">
-                                                                        {{ saxonInputPayload.khe[s.name]?.[sem] ?? 10 }}
-                                                                    </span>
-                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, 1)" class="w-4 h-5 flex items-center justify-center text-[10px] font-black text-[#6E665E] active:scale-90">+</button>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </template>
-
-                                                    <!-- Fall B2: Einzelselektiertes Halbjahr mit großen Komfort-Steppern -->
-                                                    <template v-else>
-                                                        <td class="py-2.5 text-center">
-                                                            <span class="px-2 py-0.5 rounded-md text-[9px] font-black tracking-tight"
-                                                                  :class="saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === mobileSelectedSemester) ? (s.isLK ? 'bg-[#2d694c] text-white' : 'bg-[#2d694c]/15 text-[#2d694c]') : 'bg-[#ede4dc] text-[#857e72] line-through'">
-                                                                {{ saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === mobileSelectedSemester) ? (s.isLK ? 'LK · 2x' : 'GK · 1x') : 'Gestrichen' }}
+                                                    <td class="py-3.5 text-center">
+                                                        <span class="px-2.5 py-1 rounded-lg text-[10.5px] font-black tracking-tight inline-block"
+                                                              :class="saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === mobileSelectedSemester) ? (s.isLK ? 'bg-[#2d694c] text-white' : 'bg-[#2d694c]/15 text-[#2d694c]') : 'bg-[#ede4dc] text-[#857e72] line-through'">
+                                                            {{ saxonAbiturResult.eingebrachte_kurse.some(c => c.fach === s.name && c.halbjahr === mobileSelectedSemester) ? (s.isLK ? 'LK · 2x' : 'GK · 1x') : 'Gestrichen' }}
+                                                        </span>
+                                                    </td>
+                                                    <td class="py-3.5 text-center">
+                                                        <div class="inline-flex items-center gap-1.5 bg-white border border-[#ded5c7] rounded-xl px-2 py-1 shadow-2xs">
+                                                            <button type="button" @click="stepSemesterPoints(s.name, mobileSelectedSemester, -1)" class="w-7 h-7 rounded-lg hover:bg-[#ede4dc] flex items-center justify-center text-sm font-black text-[#6E665E] cursor-pointer active:scale-90">−</button>
+                                                            <span class="w-6 text-center font-black text-base text-[#1f1b16] tabular-nums">
+                                                                {{ saxonInputPayload.khe[s.name]?.[mobileSelectedSemester] ?? 10 }}
                                                             </span>
-                                                        </td>
-                                                        <td class="py-2.5 text-center">
-                                                            <div class="inline-flex items-center gap-1.5 bg-white border border-[#ded5c7] rounded-xl px-2 py-1 shadow-2xs">
-                                                                <button type="button" @click="stepSemesterPoints(s.name, mobileSelectedSemester, -1)" class="w-6 h-6 rounded-md hover:bg-[#ede4dc] flex items-center justify-center text-xs font-black text-[#6E665E] cursor-pointer active:scale-90">−</button>
-                                                                <span class="w-6 text-center font-black text-sm text-[#1f1b16]">
-                                                                    {{ saxonInputPayload.khe[s.name]?.[mobileSelectedSemester] ?? 10 }}
-                                                                </span>
-                                                                <button type="button" @click="stepSemesterPoints(s.name, mobileSelectedSemester, 1)" class="w-6 h-6 rounded-md hover:bg-[#ede4dc] flex items-center justify-center text-xs font-black text-[#6E665E] cursor-pointer active:scale-90">+</button>
-                                                            </div>
-                                                        </td>
-                                                    </template>
+                                                            <button type="button" @click="stepSemesterPoints(s.name, mobileSelectedSemester, 1)" class="w-7 h-7 rounded-lg hover:bg-[#ede4dc] flex items-center justify-center text-sm font-black text-[#6E665E] cursor-pointer active:scale-90">+</button>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                             </tbody>
                                         </table>
                                     </div>
 
-                                    <!-- Einbringung & Gestrichen Zusammenfassung Accordion/Cards -->
-                                    <div class="p-3.5 rounded-2xl bg-[#f4ece4]/60 border border-[#ede3d8] space-y-2">
+                                    <!-- Einbringung & Gestrichen Zusammenfassung -->
+                                    <div class="p-4 rounded-2xl bg-[#f4ece4]/60 border border-[#ede3d8] space-y-2">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-xs font-black text-[#1f1b16] flex items-center gap-1.5">
+                                            <span class="text-xs sm:text-sm font-black text-[#1f1b16] flex items-center gap-1.5">
                                                 <i data-lucide="check-circle-2" class="w-4 h-4 text-[#2d694c]"></i>
                                                 <span>{{ saxonAbiturResult.anzahl_kurse_gesamt || saxonAbiturResult.eingebrachte_kurse.length }} / 40 Kurse eingebracht</span>
                                             </span>
-                                            <span class="text-[10px] font-black text-[#857e72]">
+                                            <span class="text-[11px] font-black text-[#857e72]">
                                                 {{ saxonAbiturResult.gestrichene_kurse.length }} gestrichen
                                             </span>
                                         </div>
@@ -6391,22 +6357,22 @@
 
                                 <!-- Kurseinbringung Zusammenfassung (42 KHE Aufklärung) -->
                                 <div class="bg-white rounded-[2rem] p-4.5 border border-[#ede3d8] shadow-xs space-y-3">
-                                    <div class="flex items-center justify-between">
-                                        <h4 class="text-xs font-black uppercase text-[#1f1b16]">Kurse in Block I</h4>
-                                        <span class="text-xs font-black text-[#2d694c] bg-[#2d694c]/10 px-2.5 py-0.5 rounded-full">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                                        <h4 class="text-sm font-black uppercase text-[#1f1b16]">Kurse in Block I</h4>
+                                        <span class="text-xs font-black text-[#2d694c] bg-[#2d694c]/10 px-3 py-1 rounded-full">
                                             {{ saxonAbiturResult.anzahl_kurse_gesamt || saxonAbiturResult.eingebrachte_kurse.length }} / 40 Kurse · {{ saxonAbiturResult.anzahl_gewichtete_khe }} KHE
                                         </span>
                                     </div>
-                                    <div class="p-3 bg-[#fdf8f0] border border-[#f5dfc2] rounded-xl text-xs text-[#6d4500]">
+                                    <div class="p-3.5 bg-[#fdf8f0] border border-[#f5dfc2] rounded-xl text-xs text-[#6d4500]">
                                         <strong>40 Kurse nach SOGYA:</strong> 8 LK-Halbjahre (doppelt gewertet = 16 KHE) + 32 GK-Halbjahre (einfach = 32 KHE). Insgesamt 48 Wertungseinheiten normiert auf 40 Kurse (max. 600 Pkt., Min. 200).
                                     </div>
-                                    <div class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto no-scrollbar pt-1">
-                                        <span v-for="c in saxonAbiturResult.eingebrachte_kurse" :key="c.fach + c.halbjahr"
-                                              class="text-[10px] font-semibold px-2 py-0.5 rounded-lg border flex items-center gap-1"
-                                              :class="c.gewichtung === 2 ? 'bg-[#2d694c] text-white border-[#2d694c]' : 'bg-white text-[#1f1b16] border-[#ded5c7]'">
-                                            <strong>{{ c.fach }} ({{ c.halbjahr }}):</strong>
-                                            <span>{{ c.punkte }} Pkt.</span>
-                                        </span>
+                                    <div class="grid grid-cols-1 xs:grid-cols-2 gap-2 max-h-[420px] overflow-y-auto no-scrollbar pt-1">
+                                        <div v-for="c in saxonAbiturResult.eingebrachte_kurse" :key="c.fach + c.halbjahr"
+                                             class="text-xs font-semibold px-3 py-2 rounded-xl border flex items-center justify-between gap-2"
+                                             :class="c.gewichtung === 2 ? 'bg-[#2d694c] text-white border-[#2d694c]' : 'bg-white text-[#1f1b16] border-[#ded5c7]'">
+                                            <span class="truncate font-bold">{{ c.fach }} ({{ c.halbjahr }})</span>
+                                            <span class="font-black shrink-0 tabular-nums">{{ c.punkte }} Pkt.</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -6786,7 +6752,7 @@
                                             <!-- Du / Ich -->
                                             <div class="col-span-3 flex flex-col items-center text-center min-w-0">
                                                 <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-1.5 ring-2 ring-[#2d694c]/20">
-                                                    <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" class="w-full h-full object-cover" />
+                                                    <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" class="w-full h-full object-cover" />
                                                     <span v-else-if="userAvatar" class="text-2xl">{{ userAvatar }}</span>
                                                     <span v-else class="font-extrabold text-[#2d694c] text-sm">{{ displayName ? displayName.slice(0,2).toUpperCase() : 'ICH' }}</span>
                                                 </div>
@@ -7072,7 +7038,7 @@
                     <!-- Aktuelles Avatar Preview -->
                     <div class="flex flex-col items-center justify-center my-6">
                         <div class="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-[#f0e6df] flex items-center justify-center ring-2 ring-[#2d694c]/30">
-                            <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" class="w-full h-full object-cover" />
+                            <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" class="w-full h-full object-cover" />
                             <div v-else-if="userAvatar" class="text-5xl flex items-center justify-center w-full h-full bg-[#ede4dc]">
                                 {{ userAvatar }}
                             </div>
@@ -8665,7 +8631,7 @@
                                     <!-- Ich (Left 3 cols) -->
                                     <div class="col-span-3 flex flex-col items-center text-center">
                                         <div class="relative w-14 h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-2 ring-2 ring-[#2d694c]/20">
-                                            <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" class="w-full h-full object-cover" />
+                                            <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" class="w-full h-full object-cover" />
                                             <span v-else-if="userAvatar" class="text-2xl">{{ userAvatar }}</span>
                                             <span v-else class="font-extrabold text-[#2d694c] text-sm">{{ displayName ? displayName.slice(0,2).toUpperCase() : 'ICH' }}</span>
                                         </div>
@@ -8839,7 +8805,7 @@
                         <div class="flex gap-2">
                             <input type="text" v-model="newAdminInviteCode" placeholder="z.B. SCHOOLY-2026" 
                                    class="flex-1 bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-2.5 text-sm font-black uppercase text-[#1f1b16] outline-none focus:border-accent" />
-                            <button type="button" @click="newAdminInviteCode = 'SCHOOLY-' + Math.random().toString(36).substring(2,7).toUpperCase()" 
+                            <button type="button" @click="newAdminInviteCode = generateInviteCode()" 
                                     title="Zufallscode generieren" 
                                     class="px-3 bg-[#f0e6df] hover:bg-[#e6dcd3] rounded-xl text-xs font-bold text-[#524d44] cursor-pointer active:scale-95">
                                 🎲
@@ -9114,12 +9080,21 @@
         window.isImageAvatar = function(avatar) {
             if (!avatar || typeof avatar !== 'string') return false;
             const str = avatar.trim();
-            return str.startsWith('data:') ||
-                   str.startsWith('http://') ||
+            return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(str) ||
                    str.startsWith('https://') ||
                    str.startsWith('/assets/') ||
                    str.startsWith('blob:') ||
                    str.startsWith('./');
+        };
+
+        window.isSafeExternalUrl = function(rawUrl) {
+            if (!rawUrl || typeof rawUrl !== 'string') return false;
+            try {
+                const parsed = new URL(rawUrl.trim());
+                return parsed.protocol === 'https:';
+            } catch (_) {
+                return false;
+            }
         };
 
         const firebaseConfig = {
@@ -9461,12 +9436,38 @@
                     }
                 };
 
-                const handleAvatarFileUpload = (e) => {
+                const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+                const MAX_AVATAR_UPLOAD_BYTES = 8 * 1024 * 1024;
+                const hasValidRasterMagicBytes = async (file) => {
+                    try {
+                        const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+                        if (header.length < 12) return false;
+                        const isJpeg = header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff;
+                        const isPng = header[0] === 0x89 && header[1] === 0x50 && header[2] === 0x4e && header[3] === 0x47 &&
+                                      header[4] === 0x0d && header[5] === 0x0a && header[6] === 0x1a && header[7] === 0x0a;
+                        const isGif = header[0] === 0x47 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x38;
+                        const isWebp = header[0] === 0x52 && header[1] === 0x49 && header[2] === 0x46 && header[3] === 0x46 &&
+                                       header[8] === 0x57 && header[9] === 0x45 && header[10] === 0x42 && header[11] === 0x50;
+                        return isJpeg || isPng || isGif || isWebp;
+                    } catch (_) {
+                        return false;
+                    }
+                };
+
+                const handleAvatarFileUpload = async (e) => {
                     const file = e.target.files?.[0];
                     if (e.target) e.target.value = '';
                     if (!file) return;
-                    if (!file.type || !file.type.startsWith('image/')) {
-                        showToast('Bitte wähle eine gültige Bilddatei aus');
+                    if (!file.type || !ALLOWED_AVATAR_MIMES.has(file.type.toLowerCase())) {
+                        showToast('Nur echte JPEG-, PNG-, WebP- oder GIF-Bilder erlaubt');
+                        return;
+                    }
+                    if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
+                        showToast('Bild ist zu groß (maximal 8 MB erlaubt)');
+                        return;
+                    }
+                    if (!(await hasValidRasterMagicBytes(file))) {
+                        showToast('Die Datei enthält kein gültiges Bildformat');
                         return;
                     }
                     const reader = new FileReader();
@@ -10312,12 +10313,12 @@
                     if (!item || typeof item !== 'object') return false;
                     const uidStr = String(item.uid || item.id || '');
                     const emailStr = String(item.email || '').toLowerCase();
+                    const emailLocal = emailStr.split('@')[0];
                     return Boolean(item.isAdmin)
                         || Boolean(item.isHiddenFromMembers)
                         || (uidStr && (knownAdminUids.has(uidStr) || hiddenMemberUids.value.has(uidStr)))
-                        || emailStr.includes('kollnerlenny')
-                        || emailStr.includes('koellnerlenny')
-                        || emailStr.includes('admin');
+                        || emailLocal === 'kollnerlenny'
+                        || emailLocal === 'koellnerlenny';
                 };
 
                 // Avatar-Ermittlung delegiert an globale, fehlertolerante Funktion
@@ -10582,7 +10583,7 @@
                         let dName = '';
                         let cClass = '';
 
-                        // 1. Aus publicProfiles laden
+                        // 1. Aus publicProfiles laden (keine privaten settings/config anderer Nutzer lesen)
                         try {
                             const pubSnap = await gDoc(docFn(db, 'publicProfiles', friendUid));
                             if (pubSnap && pubSnap.exists()) {
@@ -10592,16 +10593,6 @@
                                 cClass = data.currentClass || '';
                             }
                         } catch (_) {}
-
-                        // 2. Falls noch kein Foto: config abfragen
-                        if (!photo) {
-                            try {
-                                const cfgSnap = await gDoc(docFn(db, 'users', friendUid, 'settings', 'config'));
-                                if (cfgSnap && cfgSnap.exists()) {
-                                    photo = cfgSnap.data().userAvatar || '';
-                                }
-                            } catch (_) {}
-                        }
 
                         // 3. Falls noch kein Foto: aus Benachrichtigungen suchen
                         if (!photo) {
@@ -10899,16 +10890,17 @@
                             displayName: nameToUse,
                             email: user.value && user.value.email ? user.value.email : '',
                             currentClass: currentClass.value || 11,
-                            isAdmin: !!isAdmin.value,
                             updatedAt: new Date().toISOString()
                         };
-                        if (effectiveAvatar) {
+                        if (effectiveAvatar && isImageAvatar(effectiveAvatar)) {
+                            profileData.photoUrl = effectiveAvatar;
+                        } else if (effectiveAvatar && effectiveAvatar.length <= 16) {
                             profileData.photoUrl = effectiveAvatar;
                         }
 
                         const { setDoc: setD, doc: docFn } = window.__firestoreModule || {};
                         if (setD && docFn) {
-                            const profileSig = `${uid}|${profileData.displayName}|${profileData.currentClass}|${profileData.isAdmin}|${(profileData.photoUrl || '').length}`;
+                            const profileSig = `${uid}|${profileData.displayName}|${profileData.currentClass}|${(profileData.photoUrl || '').length}`;
                             if (window.__lastPublicProfileSig === profileSig) return;
                             window.__lastPublicProfileSig = profileSig;
                             await setD(docFn(db, 'publicProfiles', uid), profileData, { merge: true });
@@ -12938,6 +12930,7 @@
                                     syncNeedsRelogin.value = true;
                                 }
                             } else if (!initialCachedUser || navigator.onLine !== false) {
+                                serverAdminVerified.value = false;
                                 user.value = null;
                                 isOnboarding.value = false;
                                 unsubscribeAllListeners();
@@ -12947,6 +12940,31 @@
                         refreshIcons();
                     });
                 });
+
+                const serverAdminVerified = ref(false);
+                const refreshServerAdminStatus = async (firebaseUser) => {
+                    if (!firebaseUser || !firebaseUser.uid) {
+                        serverAdminVerified.value = false;
+                        return;
+                    }
+                    try {
+                        if (typeof firebaseUser.getIdTokenResult === 'function') {
+                            const tokenRes = await firebaseUser.getIdTokenResult();
+                            if (tokenRes?.claims?.admin === true) {
+                                serverAdminVerified.value = true;
+                                return;
+                            }
+                        }
+                        if (navigator.onLine !== false) {
+                            const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
+                            if (userSnap && userSnap.exists() && userSnap.data()?.isAdmin === true) {
+                                serverAdminVerified.value = true;
+                                return;
+                            }
+                        }
+                    } catch (_) {}
+                    serverAdminVerified.value = false;
+                };
 
                 let lastActivatedUid = '';
                 let activationInFlight = null;
@@ -12965,6 +12983,7 @@
                         const prevActiveUid = user.value?.uid || lastActivatedUid || lastSavedUid || '';
                         user.value = currentUser;
                         lastActivatedUid = uid;
+                        refreshServerAdminStatus(currentUser);
                         refreshPendingSyncCount(uid);
                         try {
                             localStorage.setItem('sf_cached_user', JSON.stringify({
@@ -13083,24 +13102,29 @@
                                 displayName: onboardingName.value.trim(),
                                 email: user.value?.email || '',
                                 currentClass: onboardingCurrentClass.value,
-                                isAdmin: !!isAdmin.value,
                                 photoUrl: userAvatar.value || '',
                                 createdAt: new Date().toISOString(),
                                 updatedAt: new Date().toISOString()
                             }, { merge: true });
                         } catch (profileErr) { console.warn('publicProfile:', profileErr); }
 
-                        // Welcome-Mail mit Gmail SMTP
+                        // Welcome-Mail mit Gmail SMTP (authentifiziert per Firebase ID Token)
                         try {
-                            await fetch('/api/send-welcome', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                    email: user.value.email,
-                                    name: onboardingName.value.trim(),
-                                    isOberstufe: onboardingCurrentClass.value >= 11
-                                })
-                            });
+                            const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+                            if (idToken) {
+                                await fetch('/api/send-welcome', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                        'Authorization': `Bearer ${idToken}`
+                                    },
+                                    body: JSON.stringify({
+                                        email: user.value.email,
+                                        name: onboardingName.value.trim(),
+                                        isOberstufe: onboardingCurrentClass.value >= 11
+                                    })
+                                });
+                            }
                         } catch (mailErr) {
                             console.warn('Welcome-Mail Fehler:', mailErr);
                         }
@@ -13662,6 +13686,7 @@
                     if (!email.value && knownEmail) {
                         email.value = knownEmail;
                     }
+                    serverAdminVerified.value = false;
                     isRegistering.value = false;
                     authError.value = '';
                     loading.value = false;
@@ -14385,18 +14410,20 @@
                 };
 
                 const getSubjectIconSvg = (name, className = 'w-5 h-5') => {
-                    const rawKey = (name || 'book-open').toLowerCase().trim();
+                    const candidate = String(name || 'book-open').toLowerCase().trim();
+                    const rawKey = /^[a-z0-9-]+$/.test(candidate) ? candidate : 'book-open';
+                    const safeClass = /^[a-zA-Z0-9 _.:/\[\]-]+$/.test(String(className || '')) ? String(className) : 'w-5 h-5';
                     if (SUBJECT_SVG_MAP[rawKey]) {
-                        return `<svg xmlns="http://www.w3.org/2000/svg" class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SUBJECT_SVG_MAP[rawKey]}</svg>`;
+                        return `<svg xmlns="http://www.w3.org/2000/svg" class="${safeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SUBJECT_SVG_MAP[rawKey]}</svg>`;
                     }
                     if (window.lucide && window.lucide.icons) {
                         const pascalKey = rawKey.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join('');
                         const iconDef = window.lucide.icons[rawKey] || window.lucide.icons[pascalKey];
                         if (iconDef && typeof iconDef.toSvg === 'function') {
-                            return iconDef.toSvg({ class: className });
+                            return iconDef.toSvg({ class: safeClass });
                         }
                     }
-                    return `<svg xmlns="http://www.w3.org/2000/svg" class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SUBJECT_SVG_MAP['book-open']}</svg>`;
+                    return `<svg xmlns="http://www.w3.org/2000/svg" class="${safeClass}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SUBJECT_SVG_MAP['book-open']}</svg>`;
                 };
 
                 const parseLocalDate = (dateStr) => {
@@ -14516,6 +14543,9 @@
                     }
                 };
 
+                let inviteFailCount = 0;
+                let inviteCooldownUntil = 0;
+
                 const handleAuth = async () => {
                     const domEmail = typeof document !== 'undefined' ? (document.getElementById('auth-email')?.value || '') : '';
                     const domPassword = typeof document !== 'undefined' ? (document.getElementById('auth-password')?.value || '') : '';
@@ -14530,50 +14560,51 @@
                     authError.value = ''; loading.value = true;
                     try {
                         if (isRegistering.value) {
+                            if (Date.now() < inviteCooldownUntil) {
+                                const waitSec = Math.max(1, Math.ceil((inviteCooldownUntil - Date.now()) / 1000));
+                                authError.value = `Zu viele Fehlversuche. Bitte ${waitSec} Sekunden warten.`;
+                                loading.value = false;
+                                return;
+                            }
                             const enteredCode = inviteCode.value.trim().toUpperCase();
                             if (!enteredCode) {
-                                authError.value = 'Bitte gib einen Einladungscode ein (z. B. ADMIN2026).';
+                                authError.value = 'Bitte gib deinen persönlichen Einladungscode ein.';
+                                loading.value = false;
+                                return;
+                            }
+                            if (!/^[A-Z0-9-]{6,64}$/.test(enteredCode) || enteredCode === '__HIDDEN_PROFILES__') {
+                                authError.value = 'Ungültiges Format für den Einladungscode.';
                                 loading.value = false;
                                 return;
                             }
 
-                            // Master-Admin-Codes (z. B. ADMIN2026, MASTER-ADMIN, SCHOOLY-ADMIN, SCHOOLFLOW-2024)
-                            const MASTER_ADMIN_CODES = ['ADMIN2026', 'MASTER-ADMIN', 'SCHOOLY-ADMIN', 'ADMIN-KEY', 'SCHOOLFLOW-2024'];
-                            const isMasterCode = MASTER_ADMIN_CODES.includes(enteredCode) || enteredCode.startsWith('ADMIN-');
-
-                            // Erst Nutzer erstellen (einloggen), dann Code prüfen
+                            // Erst Nutzer erstellen (einloggen), dann Einladungscode gegen Firestore prüfen
                             const userCredential = await performAuthWithPersistenceFallback(() =>
                                 createUserWithEmailAndPassword(auth, cleanEmail, password.value)
                             );
 
-                            if (!isMasterCode) {
-                                // Regulärer Code in Firestore prüfen
-                                const codeRef = doc(db, 'inviteCodes', enteredCode);
-                                const codeSnap = await getDoc(codeRef);
+                            const codeRef = doc(db, 'inviteCodes', enteredCode);
+                            const codeSnap = await getDoc(codeRef);
 
-                                if (!codeSnap.exists() || codeSnap.data().used === true) {
-                                    // Ungültiger Code - Nutzer wieder löschen
-                                    await deleteUser(userCredential.user);
-                                    authError.value = !codeSnap.exists() ? 'Ungültiger Einladungscode.' : 'Dieser Code wurde bereits verwendet.';
-                                    loading.value = false;
-                                    return;
+                            if (!codeSnap.exists() || codeSnap.data().used === true) {
+                                inviteFailCount += 1;
+                                if (inviteFailCount >= 4) {
+                                    inviteCooldownUntil = Date.now() + Math.min(300_000, 15_000 * Math.pow(2, inviteFailCount - 4));
                                 }
-
-                                await updateDoc(codeRef, {
-                                    used: true,
-                                    usedBy: cleanEmail,
-                                    usedAt: new Date().toISOString()
-                                });
-                            } else {
-                                // Master Code: Als Admin flaggen!
-                                try {
-                                    await setDoc(doc(db, 'users', userCredential.user.uid), {
-                                        isAdmin: true,
-                                        email: cleanEmail,
-                                        createdAt: new Date().toISOString()
-                                    }, { merge: true });
-                                } catch(e) { console.warn('Admin flag set error:', e); }
+                                // Ungültiger Code - Nutzer wieder löschen
+                                await deleteUser(userCredential.user);
+                                authError.value = !codeSnap.exists() ? 'Ungültiger Einladungscode.' : 'Dieser Code wurde bereits verwendet.';
+                                loading.value = false;
+                                return;
                             }
+                            inviteFailCount = 0;
+                            inviteCooldownUntil = 0;
+
+                            await updateDoc(codeRef, {
+                                used: true,
+                                usedBy: cleanEmail,
+                                usedAt: new Date().toISOString()
+                            });
 
                             // Bestätigungsmail senden
                             try {
@@ -14582,16 +14613,23 @@
                                 console.warn('Verification email error:', mailErr);
                             }
 
-                            // Welcome-Mail via Vercel Serverless Function
+                            // Welcome-Mail via Vercel Serverless Function (authentifiziert per ID Token)
                             try {
-                                await fetch('/api/send-welcome', {
-                                    method: 'POST',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({
-                                        email: cleanEmail,
-                                        name: cleanEmail.split('@')[0]
-                                    })
-                                });
+                                const activeRegUser = auth.currentUser || userCredential.user;
+                                const regToken = activeRegUser ? await activeRegUser.getIdToken() : '';
+                                if (regToken) {
+                                    await fetch('/api/send-welcome', {
+                                        method: 'POST',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'Authorization': `Bearer ${regToken}`
+                                        },
+                                        body: JSON.stringify({
+                                            email: cleanEmail,
+                                            name: cleanEmail.split('@')[0]
+                                        })
+                                    });
+                                }
                             } catch (mailErr) {
                                 console.warn('Welcome-Mail konnte nicht gesendet werden:', mailErr);
                             }
@@ -14624,6 +14662,7 @@
                 };
 
                 const handleLogout = async () => {
+                    serverAdminVerified.value = false;
                     unsubscribeAllListeners();
                     selectedSubject.value = null;
                     subjects.value = [];
@@ -17364,7 +17403,7 @@
                     }
                 }, { immediate: true });
 
-                watch([saxonActiveSubTab, saxonMobileSection], () => { nextTick(refreshIcons); });
+                watch([saxonActiveSubTab, saxonMobileSection, mobileTableMode, mobileSelectedSemester], () => { nextTick(refreshIcons); });
 
                 // STATS / INSIGHTS TAB STATE (Notentabelle & Streichungsanalyse)
                 const insightsSubTab = ref('overview'); // 'overview' | 'charts' | 'compare'
@@ -18647,10 +18686,27 @@
                     const days = timetableDaysForSubject(subjectId);
                     return (days || []).map(d => weekdayLabels[d]).join(', ');
                 };
+                const generateInviteCode = () => {
+                    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                    const bytes = new Uint8Array(8);
+                    if (typeof window !== 'undefined' && window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                        window.crypto.getRandomValues(bytes);
+                    } else {
+                        for (let i = 0; i < bytes.length; i++) bytes[i] = (Date.now() + i * 37) & 0xff;
+                    }
+                    let token = '';
+                    for (let i = 0; i < 8; i++) {
+                        token += alphabet[bytes[i] % alphabet.length];
+                    }
+                    return `SCHOOLY-${token.slice(0, 4)}-${token.slice(4, 8)}`;
+                };
+
                 const isAdmin = computed(() => {
-                    if (!user.value) return false;
-                    const e = (user.value.email || '').toLowerCase();
-                    return e.includes('kollnerlenny') || e.includes('koellnerlenny') || e.includes('admin') || user.value.isAdmin === true;
+                    if (!user.value || !auth?.currentUser || auth.currentUser.uid !== user.value.uid) return false;
+                    if (serverAdminVerified.value === true) return true;
+                    const e = String(auth.currentUser.email || '').toLowerCase();
+                    const localPart = e.split('@')[0];
+                    return localPart === 'kollnerlenny' || localPart === 'koellnerlenny';
                 });
 
                 const isAdminModalOpen = ref(false);
@@ -18720,8 +18776,7 @@
                             }, { merge: true });
                             try {
                                 await sd(d(db, 'publicProfiles', member.uid), {
-                                    isHiddenFromMembers: !currentlyHidden,
-                                    ...(currentlyHidden ? {} : { isAdmin: true })
+                                    isHiddenFromMembers: !currentlyHidden
                                 }, { merge: true });
                             } catch (_) {}
                         }
@@ -18775,7 +18830,7 @@
 
                 const openAdminModal = () => {
                     isAdminModalOpen.value = true;
-                    newAdminInviteCode.value = 'SCHOOLY-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+                    newAdminInviteCode.value = generateInviteCode();
                     fetchInviteCodes();
                     fetchAdminMembers();
                     nextTick(refreshIcons);
@@ -18795,7 +18850,7 @@
                             });
                             adminInviteMsg.value = `Code "${codeStr}" erfolgreich erstellt! 🚀`;
                             setTimeout(() => { adminInviteMsg.value = ''; }, 3000);
-                            newAdminInviteCode.value = 'SCHOOLY-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+                            newAdminInviteCode.value = generateInviteCode();
                             await fetchInviteCodes();
                         }
                     } catch(err) {
@@ -19089,7 +19144,7 @@
                     saxonTargetGrade, stepTargetGrade, saxonTargetBreakdown, applyTargetAvgToOpenCoursesAndExams,
                     sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, markAllNotificationsRead,
                     comparisonData, comparisonSummary, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,
-                    getMemberAvatar, resolveAvatar, isImageAvatar,
+                    getMemberAvatar, resolveAvatar, isImageAvatar, isSafeExternalUrl, generateInviteCode,
                     activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop
                 };
             }

@@ -1,5 +1,13 @@
 import { put, del } from '@vercel/blob';
 import crypto from 'node:crypto';
+import {
+  getClientIp,
+  checkRateLimit,
+  isSafePublicHttpsUrl,
+  hasValidImageMagicBytes,
+} from './_rate-limit.js';
+
+const MAX_SLIDE_BYTES = 12 * 1024 * 1024;
 
 async function parseJsonBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -16,27 +24,6 @@ function constantTimeEquals(a, b) {
   const bufB = Buffer.from(String(b), 'utf8');
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
-}
-
-function isSafeHttpsUrl(rawUrl) {
-  try {
-    const u = new URL(String(rawUrl || ''));
-    if (u.protocol !== 'https:') return false;
-    const host = u.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host === '0.0.0.0' ||
-      host.startsWith('127.') ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host === '169.254.169.254'
-    ) {
-      return false;
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 function findBlobToken() {
@@ -101,6 +88,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const ipLimit = checkRateLimit(`ig-pub:${getClientIp(req)}`, { maxAttempts: 20, windowMs: 600_000 });
+  if (!ipLimit.allowed) {
+    res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
+    return res.status(429).json({ error: 'RATE_LIMITED', message: 'Zu viele Anfragen. Bitte kurz warten.' });
+  }
+
   const adminSecret = (process.env.SOCIAL_ADMIN_SECRET || '').trim();
   if (!adminSecret) {
     return res.status(403).json({
@@ -157,12 +150,15 @@ export default async function handler(req, res) {
 
     const ext = match[1] === 'png' ? 'png' : 'jpg';
     const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
-    const idx = Number.isInteger(body.index) ? body.index : 0;
-    const rand = Math.random().toString(36).slice(2, 8);
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > MAX_SLIDE_BYTES || !hasValidImageMagicBytes(buffer, ext)) {
+      return res.status(400).json({ error: 'Ungültige oder zu große Bilddatei (nur echte JPEG/PNG bis 12 MB erlaubt).' });
+    }
+    const idx = Number.isInteger(body.index) && body.index >= 0 && body.index < 20 ? body.index : 0;
+    const rand = crypto.randomBytes(8).toString('hex');
     const blobPath = `schooly-ig-temp/${Date.now()}_${idx}_${rand}.${ext}`;
 
     try {
-      const buffer = Buffer.from(match[2], 'base64');
       const uploaded = await uploadTempSlideToBlob(req, blobPath, buffer, contentType, blobToken);
       return res.status(200).json({ ok: true, url: uploaded.publicUrl });
     } catch (err) {
@@ -223,7 +219,7 @@ export default async function handler(req, res) {
       }
       for (const u of rawMediaUrls) {
         const urlStr = String(u || '');
-        if (!isSafeHttpsUrl(urlStr)) {
+        if (!isSafePublicHttpsUrl(urlStr)) {
           return res.status(400).json({ error: 'Ungültige oder unsichere Medien-URL.' });
         }
         mediaUrls.push(urlStr);
@@ -256,8 +252,13 @@ export default async function handler(req, res) {
         }
         const ext = match[1] === 'png' ? 'png' : 'jpg';
         const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
-        const blobPath = `schooly-ig-temp/${Date.now()}_${i}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const uploaded = await uploadTempSlideToBlob(req, blobPath, Buffer.from(match[2], 'base64'), contentType, blobToken);
+        const buffer = Buffer.from(match[2], 'base64');
+        if (buffer.length > MAX_SLIDE_BYTES || !hasValidImageMagicBytes(buffer, ext)) {
+          throw new Error(`Slide ${i + 1} ist ungültig oder größer als 12 MB.`);
+        }
+        const rand = crypto.randomBytes(8).toString('hex');
+        const blobPath = `schooly-ig-temp/${Date.now()}_${i}_${rand}.${ext}`;
+        const uploaded = await uploadTempSlideToBlob(req, blobPath, buffer, contentType, blobToken);
         mediaUrls.push(uploaded.publicUrl);
         blobsToDelete.push(uploaded.deleteKey);
       }

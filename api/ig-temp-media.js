@@ -39,6 +39,9 @@ export default async function handler(req, res) {
   const pathname = String(reqUrl.searchParams.get('p') || '').trim();
   const sig = String(reqUrl.searchParams.get('sig') || '').trim();
 
+  if (!getSigningSecret()) {
+    return res.status(403).send('Forbidden');
+  }
   if (!/^schooly-ig-temp\/[a-zA-Z0-9_-]+\.(png|jpe?g)$/.test(pathname)) {
     return res.status(400).send('Invalid media path');
   }
@@ -57,10 +60,12 @@ export default async function handler(req, res) {
     }
 
     const buf = Buffer.from(await new Response(result.stream).arrayBuffer());
-    const contentType = result.blob?.contentType || (pathname.endsWith('.png') ? 'image/png' : 'image/jpeg');
+    const expectedExt = pathname.endsWith('.png') ? 'image/png' : 'image/jpeg';
 
     res.statusCode = 200;
-    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Type', expectedExt);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'");
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Length', String(buf.length));
     if (req.method === 'HEAD') {

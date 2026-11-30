@@ -6,8 +6,45 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import {
+  getClientIp,
+  checkRateLimit,
+  stripHeaderControlChars,
+  isSafePublicHttpsUrl,
+  hasValidImageMagicBytes,
+  isValidWebmBuffer,
+} from './api/_rate-limit.js';
 
 const execFileAsync = promisify(execFile);
+
+const REEL_VOICEOVER_STYLES: Record<string, string> = {
+  energetic: 'Energetic, friendly young German creator speaking briskly for a 10-second social media ad, clear articulation',
+  calm: 'Calm, clear young German narrator speaking smoothly and naturally',
+};
+
+function verifySocialMiddlewareSecret(req: any, res: any, routeTag: string): boolean {
+  const ipLimit = checkRateLimit(`dev:${routeTag}:${getClientIp(req)}`, { maxAttempts: 25, windowMs: 600_000 });
+  if (!ipLimit.allowed) {
+    res.statusCode = 429;
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
+    res.end(JSON.stringify({ error: 'RATE_LIMITED', message: 'Zu viele Anfragen. Bitte kurz warten.' }));
+    return false;
+  }
+  const adminSecret = (process.env.SOCIAL_ADMIN_SECRET || '').trim();
+  if (adminSecret) {
+    const provided = String(req.headers?.['x-social-secret'] || '').trim();
+    const bufA = Buffer.from(provided, 'utf8');
+    const bufB = Buffer.from(adminSecret, 'utf8');
+    if (!provided || bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
+      res.statusCode = 401;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'UNAUTHORIZED', message: 'Falsches oder fehlendes Admin-Passwort (SOCIAL_ADMIN_SECRET).' }));
+      return false;
+    }
+  }
+  return true;
+}
 
 export default defineConfig({
   plugins: [
@@ -43,9 +80,20 @@ export default defineConfig({
             return;
           }
 
+          if (!verifySocialMiddlewareSecret(req, res, 'voiceover')) return;
+
           let rawBody = '';
+          let totalBytes = 0;
+          const MAX_JSON_BYTES = 64 * 1024;
           for await (const chunk of req) {
-            rawBody += chunk;
+            const str = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+            totalBytes += Buffer.byteLength(str);
+            if (totalBytes > MAX_JSON_BYTES) {
+              res.statusCode = 413;
+              res.end(JSON.stringify({ error: 'Payload too large' }));
+              return;
+            }
+            rawBody += str;
           }
 
           let body: { text?: string; voiceName?: string; style?: string } = {};
@@ -64,11 +112,15 @@ export default defineConfig({
             return;
           }
 
-          const scriptText = (body.text || '').trim() ||
+          const cleanText = stripHeaderControlChars(body.text || '').slice(0, 500);
+          const scriptText = cleanText ||
             'Fünf Schul-Apps? Vergiss es. Mit schooly hast du Noten, Wunschnote, Stundenplan und Abirechner in einer einzigen App. Jetzt kostenlos starten!';
           const allowedVoices = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
           const voiceName = allowedVoices.has(body.voiceName || '') ? body.voiceName! : 'Puck';
-          const stylePrompt = body.style || 'Energetic, friendly young German creator speaking briskly for a 10-second social media ad, clear articulation';
+          const styleKey = typeof body.style === 'string' && Object.prototype.hasOwnProperty.call(REEL_VOICEOVER_STYLES, body.style)
+            ? body.style
+            : 'energetic';
+          const stylePrompt = REEL_VOICEOVER_STYLES[styleKey];
 
           try {
             const ai = new GoogleGenAI({
@@ -141,19 +193,31 @@ export default defineConfig({
             return;
           }
 
+          if (!verifySocialMiddlewareSecret(req, res, 'export-mp4')) return;
+
+          const MAX_WEBM_BYTES = 40 * 1024 * 1024;
           const chunks: Buffer[] = [];
+          let totalBytes = 0;
           for await (const chunk of req) {
-            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            totalBytes += b.length;
+            if (totalBytes > MAX_WEBM_BYTES) {
+              res.statusCode = 413;
+              res.setHeader('Content-Type', 'application/json');
+              res.end(JSON.stringify({ error: 'Video payload too large (max 40 MB)' }));
+              return;
+            }
+            chunks.push(b);
           }
           const inputBuf = Buffer.concat(chunks);
-          if (!inputBuf.length) {
+          if (!isValidWebmBuffer(inputBuf)) {
             res.statusCode = 400;
             res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ error: 'Empty video payload' }));
+            res.end(JSON.stringify({ error: 'Invalid WebM video payload' }));
             return;
           }
 
-          const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const id = `${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
           const inPath = path.join(os.tmpdir(), `schooly_reel_${id}.webm`);
           const outPath = path.join(os.tmpdir(), `schooly_reel_${id}.mp4`);
 
@@ -161,6 +225,7 @@ export default defineConfig({
             await fs.writeFile(inPath, inputBuf);
             await execFileAsync('ffmpeg', [
               '-y',
+              '-f', 'webm',
               '-i', inPath,
               '-c:v', 'libx264',
               '-preset', 'fast',
@@ -198,8 +263,17 @@ export default defineConfig({
           }
 
           let rawBody = '';
+          let totalBytes = 0;
+          const MAX_WELCOME_BYTES = 32 * 1024;
           for await (const chunk of req) {
-            rawBody += chunk;
+            const str = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+            totalBytes += Buffer.byteLength(str);
+            if (totalBytes > MAX_WELCOME_BYTES) {
+              res.statusCode = 413;
+              res.end(JSON.stringify({ error: 'Payload too large' }));
+              return;
+            }
+            rawBody += str;
           }
           let parsedBody = {};
           try {
@@ -218,19 +292,22 @@ export default defineConfig({
 
           try {
             const { default: handler } = await import('./api/send-welcome.js');
-            const mockReq = { method: req.method, body: parsedBody };
+            const mockReq = { method: req.method, headers: req.headers, socket: req.socket, body: parsedBody };
             const mockRes = {
-              status(code) {
+              setHeader(name: string, value: string) {
+                res.setHeader(name, value);
+              },
+              status(code: number) {
                 res.statusCode = code;
                 return this;
               },
-              json(payload) {
+              json(payload: unknown) {
                 res.end(JSON.stringify(payload));
                 return this;
               },
             };
             await handler(mockReq, mockRes);
-          } catch (err) {
+          } catch (err: any) {
             res.statusCode = 500;
             res.end(JSON.stringify({ error: err?.message || 'Internal error' }));
           }
@@ -416,6 +493,8 @@ export default defineConfig({
             const buf = await fs.readFile(mediaPath);
             res.statusCode = 200;
             res.setHeader('Content-Type', contentType);
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('Content-Security-Policy', "default-src 'none'");
             res.setHeader('Cache-Control', 'no-store');
             res.setHeader('Content-Length', String(buf.length));
             if (req.method === 'HEAD') {
@@ -437,20 +516,7 @@ export default defineConfig({
             return;
           }
 
-          const adminSecret = (process.env.SOCIAL_ADMIN_SECRET || '').trim();
-          if (adminSecret) {
-            const provided = String(req.headers['x-social-secret'] || '').trim();
-            const bufA = Buffer.from(provided, 'utf8');
-            const bufB = Buffer.from(adminSecret, 'utf8');
-            if (!provided || bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {
-              res.statusCode = 401;
-              res.end(JSON.stringify({
-                error: 'UNAUTHORIZED',
-                message: 'Falsches oder fehlendes Admin-Passwort (SOCIAL_ADMIN_SECRET).',
-              }));
-              return;
-            }
-          }
+          if (!verifySocialMiddlewareSecret(req, res, 'ig-pub')) return;
 
           let rawBody = '';
           let totalBytes = 0;
@@ -540,8 +606,9 @@ export default defineConfig({
           };
 
           // Stage 1: Single slide upload
+          const MAX_SLIDE_BYTES = 12 * 1024 * 1024;
           if (body.action === 'stage-slide') {
-            if (!publicBaseUrl || !/^https:\/\//i.test(publicBaseUrl) || /localhost|127\.0\.0\.1|0\.0\.0\.0/.test(publicBaseUrl)) {
+            if (!publicBaseUrl || !isSafePublicHttpsUrl(publicBaseUrl)) {
               res.statusCode = 400;
               res.end(JSON.stringify({
                 error: 'PUBLIC_URL_REQUIRED',
@@ -556,10 +623,16 @@ export default defineConfig({
               return;
             }
             const ext = match[1] === 'png' ? 'png' : 'jpg';
-            const idx = Number.isInteger(body.index) ? body.index : 0;
-            const filename = `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            const slideBuf = Buffer.from(match[2], 'base64');
+            if (slideBuf.length > MAX_SLIDE_BYTES || !hasValidImageMagicBytes(slideBuf, ext)) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ error: 'Ungültige oder zu große Bilddatei (nur echte JPEG/PNG bis 12 MB).' }));
+              return;
+            }
+            const idx = Number.isInteger(body.index) && body.index >= 0 && body.index < 20 ? body.index : 0;
+            const filename = `${Date.now()}_${idx}_${crypto.randomBytes(8).toString('hex')}.${ext}`;
             const filePath = path.join(mediaDir, filename);
-            await fs.writeFile(filePath, Buffer.from(match[2], 'base64'));
+            await fs.writeFile(filePath, slideBuf);
             const mediaUrl = `${publicBaseUrl}/api/ig-temp-media/${filename}`;
             const okProbe = await verifyPublicReachable(mediaUrl, filePath);
             if (!okProbe) return;
@@ -578,7 +651,7 @@ export default defineConfig({
             return;
           }
 
-          if (!rawMediaUrls.length && (!publicBaseUrl || !/^https:\/\//i.test(publicBaseUrl) || /localhost|127\.0\.0\.1|0\.0\.0\.0/.test(publicBaseUrl))) {
+          if (!rawMediaUrls.length && (!publicBaseUrl || !isSafePublicHttpsUrl(publicBaseUrl))) {
             res.statusCode = 400;
             res.end(JSON.stringify({
               error: 'PUBLIC_URL_REQUIRED',
@@ -587,7 +660,7 @@ export default defineConfig({
             return;
           }
 
-          const batchId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const batchId = `${Date.now()}_${crypto.randomBytes(8).toString('hex')}`;
           const savedPaths: string[] = [];
 
           let graphBase = igAccessToken.startsWith('IG')
@@ -633,8 +706,8 @@ export default defineConfig({
               }
               for (const u of rawMediaUrls) {
                 const urlStr = String(u || '');
-                if (!/^https:\/\//i.test(urlStr)) {
-                  throw new Error('Ungültige Medien-URL.');
+                if (!isSafePublicHttpsUrl(urlStr)) {
+                  throw new Error('Ungültige oder unsichere Medien-URL.');
                 }
                 mediaUrls.push(urlStr);
                 const tempMatch = urlStr.match(/\/api\/ig-temp-media\/([a-zA-Z0-9_-]+\.(?:png|jpe?g))$/);
@@ -650,9 +723,13 @@ export default defineConfig({
                   throw new Error(`Slide ${i + 1} ist kein gültiges JPEG/PNG-Bild.`);
                 }
                 const ext = match[1] === 'png' ? 'png' : 'jpg';
+                const slideBuf = Buffer.from(match[2], 'base64');
+                if (slideBuf.length > MAX_SLIDE_BYTES || !hasValidImageMagicBytes(slideBuf, ext)) {
+                  throw new Error(`Slide ${i + 1} ist ungültig oder größer als 12 MB.`);
+                }
                 const filename = `${batchId}_${i}.${ext}`;
                 const filePath = path.join(mediaDir, filename);
-                await fs.writeFile(filePath, Buffer.from(match[2], 'base64'));
+                await fs.writeFile(filePath, slideBuf);
                 savedPaths.push(filePath);
                 mediaUrls.push(`${publicBaseUrl}/api/ig-temp-media/${filename}`);
               }

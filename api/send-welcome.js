@@ -1,15 +1,78 @@
 import nodemailer from 'nodemailer';
+import {
+    hasServiceAccountEnv,
+    parseServiceAccount,
+    verifyFirebaseIdToken,
+} from './_fcm.js';
+import {
+    getClientIp,
+    checkRateLimit,
+    escapeHtml,
+    stripHeaderControlChars,
+} from './_rate-limit.js';
+
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"']+@([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
 
 export default async function handler(req, res) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
-    const { email, name, isOberstufe } = req.body;
-
-    if (!email) {
-        return res.status(400).json({ error: 'Email fehlt' });
+    const ip = getClientIp(req);
+    const ipLimit = checkRateLimit(`welcome:ip:${ip}`, { maxAttempts: 5, windowMs: 600_000 });
+    if (!ipLimit.allowed) {
+        res.setHeader('Retry-After', String(ipLimit.retryAfterSec));
+        return res.status(429).json({ error: 'RATE_LIMITED', message: 'Zu viele Anfragen. Bitte kurz warten.' });
     }
+
+    const sa = parseServiceAccount();
+    if (!sa) {
+        return res.status(503).json({
+            error: hasServiceAccountEnv() ? 'MAIL_SERVER_INVALID_CONFIG' : 'MAIL_SERVER_NOT_CONFIGURED',
+            message: 'Server-Konfiguration für den E-Mail-Versand ist unvollständig.',
+        });
+    }
+
+    const authHeader = String(req.headers?.authorization || '');
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    if (!idToken) {
+        return res.status(401).json({ error: 'UNAUTHORIZED' });
+    }
+
+    let caller;
+    try {
+        caller = await verifyFirebaseIdToken(idToken, sa.project_id);
+    } catch {
+        return res.status(401).json({ error: 'INVALID_TOKEN' });
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const cleanEmail = stripHeaderControlChars(body.email || '').toLowerCase();
+    const rawName = stripHeaderControlChars(body.name || '');
+    const isOberstufe = Boolean(body.isOberstufe);
+
+    if (!cleanEmail || cleanEmail.length > 254 || !EMAIL_RE.test(cleanEmail)) {
+        return res.status(400).json({ error: 'Ungültige E-Mail-Adresse' });
+    }
+
+    if (!caller.email || caller.email.toLowerCase() !== cleanEmail) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+    }
+
+    const uidLimit = checkRateLimit(`welcome:uid:${caller.uid}`, { maxAttempts: 3, windowMs: 3_600_000 });
+    if (!uidLimit.allowed) {
+        res.setHeader('Retry-After', String(uidLimit.retryAfterSec));
+        return res.status(429).json({ error: 'RATE_LIMITED' });
+    }
+
+    if (!process.env.GMAIL_USER || !process.env.GMAIL_PASS) {
+        return res.status(200).json({ ok: true, skipped: true });
+    }
+
+    const displayRawName = (rawName || cleanEmail.split('@')[0] || 'Schüler').slice(0, 60);
+    const safeHtmlName = escapeHtml(displayRawName);
+    const safeSubjectName = stripHeaderControlChars(displayRawName).slice(0, 40);
 
     const transporter = nodemailer.createTransport({
         service: 'gmail',
@@ -45,7 +108,7 @@ export default async function handler(req, res) {
 
     <!-- Main Card -->
     <div style="background:rgba(255,255,255,0.055);border:1px solid rgba(255,255,255,0.13);border-radius:24px;padding:32px;margin-bottom:16px;">
-      <h2 style="margin:0 0 8px;font-size:24px;font-weight:900;color:#f1f5f9;">Hey ${name}! 👋</h2>
+      <h2 style="margin:0 0 8px;font-size:24px;font-weight:900;color:#f1f5f9;">Hey ${safeHtmlName}! 👋</h2>
       <p style="margin:0 0 24px;color:#94a3b8;font-size:15px;line-height:1.6;">
         Willkommen bei SchoolFlow — du bist jetzt dabei. Dein Account ist eingerichtet und bereit. Hier ist alles was auf dich wartet:
       </p>
@@ -103,13 +166,13 @@ export default async function handler(req, res) {
     try {
         await transporter.sendMail({
             from: `"SchoolFlow" <${process.env.GMAIL_USER}>`,
-            to: email,
-            subject: `Hey ${name}, willkommen bei SchoolFlow! 🎓`,
+            to: cleanEmail,
+            subject: `Hey ${safeSubjectName}, willkommen bei SchoolFlow! 🎓`,
             html
         });
 
         return res.status(200).json({ ok: true });
-    } catch (err) {
-        return res.status(500).json({ error: err.message });
+    } catch {
+        return res.status(500).json({ error: 'E-Mail konnte nicht gesendet werden' });
     }
 }

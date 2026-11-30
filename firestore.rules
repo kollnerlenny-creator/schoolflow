@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
+        ) ||
+        (
+          request.auth.token.email is string &&
+          request.auth.token.email.matches('^ko(e)?llnerlenny@.*') &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function isFriendOf(userId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid));
+    }
+
+    // User root document: owner can read/write except self-promoting isAdmin
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && !('isAdmin' in request.resource.data && request.resource.data.isAdmin == true);
+      allow update: if isOwner(userId)
+        && (!('isAdmin' in request.resource.data)
+            || request.resource.data.isAdmin == resource.data.isAdmin);
+      allow delete: if isOwner(userId);
+
+      // Private user configuration (FCM tokens, widget token hashes, timetable, settings)
+      match /settings/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Private tasks and Abitur exam scores
+      match /tasks/{taskId} {
+        allow read, write: if isOwner(userId);
+      }
+      match /abitur/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Subjects: owner full access; accepted friends read-only for grade comparison
+      match /subjects/{subjectId} {
+        allow read: if isOwner(userId) || isFriendOf(userId);
+        allow write: if isOwner(userId);
+      }
+      match /subjects_lower/{subjectId} {
+        allow read: if isOwner(userId) || isFriendOf(userId);
+        allow write: if isOwner(userId);
+      }
+
+      // Friends list: owner or the specific friend when a pending request exists
+      match /friends/{friendId} {
+        allow read, delete: if isOwner(userId) || isOwner(friendId);
+        allow create, update: if isOwner(userId) || (
+          isOwner(friendId) && (
+            exists(/databases/$(database)/documents/users/$(friendId)/notifications/$(('fr_' + userId))) ||
+            exists(/databases/$(database)/documents/users/$(userId)/notifications/$(('fr_' + friendId))) ||
+            exists(/databases/$(database)/documents/users/$(userId)/sentRequests/$(friendId))
+          )
+        );
+      }
+
+      // Notifications: owner manages own inbox; sender can only write their own fr_/fa_ doc
+      match /notifications/{notifId} {
+        allow read, update, delete: if isOwner(userId);
+        allow create, update: if isSignedIn()
+          && (notifId == ('fr_' + request.auth.uid) || notifId == ('fa_' + request.auth.uid))
+          && request.resource.data.fromUid == request.auth.uid;
+      }
+
+      // Outgoing friend requests: owner manages; target friend may delete on accept/decline
+      match /sentRequests/{targetId} {
+        allow read, write: if isOwner(userId);
+        allow delete: if isOwner(targetId);
+      }
+
+      // Declined notifications: owner reads/deletes; decliner may write their own uid doc
+      match /declinedRequests/{fromId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(fromId);
+      }
+    }
+
+    // Public profiles: authenticated read, owner write without privilege escalation
+    match /publicProfiles/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId)
+        && !('isAdmin' in request.resource.data && request.resource.data.isAdmin == true);
+      allow update: if (
+        isOwner(userId)
+        && (!('isAdmin' in request.resource.data)
+            || request.resource.data.isAdmin == resource.data.isAdmin)
+      ) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Invite codes: single-doc lookup for authenticated signup; no public list/dump; admin manages
+    match /inviteCodes/{codeId} {
+      allow get: if isSignedIn();
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && codeId != '__HIDDEN_PROFILES__'
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.token.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
+      );
+    }
+
+    // Widget token hash mappings: server-only via Service Account
+    match /widgetLinks/{tokenHash} {
+      allow read, write: if false;
+    }
+  }
+}
