@@ -13,6 +13,7 @@ import {
 import {
   normalizeDaysList,
   resolveReminderRules,
+  resolveActiveTimetableWeek,
   buildTimetableToday,
   computeAverageProgressRatio,
 } from './_reminder-rules.js';
@@ -223,7 +224,13 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
     : (config.darkMode ? 'dark' : 'light');
   const reminderRules = resolveReminderRules(config);
   const weekdayInfo = getBerlinWeekdayInfo();
-  const timetableToday = buildTimetableToday(config.timetable, subjectsById, weekdayInfo.key);
+  const activeWeek = resolveActiveTimetableWeek(config);
+  const timetableToday = buildTimetableToday(config.timetable, subjectsById, weekdayInfo.key, {
+    abEnabled: config.timetableABEnabled === true,
+    activeWeekMode: config.timetableActiveWeekMode || 'auto',
+    weekB: config.timetableWeekB,
+    slotMeta: config.timetableSlotMeta,
+  });
   const progressRatio = computeAverageProgressRatio(avgValue, gradeSystem, hasGrades);
 
   return {
@@ -269,6 +276,8 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
       weekdayKey: weekdayInfo.key,
       weekdayLabel: weekdayInfo.label,
       weekdayShort: weekdayInfo.short,
+      activeWeek,
+      abEnabled: config.timetableABEnabled === true,
       lessons: timetableToday,
     },
     reminders: {

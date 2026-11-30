@@ -1,6 +1,8 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v69';
+const CACHE_NAME = 'schooly-cache-v71';
+
+const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
 const PRECACHE_URLS = [
   '/',
@@ -16,6 +18,7 @@ const PRECACHE_URLS = [
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js',
   '/assets/schooly_logo_transparent.png',
+  '/assets/schooly_logo_light.png',
   '/assets/schooly_logo.png',
   '/assets/aistudio/schooly_app_icon_7d45ac62.svg',
   '/icon-192.png',
@@ -28,6 +31,9 @@ const PRECACHE_URLS = [
 // 1. Installation: Sofort aktivieren, App-Shell + gebündelte /assets/*.js sofort vorab cachen
 self.addEventListener('install', (event) => {
   self.skipWaiting();
+  if (isPreviewProxyHost()) {
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       const discoveredAssetUrls = new Set();
@@ -71,13 +77,19 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (isPreviewProxyHost() || key !== CACHE_NAME) {
             console.log('[SW] Alten Cache gelöscht:', key);
             return caches.delete(key);
           }
         })
       );
-    }).then(() => self.clients.claim())
+    }).then(async () => {
+      if (isPreviewProxyHost()) {
+        await self.registration.unregister().catch(() => {});
+        return;
+      }
+      await self.clients.claim();
+    })
   );
 });
 
@@ -94,6 +106,11 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
+
+  // AI Studio Preview-Proxy & Auth-Token-Navigation niemals durch SW abfangen (verhindert ERR_FAILED bei Redirects)
+  if (isPreviewProxyHost() || url.searchParams.has('__aistudio_auth_token')) {
+    return;
+  }
 
   // Nicht-HTTP oder Nicht-GET Anfragen ignorieren
   if (!url.protocol.startsWith('http') || req.method !== 'GET') return;
@@ -129,13 +146,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // A0. /src/sync-engine.js immer Network-First laden, damit index.html & sync-engine immer zusammenpassen
+  // A0. /src/sync-engine.js: bei Offline sofort aus Cache, sonst Network-First mit kurzem Timeout
   if (isSyncEngineSrc) {
     event.respondWith(
       (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        if (self.navigator && self.navigator.onLine === false) {
+          const offlineCached = await cache.match('/src/sync-engine.js') || await cache.match(req);
+          if (offlineCached) return offlineCached;
+        }
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 3500);
+          const timer = setTimeout(() => controller.abort(), 2000);
           const networkRes = await fetch('/src/sync-engine.js', {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -143,15 +165,13 @@ self.addEventListener('fetch', (event) => {
           });
           clearTimeout(timer);
           if (networkRes && networkRes.status === 200) {
-            const cache = await caches.open(CACHE_NAME);
             await cache.put('/src/sync-engine.js', networkRes.clone());
             return networkRes;
           }
         } catch (_) {}
-        const cache = await caches.open(CACHE_NAME);
         const cached = await cache.match('/src/sync-engine.js') || await cache.match(req);
         if (cached) return cached;
-        return fetch(req);
+        return fetch('/src/sync-engine.js', { credentials: 'same-origin' });
       })()
     );
     return;
@@ -161,48 +181,64 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
       (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const isRoot = url.pathname === '/' || url.pathname === '/index.html';
+        const hasQuery = Boolean(url.search && url.search.length > 1);
+        const getCachedShell = async () => isRoot
+          ? (await cache.match('/index.html') || await cache.match('/'))
+          : (await cache.match(req) || await cache.match(url.pathname) || await cache.match('/index.html') || await cache.match('/'));
+
+        // Sofortiger Offline-Start ohne Netz-Timeout, wenn Gerät offline ist
+        if (self.navigator && self.navigator.onLine === false) {
+          const offlineCached = await getCachedShell();
+          if (offlineCached) return offlineCached;
+        }
+
         try {
-          // Sauberen URL-Fetch statt fetch(navigateReq, init) verwenden (verhindert TypeError auf iOS Safari & Standalone-PWA)
+          // Sauberen URL-Fetch mit redirect:'follow' verwenden und Query bei Bedarf behalten
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 4500);
-          const fetchTarget = (url.pathname === '/' || url.pathname === '/index.html')
+          const timer = setTimeout(() => controller.abort(), 2000);
+          const fetchTarget = (isRoot && !hasQuery)
             ? '/index.html'
             : (url.pathname + url.search);
           const networkRes = await fetch(fetchTarget, {
             cache: 'no-store',
             credentials: 'same-origin',
+            redirect: 'follow',
             signal: controller.signal
           });
           clearTimeout(timer);
-          if (networkRes && networkRes.status === 200) {
-            const cache = await caches.open(CACHE_NAME);
-            if (url.pathname === '/' || url.pathname === '/index.html') {
-              await cache.put('/index.html', networkRes.clone());
-              await cache.put('/', networkRes.clone());
-            } else {
-              await cache.put(url.pathname + url.search, networkRes.clone());
+          const finalOrigin = (() => {
+            try { return networkRes.url ? new URL(networkRes.url).origin : self.location.origin; } catch (_) { return self.location.origin; }
+          })();
+          if (networkRes && networkRes.status === 200 && finalOrigin === self.location.origin) {
+            // Redirected Responses dürfen bei Navigationen in Chrome nicht direkt mit redirected=true durchgereicht werden (ERR_FAILED)
+            const cleanRes = networkRes.redirected
+              ? new Response(networkRes.body, {
+                  status: networkRes.status,
+                  statusText: networkRes.statusText,
+                  headers: networkRes.headers
+                })
+              : networkRes;
+            if (isRoot && !networkRes.redirected) {
+              await cache.put('/index.html', cleanRes.clone());
+              await cache.put('/', cleanRes.clone());
+            } else if (!networkRes.redirected) {
+              await cache.put(url.pathname + url.search, cleanRes.clone());
             }
-            return networkRes;
+            return cleanRes;
           }
         } catch (_) {
           // Offline oder Timeout -> Fallback auf lokalen Cache
         }
 
-        const cache = await caches.open(CACHE_NAME);
-        const isRoot = url.pathname === '/' || url.pathname === '/index.html';
-        const cached = isRoot
-          ? (await cache.match('/index.html') || await cache.match('/'))
-          : (await cache.match(req) || await cache.match(url.pathname));
+        const cached = await getCachedShell();
         if (cached) return cached;
 
-        try {
-          return await fetch(req);
-        } catch (_) {
-          return new Response(
-            '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schooly Offline</title><style>body{background:#f7f3eb;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#2d694c;text-align:center;padding:24px;box-sizing:border-box;}button{background:#2d694c;color:white;border:none;padding:12px 24px;border-radius:999px;font-weight:bold;cursor:pointer;margin-top:16px;box-shadow:0 4px 12px rgba(45,105,76,0.25);}</style></head><body><div><h2 style="font-size:22px;margin-bottom:8px;">Schooly Offline-Start</h2><p style="color:#524d44;font-size:14px;">Bitte kurz mit dem Internet verbinden, um die App vollständig zu synchronisieren.</p><button onclick="location.reload()">App neu laden</button></div></body></html>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-          );
-        }
+        return new Response(
+          '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schooly Offline</title><style>body{background:#f7f3eb;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;color:#2d694c;text-align:center;padding:24px;box-sizing:border-box;}button{background:#2d694c;color:white;border:none;padding:12px 24px;border-radius:999px;font-weight:bold;cursor:pointer;margin-top:16px;box-shadow:0 4px 12px rgba(45,105,76,0.25);}</style></head><body><div><h2 style="font-size:22px;margin-bottom:8px;">Schooly Offline-Start</h2><p style="color:#524d44;font-size:14px;">Bitte kurz mit dem Internet verbinden, um die App vollständig zu synchronisieren.</p><button onclick="location.reload()">App neu laden</button></div></body></html>',
+          { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
       })()
     );
     return;

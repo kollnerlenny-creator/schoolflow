@@ -130,8 +130,22 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v69';
-        if (localStorage.getItem('sf_build_id') !== CURRENT_BUILD) {
+        const CURRENT_BUILD = 'schooly-v71';
+        const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
+        if (isAiStudioPreviewHost) {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then((regs) => {
+                    for (const reg of regs) {
+                        reg.unregister().catch(() => {});
+                    }
+                }).catch(() => {});
+            }
+            if ('caches' in window) {
+                caches.keys().then((keys) => {
+                    keys.forEach((k) => caches.delete(k).catch(() => {}));
+                }).catch(() => {});
+            }
+        } else if (localStorage.getItem('sf_build_id') !== CURRENT_BUILD) {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then((regs) => {
                     for (const reg of regs) {
@@ -142,7 +156,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v69') {
+                        if (k !== 'schooly-cache-v71') {
                             caches.delete(k);
                         }
                     });
@@ -2692,27 +2706,27 @@
     </script>
 
     <div id="app" v-cloak>
-        <!-- OFFLINE & PENDING-SYNC BANNER -->
-        <transition enter-active-class="transition duration-300 ease-out" enter-from-class="-translate-y-4 opacity-0" enter-to-class="translate-y-0 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="translate-y-0 opacity-100" leave-to-class="-translate-y-4 opacity-0">
-            <div v-if="!isOnline || pendingSyncCount > 0 || (user && syncNeedsRelogin)" class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999]">
-                <div v-if="!isOnline" class="px-4 py-2 bg-[#2d2926]/90 backdrop-blur-md text-white text-xs font-bold rounded-full shadow-lg flex items-center gap-2 border border-white/10 pointer-events-none whitespace-nowrap">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span v-if="pendingSyncCount > 0">Offline &middot; {{ pendingSyncCount }} Änderung{{ pendingSyncCount === 1 ? '' : 'en' }} lokal gesichert</span>
-                    <span v-else>Offline &middot; Noten werden lokal gesichert &amp; später synchronisiert</span>
+        <!-- DEZENTER OFFLINE & PENDING-SYNC HINWEIS (Verdeckt niemals Header oder Buttons) -->
+        <transition enter-active-class="transition duration-250 ease-out" enter-from-class="translate-y-2 opacity-0" enter-to-class="translate-y-0 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="translate-y-0 opacity-100" leave-to-class="translate-y-2 opacity-0">
+            <div v-if="!isOnline || pendingSyncCount > 0 || (user && syncNeedsRelogin)" class="fixed bottom-[calc(0.4rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 md:bottom-3.5 md:left-auto md:right-4 md:translate-x-0 z-40 pointer-events-none">
+                <div v-if="!isOnline" class="px-2 py-[2px] md:px-2.5 md:py-0.5 bg-[#26231e]/72 backdrop-blur-md text-white/90 text-[9.5px] md:text-[10.5px] font-semibold tracking-wide rounded-full shadow-xs flex items-center gap-1.5 border border-white/10 pointer-events-none whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                    <span v-if="pendingSyncCount > 0">Offline · {{ pendingSyncCount }} lokal</span>
+                    <span v-else>Offline</span>
                 </div>
-                <div v-else-if="!user && pendingSyncCount > 0" class="px-4 py-2 bg-[#133122]/95 backdrop-blur-md text-[#f7f2e8] text-xs font-bold rounded-full shadow-lg flex items-center gap-2 border border-white/15 pointer-events-none whitespace-nowrap">
-                    <span class="w-2 h-2 rounded-full bg-[#ff9e2c]"></span>
-                    <span>{{ pendingSyncCount }} Offline-Änderung{{ pendingSyncCount === 1 ? '' : 'en' }} warten auf Anmeldung</span>
+                <div v-else-if="!user && pendingSyncCount > 0" class="px-2 py-[2px] md:px-2.5 md:py-0.5 bg-[#133122]/78 backdrop-blur-md text-[#f7f2e8]/95 text-[9.5px] md:text-[10.5px] font-semibold tracking-wide rounded-full shadow-xs flex items-center gap-1.5 border border-white/12 pointer-events-none whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#ff9e2c] shrink-0"></span>
+                    <span>{{ pendingSyncCount }} lokal · anmelden</span>
                 </div>
                 <button v-else-if="syncNeedsRelogin" type="button" @click="handleReloginPrompt"
-                        class="px-4 py-2 bg-[#7c2d12]/95 hover:bg-[#7c2d12] backdrop-blur-md text-white text-xs font-bold rounded-full shadow-lg flex items-center gap-2 border border-white/15 cursor-pointer whitespace-nowrap">
-                    <span class="w-2 h-2 rounded-full bg-red-400"></span>
-                    <span>Sitzung abgelaufen &middot; Zum Sync neu anmelden</span>
+                        class="pointer-events-auto px-2 py-[2px] md:px-2.5 md:py-0.5 bg-[#7c2d12]/85 hover:bg-[#7c2d12] backdrop-blur-md text-white text-[9.5px] md:text-[10.5px] font-semibold tracking-wide rounded-full shadow-xs flex items-center gap-1.5 border border-white/15 cursor-pointer whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0"></span>
+                    <span>Neu anmelden zum Sync</span>
                 </button>
                 <button v-else type="button" @click="manualSyncNow"
-                        class="px-4 py-2 bg-[#1f2937]/92 hover:bg-[#111827] backdrop-blur-md text-white text-xs font-bold rounded-full shadow-lg flex items-center gap-2 border border-white/15 cursor-pointer whitespace-nowrap">
-                    <span class="w-2 h-2 rounded-full" :class="syncingNow ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'"></span>
-                    <span>{{ syncingNow ? 'Synchronisiere …' : (pendingSyncCount + ' Änderung' + (pendingSyncCount === 1 ? '' : 'en') + ' ausstehend · Tippen zum Syncen') }}</span>
+                        class="pointer-events-auto px-2 py-[2px] md:px-2.5 md:py-0.5 bg-[#1f2937]/75 hover:bg-[#111827] backdrop-blur-md text-white text-[9.5px] md:text-[10.5px] font-semibold tracking-wide rounded-full shadow-xs flex items-center gap-1.5 border border-white/12 cursor-pointer whitespace-nowrap">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="syncingNow ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'"></span>
+                    <span>{{ syncingNow ? 'Sync …' : (pendingSyncCount + ' ausstehend · Sync') }}</span>
                 </button>
             </div>
         </transition>
@@ -3110,17 +3124,19 @@
         </div>
 
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
-        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-4 xs:px-5 md:px-0 pt-6 md:pt-8">
-            <!-- STITCH TOP HEADER (Auf Home-Dashboard aktiv) -->
-            <header v-if="!selectedSubject && currentTab === 'home'" class="mb-5 sm:mb-7 flex justify-between items-center gap-2 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
-                <!-- Left: Profile Avatar + Class Subtitle + Schooly Title -->
-                <div class="flex items-center gap-3 min-w-0">
+        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[calc(0.9rem+env(safe-area-inset-top))] sm:pt-6 md:pt-8">
+            <!-- STITCH TOP HEADER (Auf allen Haupt-Tabs verfügbar) -->
+            <header v-if="!selectedSubject"
+                    :class="currentTab === 'home' ? 'mb-4 sm:mb-7 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10' : 'mb-3.5 sm:mb-4 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10'"
+                    class="flex justify-between items-center gap-2">
+                <!-- Left: Profile Avatar + Class Subtitle + Schooly Title (voll auf Home, kompakt auf anderen Tabs) -->
+                <div v-if="currentTab === 'home'" class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <!-- Klickbarer Avatar mit Profilbild-Wechsel -->
-                    <button type="button" @click="isAvatarModalOpen = true" title="Profilbild anpassen" class="group relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] shrink-0 flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ring-1 ring-[#ede3d8]">
+                    <button type="button" @click="isAvatarModalOpen = true" title="Profilbild anpassen" class="group relative w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] shrink-0 flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ring-1 ring-[#ede3d8]">
                         <!-- Wenn ein Bild (Data URL oder URL) hochgeladen/hinterlegt ist -->
                         <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" alt="Profilbild" class="w-full h-full object-cover" />
                         <!-- Wenn ein Emoji gewählt ist -->
-                        <div v-else-if="userAvatar" class="w-full h-full flex items-center justify-center text-xl sm:text-2xl bg-[#ede4dc]">
+                        <div v-else-if="userAvatar" class="w-full h-full flex items-center justify-center text-lg sm:text-2xl bg-[#ede4dc]">
                             {{ userAvatar }}
                         </div>
                         <!-- Fallback: Schicke Initialen im Salbeiton -->
@@ -3136,17 +3152,26 @@
                         </div>
                     </button>
                     <div class="min-w-0 cursor-pointer select-none group" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
-                        <p class="text-[11px] sm:text-xs font-semibold text-[#6E665E] leading-tight truncate">Gymnasium • {{ currentClass }}. Klasse</p>
+                        <p class="text-[10.5px] sm:text-xs font-semibold text-[#6E665E] leading-tight truncate">Gymnasium • {{ currentClass }}. Klasse</p>
                         <img src="/assets/schooly_logo_transparent.png" 
                              alt="Schooly Logo" 
-                             class="h-8 sm:h-9.5 md:h-10 w-auto object-contain my-0.5 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
+                             class="h-7 sm:h-9.5 md:h-10 w-auto object-contain my-0.5 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
                     </div>
                 </div>
+                <button v-else type="button" @click="currentTab = 'home'; selectedSubject = null" title="Zur Startseite"
+                        class="flex items-center gap-2 min-w-0 group cursor-pointer active:scale-95 transition-transform">
+                    <img src="/assets/schooly_logo_transparent.png"
+                         alt="Schooly"
+                         class="h-6.5 sm:h-8 w-auto object-contain origin-left transition-transform duration-300 group-hover:scale-105" />
+                    <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ede4dc] border border-[#ded5c7] text-[10.5px] font-bold text-[#6E665E] whitespace-nowrap">
+                        Kl. {{ currentClass }} · {{ selectedHalfYear }}
+                    </span>
+                </button>
                 
                 <!-- Right Actions: Einheitlicher abgerundeter Rahmen um Design-Modus, Benachrichtigungen & Einstellungen -->
-                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <div class="flex items-center gap-1 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
-                    <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-9 sm:h-11 shadow-2xs">
+                    <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-9 sm:h-11 shadow-2xs">
                         <i data-lucide="key" class="w-4 h-4 shrink-0 text-[#2d694c]"></i>
                         <span class="hidden sm:inline whitespace-nowrap">Admin 🔑</span>
                     </button>
@@ -3195,29 +3220,29 @@
 
             <div class="md:pl-28 md:pr-8 xl:pl-32 xl:pr-10">
                 <!-- HALBJAHR SLIDER (Stitch Capsule Segmented Control) -->
-                <div v-if="!selectedSubject && currentTab === 'home'" class="bg-[#ede4dc] border border-[#ded5c7] p-1.5 flex relative mb-6 z-10 max-w-xs mx-auto rounded-full shadow-xs">
-                    <div class="absolute top-1.5 bottom-1.5 bg-white rounded-full shadow-xs transition-all duration-300"
-                         :style="{ width: `calc((100% - 12px) / ${(halfYears?.length || 1)})`, left: `calc(6px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 12px) / ${(halfYears || []).length || 1})` }"></div>
+                <div v-if="!selectedSubject && currentTab === 'home'" class="bg-[#ede4dc] border border-[#ded5c7] p-1 sm:p-1.5 flex relative mb-4 sm:mb-6 z-10 max-w-xs mx-auto rounded-full shadow-xs">
+                    <div class="absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 bg-white rounded-full shadow-xs transition-all duration-300"
+                         :style="{ width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears || []).length || 1})` }"></div>
                     <button v-for="s in halfYears" :key="s" @click="setHalfYear(s)"
                             :class="selectedHalfYear === s ? 'text-[#1f1b16] font-extrabold' : 'text-[#6E665E] font-semibold hover:text-[#1f1b16]'"
-                            class="flex-1 py-2 text-xs sm:text-sm uppercase tracking-wider text-center relative z-10 transition-colors duration-300 cursor-pointer">
+                            class="flex-1 py-1.5 sm:py-2 text-xs sm:text-sm uppercase tracking-wider text-center relative z-10 transition-colors duration-300 cursor-pointer">
                         {{ s }}
                     </button>
                 </div>
 
                 <!-- MAIN INHALT -->
-                <main class="min-h-[60vh] pb-48 md:pb-14">
+                <main class="min-h-[60vh] pb-36 md:pb-14">
                 
                 <!-- 1. DASHBOARD / HOME (Zweispaltig & Touch-optimiert - Expressive Shapes) -->
                 <!-- 1. DASHBOARD / HOME (Zweispaltig & Desktop-optimiert) -->
-                <div v-if="currentTab === 'home' && !selectedSubject" class="space-y-6 animate-fade-in max-w-5xl md:max-w-[1040px] mx-auto w-full">
+                <div v-if="currentTab === 'home' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-5xl md:max-w-[1040px] mx-auto w-full">
                     
                     <!-- Große, prominente Begrüßung mit Notenschnitt im Überblick (Farblich hervorgehoben) -->
-                    <div class="bg-gradient-to-br from-[#f5efe6] via-[#faf6ef] to-[#eef4f0] rounded-[2rem] p-6 sm:p-8 border border-[#dfd4c4] shadow-xs relative overflow-hidden transition-all">
+                    <div class="bg-gradient-to-br from-[#f5efe6] via-[#faf6ef] to-[#eef4f0] rounded-[1.75rem] sm:rounded-[2rem] p-4.5 sm:p-8 border border-[#dfd4c4] shadow-xs relative overflow-hidden transition-all">
                         <div class="absolute -right-12 -top-12 w-48 h-48 bg-[#2d694c]/6 rounded-full blur-2xl pointer-events-none"></div>
-                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                            <div class="space-y-2 min-w-0 flex-1">
-                                <div class="flex items-center gap-2 text-xs font-bold text-[#6E665E]">
+                        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+                            <div class="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
+                                <div class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#6E665E]">
                                     <span class="w-2 h-2 rounded-full bg-[#2d694c]"></span>
                                     <span>Gymnasium · {{ currentClass }}. Klasse · Halbjahr {{ selectedHalfYear }}</span>
                                 </div>
@@ -3225,9 +3250,9 @@
                                     {{ welcomeMessage }}
                                 </h2>
                                 
-                                <div v-if="weeklyRecapWeekReady" class="pt-2">
+                                <div v-if="weeklyRecapWeekReady" class="pt-1.5 sm:pt-2">
                                     <button type="button" @click.stop="openWeeklyRecap" 
-                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#fed8b1] hover:bg-[#fcd0a1] text-[#825500] text-xs font-black transition-all shadow-2xs active:scale-95 cursor-pointer">
+                                            class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#fed8b1] hover:bg-[#fcd0a1] text-[#825500] text-xs font-black transition-all shadow-2xs active:scale-95 cursor-pointer">
                                         <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#825500]"></i>
                                         <span>Wochenrückblick ansehen</span>
                                     </button>
@@ -3235,19 +3260,19 @@
                             </div>
 
                             <!-- PROMINENTER NOTENSCHNITT-KASTEN (Mobile-optimiert & immer sichtbar) -->
-                            <div class="bg-white/95 backdrop-blur-xs p-4.5 sm:p-6 rounded-[1.75rem] border border-[#ded3c2] shrink-0 shadow-sm hover:shadow-md transition-all w-full sm:w-auto sm:min-w-[330px]">
+                            <div class="bg-white/95 backdrop-blur-xs p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[1.75rem] border border-[#ded3c2] shrink-0 shadow-sm hover:shadow-md transition-all w-full sm:w-auto sm:min-w-[330px]">
                                 <!-- Top Row: Header Badge -->
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f4ece4] border border-[#e5ded2] text-[#2d694c] text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0">
+                                <div class="flex items-center justify-between gap-2 mb-1.5 sm:mb-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#f4ece4] border border-[#e5ded2] text-[#2d694c] text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0">
                                         <i data-lucide="award" class="w-3.5 h-3.5 text-[#2d694c]"></i>
                                         <span>SCHNITT HJ {{ selectedHalfYear }}</span>
                                     </span>
                                 </div>
 
                                 <!-- Center Hero Score Display + Umgerechnete Note (größer & mittig platziert) -->
-                                <div class="my-2.5 flex items-center justify-between gap-4">
+                                <div class="my-2 sm:my-2.5 flex items-center justify-between gap-4">
                                     <div class="flex items-baseline gap-2">
-                                        <span class="text-5xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight leading-none tabular-nums">
+                                        <span class="text-4xl sm:text-5xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight leading-none tabular-nums">
                                             {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
                                         </span>
                                         <span class="text-xs sm:text-sm font-extrabold text-[#6E665E] uppercase tracking-wider">
@@ -3257,13 +3282,13 @@
 
                                     <!-- Umgerechnete Note - größer & mittig platziert -->
                                     <span v-if="gradeSystem !== '6'"
-                                          class="inline-flex items-center justify-center px-4.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#2d694c] text-white shadow-xs shrink-0 mr-1 sm:mr-3">
-                                        <span class="font-black text-lg sm:text-xl leading-none tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
+                                          class="inline-flex items-center justify-center px-4 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-[#2d694c] text-white shadow-xs shrink-0 mr-1 sm:mr-3">
+                                        <span class="font-black text-base sm:text-xl leading-none tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
                                     </span>
                                 </div>
 
                                 <!-- Bottom Sub-stats Bar -->
-                                <div class="flex items-center gap-2 mt-2.5 pt-2.5 border-t border-[#ede3d8]/80 flex-wrap">
+                                <div class="flex items-center gap-2 mt-2 sm:mt-2.5 pt-2 sm:pt-2.5 border-t border-[#ede3d8]/80 flex-wrap">
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#f7f2ea] text-[#524d44] text-[11px] sm:text-xs font-bold">
                                         <i data-lucide="book-open" class="w-3.5 h-3.5 text-[#2d694c]"></i>
                                         <span>{{ (processedData?.semesterSubjects || []).length }} Fächer</span>
@@ -3280,21 +3305,31 @@
                     <!-- Laptop / Desktop: 3er Bento-Reihe (Fokus heute | Nächste Klausur | Nächste Aufgaben) + Utility-Leiste darunter; Mobile bleibt einspaltig wie gewohnt -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
 
-                        <!-- 1. Heute-Widget ("Fokus heute") -->
-                        <div class="card-enter card-enter-2 bg-[#f4ece4] lg:bg-white rounded-[1.75rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs flex-col justify-between"
-                             :class="(todayOverview && ((todayOverview.lessons && todayOverview.lessons.length > 0) || (todayOverview.tasksToday && todayOverview.tasksToday.length > 0))) ? 'flex' : 'hidden lg:flex'">
+                        <!-- 1. Heute-Widget ("Fokus heute") — auch auf Mobilgeräten immer sichtbar -->
+                        <div class="card-enter card-enter-2 bg-[#f4ece4] lg:bg-white rounded-[1.75rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs flex flex-col justify-between">
                             <div>
-                                <div class="flex items-center justify-between mb-4">
-                                    <div class="flex items-center gap-2">
+                                <div class="flex items-start justify-between gap-2 mb-4">
+                                    <div class="flex items-center gap-2.5 min-w-0">
                                         <div class="w-8 h-8 rounded-full bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
                                             <i data-lucide="sun" class="w-4.5 h-4.5"></i>
                                         </div>
-                                        <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue']">Fokus heute</h3>
+                                        <div class="min-w-0">
+                                            <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] leading-tight whitespace-nowrap">Fokus heute</h3>
+                                            <span class="block text-[11px] font-bold text-[#6E665E] mt-0.5 leading-tight">{{ dateFocusRangeStr }}</span>
+                                        </div>
                                     </div>
-                                    <span class="text-xs font-bold text-[#6E665E]">{{ dateFocusRangeStr }}</span>
+                                    <span v-if="timetableABEnabled" class="px-2.5 py-1 rounded-full bg-[#2d694c]/12 text-[#2d694c] text-[10px] font-black uppercase tracking-wider shrink-0">
+                                        Woche {{ todayOverview?.activeWeek || currentEffectiveTimetableWeek }}
+                                    </span>
                                 </div>
                                 <div v-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="flex flex-wrap gap-2 mb-3">
-                                    <span v-for="s in todayOverview.lessons" :key="s.id" class="text-xs font-bold px-3 py-1.5 rounded-full bg-white lg:bg-[#f4ece4] border border-[#ede3d8] shadow-2xs lg:shadow-none" :style="{ color: s.color }">{{ s.name }}</span>
+                                    <span v-for="(s, lIdx) in todayOverview.lessons" :key="s.id + '-' + lIdx"
+                                          class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-white lg:bg-[#f4ece4] border border-[#ede3d8] shadow-2xs lg:shadow-none">
+                                        <span :style="{ color: s.color }">{{ s.name }}</span>
+                                        <span v-if="s.time || s.room" class="text-[10px] font-semibold text-[#6E665E]">
+                                            {{ [s.time, s.room].filter(Boolean).join(' · ') }}
+                                        </span>
+                                    </span>
                                 </div>
                                 <div v-if="todayOverview && todayOverview.tasksToday && todayOverview.tasksToday.length > 0" class="space-y-2">
                                     <div v-for="t in todayOverview.tasksToday.slice(0, 3)" :key="t.id" class="flex items-center gap-2.5 text-sm bg-white lg:bg-[#f4ece4] p-3 rounded-2xl border border-[#ede3d8]">
@@ -3304,7 +3339,25 @@
                                     </div>
                                     <p v-if="todayOverview && todayOverview.tasksToday && todayOverview.tasksToday.length > 3" class="text-xs text-[#6E665E] pl-2">+ {{ todayOverview && todayOverview.tasksToday ? todayOverview.tasksToday.length - 3 : 0 }} weitere</p>
                                 </div>
-                                <p v-else class="text-xs sm:text-sm text-[#6E665E] font-medium mt-1">Keine offenen Aufgaben für heute. 🎉</p>
+                                <div v-else-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0">
+                                    <p class="text-xs sm:text-sm text-[#6E665E] font-medium mt-1">Keine offenen Aufgaben für heute. 🎉</p>
+                                </div>
+                                <div v-else class="bg-white/80 lg:bg-[#f7f2ea] rounded-2xl p-4 border border-[#ede3d8] space-y-3">
+                                    <div>
+                                        <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">Unterrichtsfrei &amp; keine offenen Termine</p>
+                                        <p class="text-[11px] text-[#6E665E] mt-0.5">Trage deinen Stundenplan ein oder lege direkt einen Termin für heute an.</p>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" @click="currentTab = 'planner'; plannerTab = 'timetable'"
+                                                class="px-3 py-1.5 rounded-full bg-[#ede4dc] hover:bg-[#e2d8cd] text-[#1f1b16] text-[11px] font-bold cursor-pointer active:scale-95 transition-all">
+                                            Stundenplan
+                                        </button>
+                                        <button type="button" @click="openTaskModal()"
+                                                class="px-3 py-1.5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white text-[11px] font-bold cursor-pointer active:scale-95 transition-all">
+                                            + Termin
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -3432,42 +3485,45 @@
                 </div>
 
                 <!-- 2. FÄCHER LISTE -->
-                <div v-if="currentTab === 'subjects' && !selectedSubject" class="space-y-5 md:space-y-6 max-w-5xl md:max-w-[1180px] xl:max-w-[1320px] 2xl:max-w-[1480px] mx-auto w-full md:pl-6 lg:pl-8 xl:pl-10 md:pr-2 xl:pr-4 animate-fade-in pb-12">
-                    <!-- Header -->
-                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-2 mb-5 sm:mb-6 md:mb-7">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="text-xs md:text-sm font-bold text-[#6E665E]">
-                                    {{ (processedData?.semesterSubjects || []).length }} Fächer angelegt
-                                </span>
-                            </div>
-                            <h2 class="text-2xl sm:text-4xl xl:text-[2.6rem] font-black text-[#1f1b16] font-['Epilogue'] tracking-tight leading-none">Fächer & Noten</h2>
-                        </div>
-                        <div class="flex items-center gap-2 sm:gap-2.5 flex-nowrap">
-                            <!-- HALBJAHR WECHSLER (Interaktiv & Gleitender Indikator) -->
-                            <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs select-none shrink-0">
+                <div v-if="currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1180px] xl:max-w-[1320px] 2xl:max-w-[1480px] mx-auto w-full md:pl-6 lg:pl-8 xl:pl-10 md:pr-2 xl:pr-4 animate-fade-in pb-10">
+                    <!-- Kompakte Steuerleiste (Ohne redundante Überschrift) -->
+                    <div class="flex items-center justify-between gap-2.5 max-w-md md:max-w-lg mx-auto px-1">
+                        <!-- HALBJAHR WECHSLER (Interaktiv & Gleitender Indikator) -->
+                        <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs select-none flex-1 sm:flex-initial">
                                 <div class="absolute top-1 bottom-1 bg-[#2d694c] rounded-full shadow-xs transition-all duration-300 ease-out pointer-events-none"
                                      :style="{ 
                                          width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, 
                                          left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears?.length || 1)})` 
                                      }"></div>
-                                <button v-for="hy in halfYears" :key="hy"
-                                        @click="setHalfYear(hy)"
-                                        type="button"
-                                        class="relative z-10 px-3 sm:px-3.5 md:px-4 py-1.5 rounded-full text-xs md:text-[13px] font-black transition-colors duration-200 cursor-pointer min-h-[36px] md:min-h-[38px]"
-                                        :class="selectedHalfYear === hy ? 'text-white' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                                    {{ hy }}
-                                </button>
-                            </div>
-                            <button @click="openAddSubjectModal" title="Neues Fach anlegen" aria-label="Neues Fach anlegen" class="w-11 h-11 rounded-full bg-[#2d694c] hover:bg-[#23533c] !text-white flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer shrink-0">
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 !text-white"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                            <button v-for="hy in halfYears" :key="hy"
+                                    @click="setHalfYear(hy)"
+                                    type="button"
+                                    class="relative z-10 flex-1 sm:flex-initial px-2.5 sm:px-3.5 md:px-4 py-1.5 rounded-full text-xs md:text-[13px] font-black transition-colors duration-200 cursor-pointer min-h-[36px] md:min-h-[38px] text-center"
+                                    :class="selectedHalfYear === hy ? 'text-white' : 'text-[#6E665E] hover:text-[#1f1b16]'">
+                                {{ hy }}
                             </button>
                         </div>
+                        <button @click="openAddSubjectModal" title="Neues Fach anlegen" aria-label="Neues Fach anlegen" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#2d694c] hover:bg-[#23533c] !text-white flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 !text-white"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                        </button>
                     </div>
 
-                    <!-- LIQUID SEGMENTED FILTER DOCK (Alle | Leistungskurse | Grundkurse) -->
-                    <div class="max-w-md md:max-w-lg mx-auto mb-5 md:mb-6 px-1">
-                        <nav class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs bg-[#ede4dc] border border-[#ded5c7]">
+                    <!-- Schnelle Suche & LK/GK Filter (LK/GK nur ab Oberstufe / 0–15 System) -->
+                    <div class="max-w-md md:max-w-lg mx-auto mb-5 md:mb-6 px-1 space-y-3">
+                        <div class="relative flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#857e72] absolute left-4 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text"
+                                   v-model="subjectSearchQuery"
+                                   placeholder="Fach suchen..."
+                                   aria-label="Fach suchen"
+                                   class="w-full bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none shadow-2xs transition-colors" />
+                            <button v-if="subjectSearchQuery" type="button" @click="subjectSearchQuery = ''" title="Suche leeren" aria-label="Suche leeren"
+                                    class="absolute right-2.5 w-6 h-6 rounded-full bg-[#ede4dc] hover:bg-[#ded5c7] text-[#524d44] flex items-center justify-center text-[11px] font-bold cursor-pointer">
+                                ✕
+                            </button>
+                        </div>
+
+                        <nav v-if="gradeSystem !== '6'" class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs bg-[#ede4dc] border border-[#ded5c7]">
                             <div class="liquid-glass-glider pointer-events-none"
                                  :style="{
                                      width: 'calc((100% - 12px) / 3)',
@@ -3494,15 +3550,15 @@
                         </nav>
                     </div>
 
-                    <!-- Empty state if filter has no results -->
+                    <!-- Empty state if filter/search has no results -->
                     <div v-if="!sortedSubjectsList || sortedSubjectsList.length === 0" class="bg-white rounded-[2rem] p-8 text-center border border-[#ede3d8] shadow-xs">
                         <div class="w-12 h-12 rounded-full bg-[#f4ece4] flex items-center justify-center mx-auto mb-3 text-[#6E665E]">
                             <i data-lucide="book-open" class="w-6 h-6"></i>
                         </div>
                         <p class="font-bold text-sm text-[#1f1b16]">Keine Fächer in dieser Ansicht gefunden</p>
-                        <p class="text-xs text-[#6E665E] mt-1">Wechsle den Filter oder lege ein neues Fach an.</p>
-                        <button @click="subjectFilter = 'all'" class="mt-4 text-xs font-bold text-[#2d694c] uppercase tracking-wider hover:underline cursor-pointer">
-                            Filter zurücksetzen
+                        <p class="text-xs text-[#6E665E] mt-1">Wechsle die Suche, den Filter oder lege ein neues Fach an.</p>
+                        <button @click="subjectFilter = 'all'; subjectSearchQuery = ''" class="mt-4 text-xs font-bold text-[#2d694c] uppercase tracking-wider hover:underline cursor-pointer">
+                            Suche &amp; Filter zurücksetzen
                         </button>
                     </div>
 
@@ -3585,19 +3641,19 @@
                     </div>
 
                     <!-- Haupt-Header-Karte für das Fach -->
-                    <div class="bg-white rounded-[2rem] p-5 sm:p-7 border border-[#ede3d8] shadow-xs relative overflow-hidden">
+                    <div class="bg-white rounded-[1.75rem] sm:rounded-[2rem] p-4 sm:p-7 border border-[#ede3d8] shadow-xs relative overflow-hidden">
                         <!-- Subtile farbige Aura in der Fachfarbe -->
                         <div class="absolute -top-20 -right-20 w-64 h-64 rounded-full pointer-events-none blur-3xl opacity-15" :style="{ backgroundColor: selectedSubject.color || '#2d694c' }"></div>
 
-                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-5 relative z-10">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-5 relative z-10">
                             <!-- Linke Seite: Icon, Titel, Meta -->
-                            <div class="flex items-start gap-4 min-w-0">
-                                <div class="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs" 
+                            <div class="flex items-start gap-3.5 sm:gap-4 min-w-0">
+                                <div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shrink-0 shadow-2xs" 
                                      :style="{ backgroundColor: (selectedSubject.color || '#2d694c') + '20', color: selectedSubject.color || '#2d694c' }">
-                                    <span class="flex items-center justify-center" v-html="getSubjectIconSvg(selectedSubject.icon || 'book-open', 'w-7 h-7 sm:w-8 sm:h-8')"></span>
+                                    <span class="flex items-center justify-center" v-html="getSubjectIconSvg(selectedSubject.icon || 'book-open', 'w-6 h-6 sm:w-8 sm:h-8')"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
                                         <span class="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full" 
                                               :class="isLKSubject(selectedSubject) ? 'bg-[#2d694c] text-white' : 'bg-[#ede4dc] text-[#524d44]'">
                                             {{ isLKSubject(selectedSubject) ? 'Leistungskurs (LK)' : 'Grundkurs (GK)' }}
@@ -3609,15 +3665,15 @@
                                     <h1 class="text-2xl sm:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight truncate leading-tight">
                                         {{ selectedSubject.name }}
                                     </h1>
-                                    <p v-if="getFormattedTimetableDays(selectedSubject.id)" class="text-xs text-[#6E665E] font-medium mt-1.5 flex items-center gap-1.5">
-                                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#2d694c]"></i>
-                                        <span>Laut Stundenplan: {{ getFormattedTimetableDays(selectedSubject.id) }}</span>
+                                    <p v-if="getFormattedTimetableDays(selectedSubject.id)" class="text-xs text-[#6E665E] font-medium mt-1 flex items-center gap-1.5">
+                                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#2d694c] shrink-0"></i>
+                                        <span class="truncate">Laut Stundenplan: {{ getFormattedTimetableDays(selectedSubject.id) }}</span>
                                     </p>
                                 </div>
                             </div>
 
                             <!-- Rechte Seite: Action Buttons -->
-                            <div class="flex items-center gap-2 self-start shrink-0">
+                            <div class="flex items-center flex-wrap gap-2 self-start shrink-0">
                                 <button @click="openAddGradeModal" class="h-10 sm:h-11 px-4 sm:px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white flex items-center gap-2 text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer">
                                     <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
                                     <span>Note eintragen</span>
@@ -3796,31 +3852,58 @@
                                         <h3 class="text-sm font-bold uppercase tracking-wider text-[#1f1b16]">Zielnote-Rechner</h3>
                                     </div>
                                     <p class="text-xs text-[#6E665E]">
-                                        Was musst du in der nächsten Leistung erzielen, um dein Ziel zu schaffen?
+                                        Was musst du in den nächsten Leistungen erzielen, um dein Wunsch-Ziel zu schaffen?
                                     </p>
                                 </div>
 
-                                <!-- Zielwert-Eingabe mit bequemen Steppern -->
-                                <div class="bg-[#f7f2ea] p-3.5 rounded-2xl border border-[#ede3d8] flex items-center justify-between gap-3">
-                                    <span class="text-xs font-bold text-[#1f1b16]">Wunsch-Ziel:</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" @click="goalTargetPoints = Math.max(gradeSystem === '6' ? 1 : 0, (Number(goalTargetPoints) || 0) - 1)" 
-                                                class="w-8 h-8 rounded-full bg-white border border-[#ded5c6] font-black text-base flex items-center justify-center text-[#1f1b16] hover:bg-[#ede4dc] active:scale-95 transition-all cursor-pointer">
-                                            -
-                                        </button>
-                                        <input type="number" 
-                                               :min="gradeSystem === '6' ? 1 : 0" 
-                                               :max="gradeSystem === '6' ? 6 : 15" 
-                                               v-model.number="goalTargetPoints"
-                                               class="w-16 bg-white border border-[#ded5c6] rounded-xl text-center font-black text-[#2d694c] text-lg py-1 outline-none focus:border-[#2d694c]" />
-                                        <button type="button" @click="goalTargetPoints = Math.min(gradeSystem === '6' ? 6 : 15, (Number(goalTargetPoints) || 0) + 1)" 
-                                                class="w-8 h-8 rounded-full bg-white border border-[#ded5c6] font-black text-base flex items-center justify-center text-[#1f1b16] hover:bg-[#ede4dc] active:scale-95 transition-all cursor-pointer">
-                                            +
+                                <!-- Zielwert-Eingabe mit feinen Steppern & Schnellwahl-Presets -->
+                                <div class="bg-[#f7f2ea] p-3.5 rounded-2xl border border-[#ede3d8] space-y-2.5">
+                                    <div class="flex items-center justify-between gap-3">
+                                        <span class="text-xs font-bold text-[#1f1b16]">Wunsch-Ziel:</span>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button"
+                                                    @click="goalTargetPoints = gradeSystem === '6' ? Math.max(1, Math.round(((Number(goalTargetPoints) || 2) - 0.1) * 10) / 10) : Math.max(0, (Number(goalTargetPoints) || 0) - 1)"
+                                                    class="w-8 h-8 rounded-full bg-white border border-[#ded5c6] font-black text-base flex items-center justify-center text-[#1f1b16] hover:bg-[#ede4dc] active:scale-95 transition-all cursor-pointer">
+                                                -
+                                            </button>
+                                            <input type="number"
+                                                   :min="gradeSystem === '6' ? 1 : 0"
+                                                   :max="gradeSystem === '6' ? 6 : 15"
+                                                   :step="gradeSystem === '6' ? '0.1' : '1'"
+                                                   v-model.number="goalTargetPoints"
+                                                   class="w-18 bg-white border border-[#ded5c6] rounded-xl text-center font-black text-[#2d694c] text-lg py-1 outline-none focus:border-[#2d694c] tabular-nums" />
+                                            <button type="button"
+                                                    @click="goalTargetPoints = gradeSystem === '6' ? Math.min(6, Math.round(((Number(goalTargetPoints) || 2) + 0.1) * 10) / 10) : Math.min(15, (Number(goalTargetPoints) || 0) + 1)"
+                                                    class="w-8 h-8 rounded-full bg-white border border-[#ded5c6] font-black text-base flex items-center justify-center text-[#1f1b16] hover:bg-[#ede4dc] active:scale-95 transition-all cursor-pointer">
+                                                +
+                                            </button>
+                                        </div>
+                                        <span class="text-[11px] text-[#6E665E] font-medium">
+                                            {{ gradeSystem === '6' ? 'Note (1–6)' : 'Punkte (0–15)' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                                        <button v-for="preset in (gradeSystem === '6' ? [1.0, 2.0, 2.5, 3.0] : [15, 12, 10, 5])"
+                                                :key="'gp-'+preset" type="button"
+                                                @click="goalTargetPoints = preset"
+                                                :class="Number(goalTargetPoints) === preset ? 'bg-[#2d694c] text-white border-[#2d694c]' : 'bg-white text-[#524d44] border-[#ded5c6] hover:bg-[#ede4dc]'"
+                                                class="px-2.5 py-1 rounded-full text-[11px] font-black border cursor-pointer transition-all tabular-nums">
+                                            {{ gradeSystem === '6' ? formatNumber(preset) : preset + ' Pkt.' }}
                                         </button>
                                     </div>
-                                    <span class="text-[11px] text-[#6E665E] font-medium">
-                                        {{ gradeSystem === '6' ? 'Note (1–6)' : 'Punkte (0–15)' }}
-                                    </span>
+                                </div>
+
+                                <!-- Horizont: Nächste 1, 2 oder 3 Leistungen -->
+                                <div class="flex items-center justify-between gap-2 bg-[#f7f2ea] px-3.5 py-2.5 rounded-2xl border border-[#ede3d8]">
+                                    <span class="text-xs font-bold text-[#1f1b16]">Geplante Leistungen:</span>
+                                    <div class="flex items-center gap-1 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7]">
+                                        <button v-for="cnt in [1, 2, 3]" :key="'gcnt-'+cnt" type="button"
+                                                @click="goalUpcomingCount = cnt"
+                                                :class="goalUpcomingCount === cnt ? 'bg-[#2d694c] text-white font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                                class="px-3 py-1 rounded-full text-[11px] cursor-pointer transition-all">
+                                            {{ cnt === 1 ? 'Nächste 1' : `Nächste ${cnt}` }}
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <!-- Kategorie-Umschalter: Nächste Klausur vs. Nächste Sonstige -->
@@ -3829,12 +3912,12 @@
                                     <button @click="goalCategory = 'exam'" 
                                             :class="goalCategory === 'exam' ? 'bg-[#2d694c] text-white shadow-2xs font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'" 
                                             class="flex-1 py-2 rounded-full text-xs uppercase cursor-pointer transition-all">
-                                        Nächste Klausur
+                                        Klausur{{ goalUpcomingCount > 1 ? 'en' : '' }}
                                     </button>
                                     <button @click="goalCategory = 'other'" 
                                             :class="goalCategory === 'other' ? 'bg-[#2d694c] text-white shadow-2xs font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'" 
                                             class="flex-1 py-2 rounded-full text-xs uppercase cursor-pointer transition-all">
-                                        Sonstige Leistung
+                                        Sonstige{{ goalUpcomingCount > 1 ? 'n' : ' Leistung' }}
                                     </button>
                                 </div>
 
@@ -3844,7 +3927,7 @@
                                 </div>
                                 <div v-else-if="goalCalculation.status === 'unreachable'" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
                                     <p class="text-xs font-bold text-rose-700">
-                                        Ziel ist in der nächsten Note rechnerisch nicht mehr erreichbar — selbst mit {{ gradeSystem === '6' ? 'der besten Note' : '15 Punkten' }} reicht es nicht ganz.
+                                        Ziel ist mit {{ goalUpcomingCount === 1 ? 'der nächsten Note' : `den nächsten ${goalUpcomingCount} Noten` }} rechnerisch nicht mehr erreichbar — selbst mit {{ gradeSystem === '6' ? '1,0' : '15 Punkten' }} reicht es nicht ganz.
                                     </p>
                                 </div>
                                 <div v-else-if="goalCalculation.status === 'trivial'" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
@@ -3854,13 +3937,17 @@
                                 </div>
                                 <div v-else-if="goalCalculation.status === 'ok'" class="bg-[#f0f8f4] border border-[#a7d7bc] rounded-2xl p-4.5 text-center">
                                     <p class="text-xs font-bold text-[#1f1b16] mb-1.5">
-                                        Deine nächste {{ goalCalculation.category === 'exam' ? 'Klausur' : 'Sonstige Leistung' }} muss mindestens
+                                        {{ (goalCalculation.count || 1) > 1
+                                            ? `Deine nächsten ${goalCalculation.count} ${goalCalculation.category === 'exam' ? 'Klausuren' : 'Sonstigen Leistungen'} brauchen im Schnitt`
+                                            : `Deine nächste ${goalCalculation.category === 'exam' ? 'Klausur' : 'Sonstige Leistung'} muss mindestens` }}
                                     </p>
-                                    <div class="text-4xl sm:text-5xl font-black text-[#2d694c] font-['Epilogue']">
+                                    <div class="text-4xl sm:text-5xl font-black text-[#2d694c] font-['Epilogue'] tabular-nums">
                                         {{ formatNumber(goalCalculation.neededAvg) }}
                                     </div>
                                     <p class="text-xs text-[#2d694c] font-bold mt-1.5">
-                                        {{ gradeSystem === '6' ? 'sein (oder besser)' : 'Punkte sein (oder mehr)' }}
+                                        {{ gradeSystem === '6'
+                                            ? ((goalCalculation.count || 1) > 1 ? 'im Schnitt (oder besser)' : 'sein (oder besser)')
+                                            : ((goalCalculation.count || 1) > 1 ? 'Punkte im Schnitt (oder mehr)' : 'Punkte sein (oder mehr)') }}
                                     </p>
                                 </div>
                                 <div v-else class="text-xs text-[#6E665E] text-center py-3 bg-[#f7f2ea] rounded-2xl border border-[#ede3d8]">
@@ -3874,68 +3961,75 @@
 
                 <!-- 4. PLANER (Mit Touch-Swipe zum Wechseln der Tabs) -->
                 <div v-if="currentTab === 'planner' && !selectedSubject" 
-                     class="space-y-6 animate-fade-in"
+                     class="space-y-4 sm:space-y-6 animate-fade-in"
                      :class="plannerTab === 'calendar' ? 'max-w-3xl md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full' : 'max-w-4xl md:max-w-[1040px] mx-auto w-full'"
                      @touchstart="handlePlannerTouchStart"
                      @touchmove="handlePlannerTouchMove"
                      @touchend="handlePlannerTouchEnd">
-                    <!-- STITCH PLANNER & KALENDER HEADER -->
-                    <div class="px-1 mb-4 flex justify-between items-start gap-3">
-                        <div>
-                            <h2 class="text-3xl sm:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">Planer & Kalender</h2>
-                            <p class="text-xs sm:text-sm font-medium text-[#6E665E] mt-1">Lernphasen, Abgaben und Prüfungen im Überblick</p>
-                        </div>
-                        <div class="flex gap-2 shrink-0 pt-1">
-                            <button @click="openBulkImport" title="Klausurtermine im Block eintragen" class="w-10 h-10 rounded-full bg-[#f0e6df] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] hover:bg-[#e6dcd3] active:scale-95 transition-all cursor-pointer">
-                                <i data-lucide="clipboard-paste" class="w-4.5 h-4.5"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- LIQUID SEGMENTED DOCK (Monat / Woche / Anstehend / Vergangen / Plan) -->
-                    <div class="w-full max-w-xl lg:max-w-2xl mx-auto mb-6 px-2 sm:px-4">
-                        <nav class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs" @touchstart.stop @touchmove.stop @touchend.stop>
+                    <!-- LIQUID SEGMENTED DOCK (Monat / Woche / Anstehend / Vergangen / Plan) + Block-Import -->
+                    <div class="w-full max-w-xl lg:max-w-2xl mx-auto px-0 sm:px-4 flex items-center gap-1.5 sm:gap-2.5">
+                        <nav class="liquid-dock relative flex-1 min-w-0 p-1 sm:p-1.5 flex justify-between items-center rounded-full select-none shadow-xs" @touchstart.stop @touchmove.stop @touchend.stop>
                             <div class="liquid-glass-glider pointer-events-none"
                                  :style="{
-                                     width: 'calc((100% - 12px) / 5)',
-                                     left: `calc(6px + ${activePlannerSubNavIndex} * ((100% - 12px) / 5))`
+                                     width: 'calc((100% - 8px) / 5)',
+                                     left: `calc(4px + ${activePlannerSubNavIndex} * ((100% - 8px) / 5))`
                                  }">
                                 <div class="glider-specular-top"></div>
                                 <div class="glider-dot-glow"></div>
                             </div>
                             <button @click="plannerTab = 'calendar'; calendarViewMode = 'month'"
-                                    class="relative z-10 flex-1 py-2.5 sm:py-3 px-1 sm:px-3 rounded-full text-[11px] xs:text-xs sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
+                                    class="relative z-10 flex-1 py-2 sm:py-3 px-0.5 sm:px-3 rounded-full text-[10px] xs:text-[11px] sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
                                     :class="activePlannerSubNavIndex === 0 ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
                                 <span>Monat</span>
                             </button>
                             <button @click="plannerTab = 'calendar'; calendarViewMode = 'week'"
-                                    class="relative z-10 flex-1 py-2.5 sm:py-3 px-1 sm:px-3 rounded-full text-[11px] xs:text-xs sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
+                                    class="relative z-10 flex-1 py-2 sm:py-3 px-0.5 sm:px-3 rounded-full text-[10px] xs:text-[11px] sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
                                     :class="activePlannerSubNavIndex === 1 ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
                                 <span>Woche</span>
                             </button>
                             <button @click="plannerTab = 'upcoming'"
-                                    class="relative z-10 flex-1 py-2.5 sm:py-3 px-1 sm:px-3 rounded-full text-[11px] xs:text-xs sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
+                                    class="relative z-10 flex-1 py-2 sm:py-3 px-0.5 sm:px-3 rounded-full text-[10px] xs:text-[11px] sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
                                     :class="activePlannerSubNavIndex === 2 ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
                                 <span>Anstehend</span>
                             </button>
                             <button @click="plannerTab = 'past'"
-                                    class="relative z-10 flex-1 py-2.5 sm:py-3 px-1 sm:px-3 rounded-full text-[11px] xs:text-xs sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
+                                    class="relative z-10 flex-1 py-2 sm:py-3 px-0.5 sm:px-3 rounded-full text-[10px] xs:text-[11px] sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
                                     :class="activePlannerSubNavIndex === 3 ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
                                 <span>Vergangen</span>
                             </button>
                             <button @click="plannerTab = 'timetable'"
-                                    class="relative z-10 flex-1 py-2.5 sm:py-3 px-1 sm:px-3 rounded-full text-[11px] xs:text-xs sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
+                                    class="relative z-10 flex-1 py-2 sm:py-3 px-0.5 sm:px-3 rounded-full text-[10px] xs:text-[11px] sm:text-sm md:text-[13.5px] transition-all flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap active:scale-95"
                                     :class="activePlannerSubNavIndex === 4 ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
                                 <span>Plan</span>
                             </button>
                         </nav>
+                        <button @click="openBulkImport" title="Klausurtermine im Block eintragen" aria-label="Klausurtermine im Block eintragen"
+                                class="w-9.5 h-9.5 sm:w-11 sm:h-11 rounded-full bg-[#f0e6df] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] hover:bg-[#e6dcd3] active:scale-95 transition-all cursor-pointer shrink-0 shadow-2xs">
+                            <i data-lucide="clipboard-paste" class="w-4 h-4 sm:w-4.5 sm:h-4.5"></i>
+                        </button>
                     </div>
 
-                    <!-- Planer Filter-Pills -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="flex gap-2.5 justify-center mt-2 px-2 flex-wrap">
-                        <button @click="plannerFilter = ['Test','Klausur']" :class="plannerFilter.length === 2 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4.5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Alle</button>
-                        <button @click="toggleFilterType('Test')" :class="plannerFilter.length !== 2 && plannerFilter.includes('Test') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4.5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Nur Tests</button>
-                        <button @click="toggleFilterType('Klausur')" :class="plannerFilter.length !== 2 && plannerFilter.includes('Klausur') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4.5 py-2.5 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Klausuren</button>
+                    <!-- Planer Suche & Filter-Pills (inkl. Hausaufgaben) -->
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-3 mt-2 px-1">
+                        <div class="relative max-w-md mx-auto flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#857e72] absolute left-4 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                            <input type="text"
+                                   v-model="plannerSearchQuery"
+                                   placeholder="Titel, Fach oder Notizen durchsuchen..."
+                                   aria-label="Aufgaben durchsuchen"
+                                   class="w-full bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-full pl-10 pr-10 py-2.5 text-xs sm:text-sm font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none shadow-2xs transition-colors" />
+                            <button v-if="plannerSearchQuery" type="button" @click="plannerSearchQuery = ''" title="Suche leeren" aria-label="Suche leeren"
+                                    class="absolute right-2.5 w-6 h-6 rounded-full bg-[#ede4dc] hover:bg-[#ded5c7] text-[#524d44] flex items-center justify-center text-[11px] font-bold cursor-pointer">
+                                ✕
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2 justify-center flex-wrap">
+                            <button @click="plannerFilter = ['Klausur','Test','Hausaufgabe']" :class="plannerFilter.length === 3 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Alle</button>
+                            <button @click="toggleFilterType('Klausur')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Klausur') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Klausuren</button>
+                            <button @click="toggleFilterType('Test')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Test') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Tests</button>
+                            <button @click="toggleFilterType('Hausaufgabe')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Hausaufgabe') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="px-4 py-2 rounded-full text-xs uppercase tracking-wider cursor-pointer filter-pill transition-colors">Hausaufgaben</button>
+                        </div>
                     </div>
 
                     <!-- Listenansichten -->
@@ -3949,9 +4043,14 @@
                             </button>
                         </div>
 
-                        <p v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8]">
-                            Keine Aufgaben in dieser Ansicht.
-                        </p>
+                        <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8] space-y-3">
+                            <p>Keine Aufgaben in dieser Ansicht.</p>
+                            <button v-if="plannerSearchQuery || plannerFilter.length !== 3" type="button"
+                                    @click="plannerSearchQuery = ''; plannerFilter = ['Klausur','Test','Hausaufgabe']"
+                                    class="text-xs font-black uppercase tracking-wider text-[#2d694c] hover:underline cursor-pointer">
+                                Suche &amp; Filter zurücksetzen
+                            </button>
+                        </div>
 
                         <div class="space-y-2.5 sm:space-y-2 relative px-0.5 py-0.5">
                         <div v-for="(t, tIdx) in (plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks)" :key="t.id" 
@@ -4030,11 +4129,46 @@
                     </div>
 
                     <!-- Kalenderansicht (Mit Monats-, Wochen- & Tagesauswahl) -->
-                    <!-- STUNDENPLAN: tageweise Fächer eintragen -->
+                    <!-- STUNDENPLAN: tageweise Fächer, Reihenfolge, Metadaten & optionale A/B-Wochen -->
                     <div v-if="plannerTab === 'timetable'" class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs space-y-5 no-tab-swipe">
-                        <div>
-                            <h3 class="font-bold text-[#1f1b16] text-lg font-['Epilogue'] mb-1">Dein Stundenplan</h3>
-                            <p class="text-xs text-[#6E665E] leading-relaxed">Trag ein, welche Fächer du an welchem Tag hast. Beim Anlegen einer Klausur oder Hausaufgabe siehst du dann direkt, wann das Fach stattfindet.</p>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-[#1f1b16] text-lg font-['Epilogue'] mb-1">Dein Stundenplan</h3>
+                                <p class="text-xs text-[#6E665E] leading-relaxed">Lege Fächer, Reihenfolge sowie optional Uhrzeit, Raum, Lehrkraft und A/B-Wochen fest.</p>
+                            </div>
+                            <button type="button" @click="toggleTimetableABEnabled"
+                                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-black transition-all cursor-pointer shrink-0 self-start sm:self-auto active:scale-95"
+                                    :class="timetableABEnabled ? 'bg-[#2d694c] text-white border-[#2d694c] shadow-xs' : 'bg-[#f4ece4] text-[#524d44] border-[#ded5c7] hover:text-[#1f1b16]'">
+                                <span>A/B-Wochen: {{ timetableABEnabled ? 'An' : 'Aus' }}</span>
+                            </button>
+                        </div>
+
+                        <!-- A/B-Wochen Steuerung (falls aktiviert) -->
+                        <div v-if="timetableABEnabled" class="bg-[#f7f2ea] border border-[#ede3d8] rounded-2xl p-3.5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-[#1f1b16]">
+                                    Aktive Woche: <span class="text-[#2d694c] font-black">Woche {{ currentEffectiveTimetableWeek }}</span>
+                                </span>
+                                <div class="inline-flex items-center gap-1 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7]">
+                                    <button type="button" @click="setTimetableActiveWeekMode('auto')"
+                                            :class="timetableActiveWeekMode === 'auto' ? 'bg-[#2d694c] text-white font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                            class="px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-all">Auto (KW)</button>
+                                    <button type="button" @click="setTimetableActiveWeekMode('A')"
+                                            :class="timetableActiveWeekMode === 'A' ? 'bg-[#2d694c] text-white font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                            class="px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-all">Immer A</button>
+                                    <button type="button" @click="setTimetableActiveWeekMode('B')"
+                                            :class="timetableActiveWeekMode === 'B' ? 'bg-[#2d694c] text-white font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                            class="px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-all">Immer B</button>
+                                </div>
+                            </div>
+                            <div class="flex gap-1.5 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7] max-w-xs">
+                                <button type="button" @click="timetableEditWeek = 'A'"
+                                        :class="timetableEditWeek === 'A' ? 'bg-white text-[#2d694c] font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                        class="flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all">Woche A bearbeiten</button>
+                                <button type="button" @click="timetableEditWeek = 'B'"
+                                        :class="timetableEditWeek === 'B' ? 'bg-white text-[#2d694c] font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                        class="flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all">Woche B bearbeiten</button>
+                            </div>
                         </div>
 
                         <!-- Wochentag-Auswahl mit Gleit-Indikator -->
@@ -4054,30 +4188,89 @@
 
                         <!-- Fächer-Auswahl für den gewählten Tag -->
                         <div>
-                            <p class="text-xs font-bold text-[#6E665E] uppercase tracking-wider mb-3">{{ weekdayLabels[timetableEditDay] }} — Fächer antippen</p>
+                            <p class="text-xs font-bold text-[#6E665E] uppercase tracking-wider mb-3">
+                                {{ weekdayLabels[timetableEditDay] }}{{ timetableABEnabled ? ` (Woche ${timetableEditWeek})` : '' }} — Fächer antippen
+                            </p>
                             <div v-if="!subjects || subjects.length === 0" class="text-sm text-[#6E665E] text-center py-6 bg-[#f4ece4] rounded-2xl">Lege zuerst Fächer an, um sie hier einzutragen.</div>
                             <div class="flex flex-wrap gap-2">
-                                <button v-for="s in subjects" :key="s.id" @click="toggleTimetableSubject(timetableEditDay, s.id)"
+                                <button v-for="s in subjects" :key="s.id" @click="toggleTimetableSubject(timetableEditDay, s.id, timetableABEnabled ? timetableEditWeek : 'A')"
                                         class="flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer shadow-2xs"
-                                        :class="(timetable[timetableEditDay] || []).includes(s.id) ? 'text-white border-transparent' : 'bg-[#f4ece4] text-[#1f1b16] border-[#ede3d8]'"
-                                        :style="(timetable[timetableEditDay] || []).includes(s.id) ? { backgroundColor: s.color } : {}">
-                                    <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: (timetable[timetableEditDay] || []).includes(s.id) ? 'rgba(255,255,255,0.7)' : s.color }"></span>
+                                        :class="(getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || []).includes(s.id) ? 'text-white border-transparent' : 'bg-[#f4ece4] text-[#1f1b16] border-[#ede3d8]'"
+                                        :style="(getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || []).includes(s.id) ? { backgroundColor: s.color } : {}">
+                                    <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: (getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || []).includes(s.id) ? 'rgba(255,255,255,0.7)' : s.color }"></span>
                                     {{ s.name }}
                                 </button>
                             </div>
                         </div>
 
+                        <!-- Reihenfolge & optionale Details (Uhrzeit, Raum, Lehrkraft) -->
+                        <div v-if="(getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || []).length > 0"
+                             class="pt-3 border-t border-[#ede3d8] space-y-2.5">
+                            <p class="text-xs font-bold text-[#6E665E] uppercase tracking-wider">Reihenfolge &amp; Details ({{ weekdayLabels[timetableEditDay] }})</p>
+                            <div v-for="(sid, slotIdx) in (getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || [])"
+                                 :key="'slot-' + (timetableABEnabled ? timetableEditWeek : 'A') + '-' + timetableEditDay + '-' + sid"
+                                 class="bg-[#faf7f2] border border-[#ede3d8] rounded-2xl p-3 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="text-xs font-black text-[#6E665E] w-5 shrink-0 tabular-nums">{{ slotIdx + 1 }}.</span>
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: getSubjectColorById(sid) }"></span>
+                                        <span class="text-sm font-bold text-[#1f1b16] truncate">{{ getSubjectNameById(sid) }}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button type="button"
+                                                @click="moveTimetableSubject(timetableEditDay, slotIdx, -1, timetableABEnabled ? timetableEditWeek : 'A')"
+                                                :disabled="slotIdx === 0"
+                                                title="Nach oben"
+                                                class="w-7 h-7 rounded-full bg-white border border-[#ded5c7] text-[#524d44] hover:text-[#1f1b16] flex items-center justify-center text-[11px] font-black cursor-pointer disabled:opacity-35">
+                                            ▲
+                                        </button>
+                                        <button type="button"
+                                                @click="moveTimetableSubject(timetableEditDay, slotIdx, 1, timetableABEnabled ? timetableEditWeek : 'A')"
+                                                :disabled="slotIdx === (getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[timetableEditDay] || []).length - 1"
+                                                title="Nach unten"
+                                                class="w-7 h-7 rounded-full bg-white border border-[#ded5c7] text-[#524d44] hover:text-[#1f1b16] flex items-center justify-center text-[11px] font-black cursor-pointer disabled:opacity-35">
+                                            ▼
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text"
+                                           :value="getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid).time"
+                                           @change="updateTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid, 'time', $event.target.value)"
+                                           placeholder="Uhrzeit (z.B. 08:00)"
+                                           class="bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none" />
+                                    <input type="text"
+                                           :value="getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid).room"
+                                           @change="updateTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid, 'room', $event.target.value)"
+                                           placeholder="Raum (z.B. R. 204)"
+                                           class="bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none" />
+                                    <input type="text"
+                                           :value="getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid).teacher"
+                                           @change="updateTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', timetableEditDay, sid, 'teacher', $event.target.value)"
+                                           placeholder="Lehrkraft (optional)"
+                                           class="bg-white border border-[#ded5c7] focus:border-[#2d694c] rounded-xl px-3 py-1.5 text-xs font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none" />
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Wochenübersicht -->
                         <div class="pt-3 border-t border-[#ede3d8] space-y-2.5">
-                            <p class="text-xs font-bold text-[#6E665E] uppercase tracking-wider">Wochenübersicht</p>
+                            <p class="text-xs font-bold text-[#6E665E] uppercase tracking-wider">
+                                Wochenübersicht{{ timetableABEnabled ? ` · Woche ${timetableEditWeek}` : '' }}
+                            </p>
                             <div v-for="wd in weekdayKeys.slice(0,5)" :key="'ov-'+wd" class="flex items-center gap-3">
                                 <span class="text-xs font-bold text-[#6E665E] w-8 shrink-0">{{ weekdayLabels[wd].slice(0,2) }}</span>
                                 <div class="flex flex-wrap gap-1.5 min-h-[22px]">
-                                    <span v-for="sid in (timetable[wd] || [])" :key="sid" class="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                                    <span v-for="sid in (getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[wd] || [])" :key="sid"
+                                          class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full"
                                           :style="{ backgroundColor: ((subjects || []).find(s => s.id === sid)?.color || '#666') + '22', color: (subjects || []).find(s => s.id === sid)?.color || '#524d44' }">
-                                        {{ getSubjectNameById(sid) }}
+                                        <span>{{ getSubjectNameById(sid) }}</span>
+                                        <span v-if="getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', wd, sid).time || getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', wd, sid).room"
+                                              class="text-[10px] opacity-80">
+                                            ({{ [getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', wd, sid).time, getTimetableSlotMeta(timetableABEnabled ? timetableEditWeek : 'A', wd, sid).room].filter(Boolean).join(' · ') }})
+                                        </span>
                                     </span>
-                                    <span v-if="(timetable[wd] || []).length === 0" class="text-xs text-[#857e72]">—</span>
+                                    <span v-if="(getTimetableMapForWeek(timetableABEnabled ? timetableEditWeek : 'A')[wd] || []).length === 0" class="text-xs text-[#857e72]">—</span>
                                 </div>
                             </div>
                         </div>
@@ -4135,10 +4328,13 @@
                                     <div class="flex items-center gap-2 flex-wrap text-xs">
                                         <span class="font-bold text-[#6E665E] shrink-0">Stundenplan:</span>
                                         <div v-if="(selectedDayTimetableLessons || []).length > 0" class="flex flex-wrap gap-1.5">
-                                            <span v-for="subj in (selectedDayTimetableLessons || [])" :key="subj.id"
-                                                  class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5"
+                                            <span v-for="(subj, lIdx) in (selectedDayTimetableLessons || [])" :key="subj.id + '-' + lIdx"
+                                                  class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-black/5 inline-flex items-center gap-1"
                                                   :style="{ backgroundColor: subj.color + '20', color: subj.color }">
-                                                {{ subj.name }} {{ subj.isLK ? '(LK)' : '' }}
+                                                <span>{{ subj.name }} {{ subj.isLK ? '(LK)' : '' }}</span>
+                                                <span v-if="subj.time || subj.room" class="text-[10px] opacity-80">
+                                                    {{ [subj.time, subj.room].filter(Boolean).join(' · ') }}
+                                                </span>
                                             </span>
                                         </div>
                                         <span v-else class="text-xs text-[#857e72] italic font-medium">
@@ -4321,7 +4517,7 @@
                                                         aria-label="Bundesland für Ferien und Feiertage"
                                                         :aria-expanded="isCalendarStateDropdownOpen"
                                                         title="Bundesland für Ferien & Feiertage wählen"
-                                                        class="bg-[#f4ece4] hover:bg-[#eae0d5] border border-[#ded5c7] text-[#1f1b16] rounded-full px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all active:scale-95 max-w-[155px] sm:max-w-[175px]">
+                                                        class="bg-[#f4ece4] hover:bg-[#eae0d5] border border-[#ded5c7] text-[#1f1b16] rounded-full px-2.5 sm:px-3 py-1.5 text-[10.5px] sm:text-[11px] font-bold flex items-center gap-1 sm:gap-1.5 cursor-pointer transition-all active:scale-95 max-w-[124px] sm:max-w-[175px]">
                                                     <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="federalState ? 'bg-[#2d694c]' : 'bg-[#857e72]'"></span>
                                                     <span class="truncate">{{ getFederalStateName(federalState, 'Bundesland') }}</span>
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0 transition-transform duration-200" :class="isCalendarStateDropdownOpen ? 'rotate-180' : ''"><path d="m6 9 6 6 6-6"/></svg>
@@ -4488,22 +4684,11 @@
                     </div>
                     </div>
 
-                <!-- 5. ZEUGNISANSICHT / ABITURRECHNER -->
                 <!-- 5. ABITUR-RECHNER & SOGYA OPTIMIERER (SACHSEN GYMNASIUM) -->
-                <div v-if="currentTab === 'abitur' && !selectedSubject" class="space-y-6 animate-fade-in max-w-6xl md:max-w-[1040px] mx-auto w-full pb-12">
-                    <!-- Title & Header -->
-                    <div class="px-2 title-enter flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                        <div class="min-w-0">
-                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#2d694c]/10 text-[#2d694c] text-xs font-black mb-2">
-                                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                                <span>Gymnasiale Oberstufe Sachsen</span>
-                            </div>
-                            <h2 class="text-2xl sm:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">ABI-Rechner</h2>
-                            <p class="text-xs sm:text-sm font-semibold text-[#6E665E] mt-0.5">Kurseinbringung (Block I: 40 Kurse gewichtet), Abiturprüfungen (Block II) & Notenberechnung</p>
-                        </div>
-
-                        <!-- Sub-Navigation Pills (Desktop / Laptop) -->
-                        <div class="hidden sm:flex items-center gap-1.5 bg-[#ede4dc] p-1.5 rounded-full border border-[#ded5c7] shadow-2xs self-start lg:self-auto shrink-0">
+                <div v-if="currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1040px] mx-auto w-full pb-10">
+                    <!-- Sub-Navigation Pills (Desktop / Laptop — ohne redundanten Titel-Block) -->
+                    <div class="hidden sm:flex justify-center px-2">
+                        <div class="inline-flex items-center gap-1.5 bg-[#ede4dc] p-1.5 rounded-full border border-[#ded5c7] shadow-2xs shrink-0">
                             <button @click="saxonActiveSubTab = 'calculator'"
                                     :class="saxonActiveSubTab === 'calculator' ? 'bg-[#2d694c] text-white font-black shadow-xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
                                     class="px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
@@ -6019,11 +6204,11 @@
 
                                                                 <!-- Micro Stepper -->
                                                                 <div class="inline-flex items-center bg-white border border-[#ded5c7] rounded-md px-0.5 py-0 shadow-2xs">
-                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, -1)" class="w-3.5 h-4 flex items-center justify-center text-[9px] font-black text-[#6E665E] active:scale-90">−</button>
-                                                                    <span class="w-3.5 text-center font-black text-[10.5px] text-[#1f1b16]">
+                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, -1)" class="w-4 h-5 flex items-center justify-center text-[10px] font-black text-[#6E665E] active:scale-90">−</button>
+                                                                    <span class="w-3.5 text-center font-black text-[10.5px] text-[#1f1b16] tabular-nums">
                                                                         {{ saxonInputPayload.khe[s.name]?.[sem] ?? 10 }}
                                                                     </span>
-                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, 1)" class="w-3.5 h-4 flex items-center justify-center text-[9px] font-black text-[#6E665E] active:scale-90">+</button>
+                                                                    <button type="button" @click="stepSemesterPoints(s.name, sem, 1)" class="w-4 h-5 flex items-center justify-center text-[10px] font-black text-[#6E665E] active:scale-90">+</button>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -6326,17 +6511,10 @@
                 </div>
 
                 <!-- 6. STATS / INSIGHTS -->
-                <div v-if="currentTab === 'stats' && !selectedSubject" class="space-y-6 max-w-4xl md:max-w-[1040px] mx-auto w-full animate-fade-in">
-                    <div class="px-2 title-enter flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="text-xs font-bold text-[#6E665E]">Halbjahresauswertung</span>
-                            </div>
-                            <h2 class="text-2xl sm:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">Insights & Trends</h2>
-                            <p class="text-xs sm:text-sm font-semibold text-[#6E665E] mt-0.5">Detaillierte KPI-Übersicht, Punkteverteilung und Notenentwicklung</p>
-                        </div>
-                        <!-- HALBJAHR WECHSLER (Interaktiv & Gleitender Indikator) -->
-                        <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs shrink-0 self-start sm:self-auto select-none">
+                <div v-if="currentTab === 'stats' && !selectedSubject" class="space-y-4 sm:space-y-6 max-w-4xl md:max-w-[1040px] mx-auto w-full animate-fade-in">
+                    <!-- HALBJAHR WECHSLER (Zentriert & kompakt ohne redundante Überschrift) -->
+                    <div class="flex justify-center px-1">
+                        <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs shrink-0 select-none">
                             <div class="absolute top-1 bottom-1 bg-[#2d694c] rounded-full shadow-xs transition-all duration-300 ease-out pointer-events-none"
                                  :style="{ 
                                      width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, 
@@ -6384,48 +6562,48 @@
                     <!-- UNTERMENÜ 1: ÜBERSICHT (KPIs, Leistungsarten & Fächer-Ranking) -->
                     <div v-if="insightsSubTab === 'overview'" class="space-y-6 animate-fade-in">
                         <!-- Schnellübersicht: 4 KPI-Kacheln -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 stats-card-enter" style="animation-delay:0.05s">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 stats-card-enter" style="animation-delay:0.05s">
                             <!-- Beste Note -->
-                            <div class="bg-white rounded-[1.75rem] p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
+                            <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
                                         <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-700"></i>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Beste Note</span>
                                 </div>
-                                <div class="text-4xl font-black text-emerald-700 font-['Epilogue'] leading-none">
+                                <div class="text-3xl sm:text-4xl font-black text-emerald-700 font-['Epilogue'] leading-none">
                                     {{ getBestGrade(processedData) }}
                                 </div>
                                 <div class="text-[10px] text-[#6E665E] font-medium leading-tight mt-0.5">{{ gradeSystem === '6' ? 'Niedrigste Zahl' : 'Höchste Punktzahl' }}</div>
                             </div>
                             <!-- Schlechteste Note -->
-                            <div class="bg-white rounded-[1.75rem] p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
+                            <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-rose-500/15 flex items-center justify-center shrink-0">
                                         <i data-lucide="trending-down" class="w-3.5 h-3.5 text-rose-600"></i>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Schwächste</span>
                                 </div>
-                                <div class="text-4xl font-black text-rose-600 font-['Epilogue'] leading-none">
+                                <div class="text-3xl sm:text-4xl font-black text-rose-600 font-['Epilogue'] leading-none">
                                     {{ getWorstGrade(processedData) }}
                                 </div>
                                 <div class="text-[10px] text-[#6E665E] font-medium leading-tight mt-0.5">{{ gradeSystem === '6' ? 'Höchste Zahl' : 'Niedrigste Punktzahl' }}</div>
                             </div>
                             <!-- Anzahl Noten -->
-                            <div class="bg-white rounded-[1.75rem] p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
+                            <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-[#2d694c]/15 flex items-center justify-center shrink-0">
                                         <i data-lucide="hash" class="w-3.5 h-3.5 text-[#2d694c]"></i>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Noten gesamt</span>
                                 </div>
-                                <div class="text-4xl font-black text-[#2d694c] font-['Epilogue'] leading-none">
+                                <div class="text-3xl sm:text-4xl font-black text-[#2d694c] font-['Epilogue'] leading-none">
                                     {{ getTotalGradesCount(processedData) }}
                                 </div>
                                 <div class="text-[10px] text-[#6E665E] font-medium leading-tight mt-0.5">in {{ (processedData?.semesterSubjects || []).length }} Fächern</div>
                             </div>
                             <!-- Gesamtschnitt -->
-                            <div class="bg-white rounded-[1.75rem] p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
+                            <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-[#fed8b1] flex items-center justify-center shrink-0">
                                         <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#825500]"></i>
@@ -6604,17 +6782,17 @@
                                             <span class="text-[10.5px] font-bold text-[#6E665E]">Halbjahr {{ selectedHalfYear }}</span>
                                         </div>
 
-                                        <div class="grid grid-cols-7 gap-2 items-center">
+                                        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 items-center">
                                             <!-- Du / Ich -->
-                                            <div class="col-span-3 flex flex-col items-center text-center">
-                                                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-1.5 ring-2 ring-[#2d694c]/20">
+                                            <div class="col-span-3 flex flex-col items-center text-center min-w-0">
+                                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-1.5 ring-2 ring-[#2d694c]/20">
                                                     <img v-if="userAvatar && (userAvatar.startsWith('data:') || userAvatar.startsWith('http'))" :src="userAvatar" class="w-full h-full object-cover" />
                                                     <span v-else-if="userAvatar" class="text-2xl">{{ userAvatar }}</span>
                                                     <span v-else class="font-extrabold text-[#2d694c] text-sm">{{ displayName ? displayName.slice(0,2).toUpperCase() : 'ICH' }}</span>
                                                 </div>
-                                                <h4 class="font-black text-[#1f1b16] text-xs sm:text-sm truncate max-w-[110px]">{{ displayName || 'Du' }}</h4>
+                                                <h4 class="font-black text-[#1f1b16] text-xs sm:text-sm truncate max-w-[96px] sm:max-w-[120px]">{{ displayName || 'Du' }}</h4>
                                                 <span class="text-[10px] text-[#6E665E]">Kl. {{ currentClass }}</span>
-                                                <div class="mt-2 text-2xl sm:text-3xl font-black text-[#1f1b16] font-['Epilogue'] leading-none tabular-nums">
+                                                <div class="mt-1.5 sm:mt-2 text-2xl sm:text-3xl font-black text-[#1f1b16] font-['Epilogue'] leading-none tabular-nums">
                                                     {{ comparisonSummary && comparisonSummary.myOverall !== null ? formatNumber(comparisonSummary.myOverall) : '–' }}
                                                 </div>
                                                 <span class="text-[9px] text-[#6E665E] font-bold uppercase mt-1">Dein Ø</span>
@@ -6622,24 +6800,24 @@
 
                                             <!-- VS Mitte -->
                                             <div class="col-span-1 flex flex-col items-center justify-center text-center">
-                                                <span class="w-8 h-8 rounded-full bg-white border border-[#ded5c7] text-[#1f1b16] flex items-center justify-center text-xs font-black shadow-xs">
+                                                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-[#ded5c7] text-[#1f1b16] flex items-center justify-center text-[10px] sm:text-xs font-black shadow-xs">
                                                     VS
                                                 </span>
-                                                <div v-if="comparisonSummary" class="text-[11px] font-black mt-2 text-[#524d44] whitespace-nowrap tabular-nums">
+                                                <div v-if="comparisonSummary" class="text-[10.5px] sm:text-[11px] font-black mt-1.5 sm:mt-2 text-[#524d44] whitespace-nowrap tabular-nums">
                                                     {{ comparisonSummary.myWins }}:{{ comparisonSummary.friendWins }}
                                                 </div>
                                             </div>
 
                                             <!-- Freund -->
-                                            <div class="col-span-3 flex flex-col items-center text-center">
-                                                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-1.5 ring-2 ring-[#825500]/20">
+                                            <div class="col-span-3 flex flex-col items-center text-center min-w-0">
+                                                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] flex items-center justify-center shadow-xs mb-1.5 ring-2 ring-[#825500]/20">
                                                     <img v-if="getMemberAvatar(selectedFriend) && isImageAvatar(getMemberAvatar(selectedFriend))" :src="getMemberAvatar(selectedFriend)" class="w-full h-full object-cover" />
                                                     <span v-else-if="getMemberAvatar(selectedFriend)" class="text-2xl">{{ getMemberAvatar(selectedFriend) }}</span>
                                                     <span v-else class="font-extrabold text-[#825500] text-sm">{{ selectedFriend.displayName ? selectedFriend.displayName.slice(0,2).toUpperCase() : '?' }}</span>
                                                 </div>
-                                                <h4 class="font-black text-[#825500] text-xs sm:text-sm truncate max-w-[110px]">{{ selectedFriend.displayName || 'Freund' }}</h4>
+                                                <h4 class="font-black text-[#825500] text-xs sm:text-sm truncate max-w-[96px] sm:max-w-[120px]">{{ selectedFriend.displayName || 'Freund' }}</h4>
                                                 <span class="text-[10px] text-[#6E665E]">Kl. {{ selectedFriend.currentClass || '?' }}</span>
-                                                <div class="mt-2 text-2xl sm:text-3xl font-black text-[#825500] font-['Epilogue'] leading-none tabular-nums">
+                                                <div class="mt-1.5 sm:mt-2 text-2xl sm:text-3xl font-black text-[#825500] font-['Epilogue'] leading-none tabular-nums">
                                                     {{ comparisonSummary && comparisonSummary.friendOverall !== null ? formatNumber(comparisonSummary.friendOverall) : '–' }}
                                                 </div>
                                                 <span class="text-[9px] text-[#6E665E] font-bold uppercase mt-1">Freund Ø</span>
@@ -6717,7 +6895,7 @@
 
                                         <div v-else class="space-y-2">
                                             <div v-for="row in comparisonData" :key="row.subjectName"
-                                                 class="grid grid-cols-3 gap-2 sm:gap-3 items-center bg-[#faf6ef] border border-[#ede3d8] hover:border-[#2d694c]/30 rounded-full px-4 sm:px-6 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.03)] transition-colors">
+                                                 class="grid grid-cols-3 gap-2 sm:gap-3 items-center bg-[#faf6ef] border border-[#ede3d8] hover:border-[#2d694c]/30 rounded-[1.5rem] sm:rounded-full px-3.5 sm:px-6 py-2.5 sm:py-3 shadow-[0_2px_8px_rgba(0,0,0,0.03)] transition-colors">
                                                 <!-- Mein Schnitt -->
                                                 <div class="text-center">
                                                     <div class="text-xl sm:text-2xl font-black leading-none font-['Epilogue'] tabular-nums"
@@ -6760,7 +6938,7 @@
             </div>
 
             <!-- STITCH BOTTOM FLOATING NAVIGATION BAR (Nur Handy / schmale Bildschirme, ergonomisch in der Daumenzone) -->
-            <div class="md:hidden fixed left-0 right-0 z-50 flex justify-center px-3.5 sm:px-5 pointer-events-none pb-[calc(2.25rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
+            <div class="md:hidden fixed left-0 right-0 z-50 flex justify-center px-3 sm:px-5 pointer-events-none pb-[calc(1.95rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
                 <div class="w-full max-w-md mx-auto pointer-events-auto">
                     <nav aria-label="Mobile Navigation" class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-[0_22px_50px_-6px_rgba(31,27,22,0.18)]">
                         <!-- Smooth Sliding Liquid Glass Pill (Glider) -->
@@ -6933,7 +7111,7 @@
                         </div>
                     </div>
 
-                    <button type="button" @click="closeModal('isAvatarModalOpen')" class="w-full py-3.5 rounded-full bg-[#1f1b16] hover:bg-[#35302a] !text-white font-black text-sm active:scale-98 transition-all cursor-pointer mt-2 shadow-md flex items-center justify-center">
+                    <button type="button" @click="closeModal('isAvatarModalOpen')" class="w-full py-3.5 rounded-2xl bg-[#1f1b16] hover:bg-[#35302a] !text-white font-black text-sm active:scale-98 transition-all cursor-pointer mt-2 shadow-md flex items-center justify-center">
                         <span class="!text-white">Fertig</span>
                     </button>
                 </div>
@@ -7021,9 +7199,9 @@
                         </div>
                     </div>
 
-                    <div class="pt-4 flex gap-4">
-                        <button type="submit" class="flex-1 btn-accent py-4.5 rounded-full font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
-                        <button type="button" v-if="isSettingsModalOpen" @click="handleDeleteSubject" class="w-16 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
+                    <div class="pt-4 flex gap-3">
+                        <button type="submit" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
+                        <button type="button" v-if="isSettingsModalOpen" @click="handleDeleteSubject" class="w-16 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
                     </div>
                 </form>
             
@@ -7136,11 +7314,11 @@
                         </div>
 
                         <div class="pt-4 flex flex-col sm:flex-row gap-3">
-                            <button type="button" @click="handleSaveGrade" class="flex-1 btn-accent py-4 rounded-full font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform flex items-center justify-center gap-2 shadow-xs">
+                            <button type="button" @click="handleSaveGrade" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform flex items-center justify-center gap-2 shadow-xs">
                                 <i data-lucide="check" class="w-4.5 h-4.5"></i>
                                 <span>Speichern</span>
                             </button>
-                            <button v-if="gradeForm && (gradeForm.id || gradeFormSourceTaskId)" type="button" @click="requestDeleteGrade(gradeForm)" class="py-4 px-6 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 rounded-full font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0">
+                            <button v-if="gradeForm && (gradeForm.id || gradeFormSourceTaskId)" type="button" @click="requestDeleteGrade(gradeForm)" class="py-4 px-6 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 rounded-2xl font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0">
                                 <i data-lucide="trash-2" class="w-4.5 h-4.5"></i>
                                 <span>Note löschen</span>
                             </button>
@@ -7170,7 +7348,7 @@
 
                     <div v-if="!bulkImportParsed || bulkImportParsed.length === 0" class="space-y-4">
                         <textarea v-model="bulkImportText" rows="8" placeholder="20.9. Mathe&#10;22.9. Englisch LK&#10;5.10. Physik" class="w-full bg-black/20 border border-white/5 p-5 rounded-3xl font-medium text-sm text-white placeholder:text-slate-600 modal-input resize-none no-scrollbar"></textarea>
-                        <button @click="parseBulkImportText" :disabled="!bulkImportText.trim()" class="w-full btn-accent py-4.5 rounded-full font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-40">Termine erkennen</button>
+                        <button @click="parseBulkImportText" :disabled="!bulkImportText.trim()" class="w-full btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform disabled:opacity-40">Termine erkennen</button>
                     </div>
 
                     <div v-else class="space-y-4">
@@ -7210,8 +7388,8 @@
                             </div>
                         </div>
                         <div class="flex gap-3 pt-2">
-                            <button @click="bulkImportParsed = []" class="flex-1 bg-white/5 border border-white/10 text-slate-300 py-4 rounded-full font-black uppercase text-xs cursor-pointer active:scale-95 transition-transform">Zurück</button>
-                            <button @click="handleBulkImportSave" :disabled="getValidBulkImportCount() === 0" class="flex-1 btn-accent py-4 rounded-full font-black uppercase text-xs cursor-pointer active:scale-95 transition-transform disabled:opacity-40">Alle eintragen</button>
+                            <button @click="bulkImportParsed = []" class="flex-1 bg-white/5 border border-white/10 text-slate-300 py-4 rounded-2xl font-black uppercase text-xs cursor-pointer active:scale-95 transition-transform">Zurück</button>
+                            <button @click="handleBulkImportSave" :disabled="getValidBulkImportCount() === 0" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-xs cursor-pointer active:scale-95 transition-transform disabled:opacity-40">Alle eintragen</button>
                         </div>
                     </div>
                 </div>
@@ -7270,9 +7448,9 @@
                             </button>
                         </div>
                     </div>
-                    <div class="flex gap-4">
-                        <button @click="handleSaveReportCardGrade(tempReportCardPoints)" class="flex-1 toggle-accent-on text-white py-4.5 rounded-full font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Festlegen</button>
-                        <button @click="handleSaveReportCardGrade(null)" class="flex-1 bg-white/5 border border-white/10 text-slate-400 py-4.5 rounded-full font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Zurücksetzen</button>
+                    <div class="flex gap-3">
+                        <button @click="handleSaveReportCardGrade(tempReportCardPoints)" class="flex-1 toggle-accent-on text-white py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Festlegen</button>
+                        <button @click="handleSaveReportCardGrade(null)" class="flex-1 bg-white/5 border border-white/10 text-slate-400 py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Zurücksetzen</button>
                     </div>
                 </div>
             </div>
@@ -7383,9 +7561,9 @@
                     </div>
                 </div>
 
-                <div v-if="subjects.length > 0" class="shrink-0 p-6 sm:p-8 pt-4 border-t border-white/5 flex gap-4">
-                    <button @click="handleSaveTask" class="flex-1 btn-accent py-4.5 rounded-full font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
-                    <button v-if="taskForm.id" type="button" @click="requestDeleteTask(taskForm)" title="Aufgabe löschen" class="w-16 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-rose-500 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
+                <div v-if="subjects.length > 0" class="shrink-0 p-6 sm:p-8 pt-4 border-t border-white/5 flex gap-3">
+                    <button @click="handleSaveTask" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
+                    <button v-if="taskForm.id" type="button" @click="requestDeleteTask(taskForm)" title="Aufgabe löschen" class="w-16 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-rose-500 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
                 </div>
             </div>
         </div>
@@ -7540,7 +7718,7 @@
 
                 <div class="shrink-0 p-6 sm:p-8 pt-4 border-t border-white/5">
                     <button @click="generatePdfExport" :disabled="!pdfExportSelectedHalfYears || pdfExportSelectedHalfYears.length === 0 || pdfExportGenerating"
-                            class="w-full btn-accent py-4.5 rounded-full font-black uppercase text-sm cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
+                            class="w-full btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
                         <i data-lucide="loader-2" v-if="pdfExportGenerating" class="w-5 h-5 animate-spin"></i>
                         <i data-lucide="file-down" v-else class="w-5 h-5"></i>
                         {{ pdfExportGenerating ? 'Wird erstellt...' : 'PDF erstellen' }}
@@ -7848,7 +8026,7 @@
 
                 <!-- Footer CTA: Speichern Button -->
                 <div class="pt-3 border-t border-[#ede3d8] shrink-0">
-                    <button type="button" @click="saveAppSettings" class="w-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black py-3.5 rounded-full shadow-md text-sm cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all min-h-[48px]">
+                    <button type="button" @click="saveAppSettings" class="w-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black py-3.5 rounded-2xl shadow-md text-sm cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all min-h-[48px]">
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 shrink-0"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
                         <span>Einstellungen speichern</span>
                     </button>
@@ -7946,7 +8124,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-[#ede3d8] shrink-0">
-                    <button type="button" @click="dismissInstallGuide" class="w-full py-3.5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-sm active:scale-98 transition-all cursor-pointer shadow-md flex items-center justify-center gap-2">
+                    <button type="button" @click="dismissInstallGuide" class="w-full py-3.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-sm active:scale-98 transition-all cursor-pointer shadow-md flex items-center justify-center gap-2">
                         <span>Verstanden</span>
                     </button>
                 </div>
@@ -8004,23 +8182,30 @@
 
         <!-- BENACHRICHTIGUNGEN MODAL -->
         <div v-if="isNotificationsOpen" data-modal="isNotificationsOpen" @click.self="closeModal('isNotificationsOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
-            <div class="modal-enter liquid-glass-modal border-t md:border w-full max-w-md md:max-w-2xl rounded-t-[2.5rem] md:rounded-3xl shadow-2xl relative max-h-[88vh] flex flex-col">
+            <div class="modal-enter liquid-glass-modal border-t md:border w-full max-w-md md:max-w-2xl rounded-t-[2.5rem] md:rounded-3xl shadow-2xl relative max-h-[88vh] flex flex-col overflow-hidden">
                 <div class="modal-drag-handle md:hidden shrink-0"
                      @touchstart.stop="modalDragStart($event, 'isNotificationsOpen')"
                      @touchmove.stop="modalDragMove($event)"
                      @touchend.stop="modalDragEnd($event)"></div>
 
-                <button @click="closeModal('isNotificationsOpen')" class="absolute top-6 right-6 w-11 h-11 bg-white/5 border border-white/10 rounded-full flex items-center justify-center text-slate-400 cursor-pointer modal-close-btn z-20">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                </button>
+                <!-- Einheitlicher Modal Header -->
+                <div class="px-6 sm:px-8 pt-4 pb-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0"
+                     @touchstart.stop="modalDragStart($event, 'isNotificationsOpen')" @touchmove.stop="modalDragMove($event)" @touchend.stop="modalDragEnd($event)">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl bg-accent-dim2 text-accent flex items-center justify-center shrink-0 shadow-2xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-xl sm:text-2xl font-black text-white font-['Epilogue'] leading-tight truncate">Benachrichtigungen</h2>
+                            <p class="text-xs text-slate-400 font-medium truncate">Erinnerungen &amp; Freundschaftsanfragen</p>
+                        </div>
+                    </div>
+                    <button @click="closeModal('isNotificationsOpen')" class="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center text-slate-400 cursor-pointer modal-close-btn shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
 
-                <div class="overflow-y-auto no-scrollbar px-6 sm:px-8 pb-12 pt-2 sm:pt-4" @touchstart="modalDragStart($event, 'isNotificationsOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
-                <h2 class="text-2xl font-black text-white mb-2 pr-10 flex items-center gap-3"
-                    @touchstart.stop="modalDragStart($event, 'isNotificationsOpen')" @touchmove.stop="modalDragMove($event)" @touchend.stop="modalDragEnd($event)">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                    Benachrichtigungen
-                </h2>
-                <p class="text-xs text-slate-500 mb-6">Aktivitäten und Freundschaftsanfragen</p>
+                <div class="flex-1 overflow-y-auto no-scrollbar px-6 sm:px-8 pb-8 pt-4" @touchstart="modalDragStart($event, 'isNotificationsOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
 
                 <!-- Erinnerungen (Klausur, Test & Hausaufgaben) & Sperrbildschirm-Push -->
                 <div class="bg-black/20 border border-white/5 rounded-3xl p-5 mb-6 space-y-4">
@@ -8178,7 +8363,7 @@
                     </div>
                 </div>
 
-                <button v-if="unreadNotifications && unreadNotifications.length > 0" @click="markAllNotificationsRead" class="mt-6 w-full bg-white/5 border border-white/10 text-slate-400 py-3.5 rounded-full font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-transform">
+                <button v-if="unreadNotifications && unreadNotifications.length > 0" @click="markAllNotificationsRead" class="mt-6 w-full bg-white/5 border border-white/10 text-slate-400 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-transform">
                     Alle als gelesen markieren
                 </button>
                 </div>
@@ -8193,20 +8378,25 @@
                      @touchmove.stop="modalDragMove($event)"
                      @touchend.stop="modalDragEnd($event)"></div>
 
-                <!-- Header fixiert -->
-                <div class="px-6 sm:px-8 pt-4 pb-4 shrink-0">
-                    <div class="flex items-center justify-between mb-5"
+                <!-- Header fixiert & einheitlich -->
+                <div class="px-6 sm:px-8 pt-4 pb-4 border-b border-white/10 shrink-0">
+                    <div class="flex items-center justify-between gap-3 mb-4"
                          @touchstart.stop="modalDragStart($event, 'isFriendsOpen')" @touchmove.stop="modalDragMove($event)" @touchend.stop="modalDragEnd($event)">
-                        <h2 class="text-2xl font-black text-white flex items-center gap-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-                            Soziales
-                        </h2>
-                        <button @click="closeModal('isFriendsOpen')" class="w-11 h-11 bg-white/5 border border-white/10 rounded-full flex items-center justify-center text-slate-400 cursor-pointer modal-close-btn shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-2xl bg-accent-dim2 text-accent flex items-center justify-center shrink-0 shadow-2xs">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-xl sm:text-2xl font-black text-white font-['Epilogue'] leading-tight truncate">Soziales</h2>
+                                <p class="text-xs text-slate-400 font-medium truncate">Mitschüler finden &amp; Noten vergleichen</p>
+                            </div>
+                        </div>
+                        <button @click="closeModal('isFriendsOpen')" class="w-10 h-10 bg-white/5 border border-white/10 rounded-full flex items-center justify-center text-slate-400 cursor-pointer modal-close-btn shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
                     <!-- Tabs mit gleitender Liquid Glass Glider Animation -->
-                    <div class="relative max-w-sm mx-auto mb-2">
+                    <div class="relative max-w-sm mx-auto">
                         <nav class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs">
                             <div class="liquid-glass-glider pointer-events-none"
                                  :style="{
@@ -8236,7 +8426,7 @@
                 </div>
 
                 <!-- Scrollbarer Inhalt -->
-                <div class="flex-1 overflow-y-auto no-scrollbar px-6 sm:px-8 pb-8" @touchstart="modalDragStart($event, 'isFriendsOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
+                <div class="flex-1 overflow-y-auto no-scrollbar px-6 sm:px-8 pb-8 pt-4" @touchstart="modalDragStart($event, 'isFriendsOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
 
                 <!-- Eingehende Freundschaftsanfragen direkt sichtbar -->
                 <div v-if="friendsTab !== 'compare' && incomingFriendRequests && incomingFriendRequests.length > 0"
@@ -8246,21 +8436,21 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             Eingehende Anfragen ({{ incomingFriendRequests.length }})
                         </p>
-                        <button type="button" @click="isFriendsOpen = false; isNotificationsOpen = true" class="text-[11px] font-bold text-[#6E665E] hover:text-[#1f1b16] underline cursor-pointer">
+                        <button type="button" @click="isFriendsOpen = false; isNotificationsOpen = true" class="text-[11px] font-bold text-slate-400 hover:underline cursor-pointer">
                             Alle Hinweise
                         </button>
                     </div>
                     <div class="space-y-2">
                         <div v-for="req in incomingFriendRequests" :key="req.id"
-                             class="bg-white/60 border border-[#ded5c7] rounded-2xl p-3 flex items-center gap-3">
+                             class="bg-black/20 border border-white/10 rounded-2xl p-3 flex items-center gap-3">
                             <div class="w-10 h-10 rounded-full bg-accent-dim2 text-accent flex items-center justify-center font-black text-sm shrink-0 overflow-hidden">
                                 <img v-if="(req.fromPhotoUrl || getMemberAvatar(req.fromUid)) && isImageAvatar(req.fromPhotoUrl || getMemberAvatar(req.fromUid))" :src="req.fromPhotoUrl || getMemberAvatar(req.fromUid)" class="w-full h-full object-cover" />
                                 <span v-else-if="req.fromPhotoUrl || getMemberAvatar(req.fromUid)" class="text-lg">{{ req.fromPhotoUrl || getMemberAvatar(req.fromUid) }}</span>
                                 <span v-else>{{ req.fromName ? req.fromName[0].toUpperCase() : '?' }}</span>
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="font-bold text-[#1f1b16] text-xs sm:text-sm truncate">{{ req.fromName || 'Mitschüler' }}</p>
-                                <p class="text-[11px] text-[#6E665E]">{{ req.timeAgo || 'Gerade eben' }}</p>
+                                <p class="font-bold text-white text-xs sm:text-sm truncate">{{ req.fromName || 'Mitschüler' }}</p>
+                                <p class="text-[11px] text-slate-400">{{ req.timeAgo || 'Gerade eben' }}</p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" @click="acceptFriendRequest(req)"
@@ -8270,7 +8460,7 @@
                                 <button type="button" @click="declineFriendRequest(req)"
                                         title="Ablehnen"
                                         aria-label="Anfrage ablehnen"
-                                        class="w-8 h-8 bg-[#efe8dc] hover:bg-[#e2d8c7] border border-[#ded5c7] text-[#524d44] rounded-full flex items-center justify-center text-xs font-bold cursor-pointer active:scale-95 transition-all">
+                                        class="w-8 h-8 bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 rounded-full flex items-center justify-center text-xs font-bold cursor-pointer active:scale-95 transition-all">
                                     ✕
                                 </button>
                             </div>
@@ -8281,13 +8471,13 @@
                 <!-- Suchleiste für Mitglieder & Freunde -->
                 <div v-if="(friendsTab === 'members' && allMembers && allMembers.length > 0) || (friendsTab === 'friends' && friends && friends.length > 0)" class="mb-3">
                     <div class="relative flex items-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3.5 text-[#857e72] pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3.5 text-slate-400 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input type="text"
                                v-model="memberSearchQuery"
                                placeholder="Name oder Klasse suchen..."
-                               class="w-full bg-[#efe8dc]/80 border border-[#ded5c7] rounded-2xl pl-9 pr-9 py-2 text-xs font-semibold text-[#1f1b16] placeholder-[#857e72] outline-none focus:border-[#2d694c]" />
+                               class="w-full bg-black/20 border border-white/10 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-semibold text-white placeholder-slate-400 modal-input outline-none focus:border-accent" />
                         <button v-if="memberSearchQuery" type="button" @click="memberSearchQuery = ''" title="Suche leeren"
-                                class="absolute right-2.5 w-6 h-6 rounded-full bg-[#ded5c7]/70 hover:bg-[#ded5c7] text-[#524d44] flex items-center justify-center text-[11px] font-bold cursor-pointer">
+                                class="absolute right-2.5 w-6 h-6 rounded-full bg-white/10 hover:bg-white/15 text-slate-400 flex items-center justify-center text-[11px] font-bold cursor-pointer">
                             ✕
                         </button>
                     </div>
@@ -8792,10 +8982,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 pt-1">
-                    <button type="button" @click="cancelDeleteGrade" class="flex-1 py-3 px-4 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all">
+                    <button type="button" @click="cancelDeleteGrade" class="flex-1 py-3 px-4 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all">
                         Abbrechen
                     </button>
-                    <button type="button" @click="confirmDeleteGrade" class="flex-1 py-3 px-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all shadow-xs">
+                    <button type="button" @click="confirmDeleteGrade" class="flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all shadow-xs">
                         Ja, löschen
                     </button>
                 </div>
@@ -8828,10 +9018,10 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5 pt-1">
-                    <button type="button" @click="cancelDeleteTask" class="flex-1 py-3 px-4 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all">
+                    <button type="button" @click="cancelDeleteTask" class="flex-1 py-3 px-4 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all">
                         Abbrechen
                     </button>
-                    <button type="button" @click="confirmDeleteTask" class="flex-1 py-3 px-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all shadow-xs">
+                    <button type="button" @click="confirmDeleteTask" class="flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all shadow-xs">
                         Ja, löschen
                     </button>
                 </div>
@@ -9042,7 +9232,14 @@
             });
 
         // PWA-Service-Worker-Registrierung für Offline App-Shell & automatische App-Updates beim Öffnen
-        if ('serviceWorker' in navigator) {
+        const isPreviewProxyDomain = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
+        if ('serviceWorker' in navigator && isPreviewProxyDomain) {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+                for (const reg of regs) {
+                    reg.unregister().catch(() => {});
+                }
+            }).catch(() => {});
+        } else if ('serviceWorker' in navigator) {
             let hadPriorController = !!navigator.serviceWorker.controller;
             let lastSwUpdateCheckAt = 0;
             navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -9319,29 +9516,140 @@
                     }
                     if (tab !== 'upcoming' && tab !== 'past') exitTaskSelectionMode();
                 });
-                // Stundenplan: pro Wochentag eine Liste von Fach-IDs, tageweise erfasst
+                // Stundenplan: pro Wochentag eine Liste von Fach-IDs, optional mit A/B-Wochen & Slot-Metadaten
                 const weekdayKeys = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
                 const weekdayLabels = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag', sa: 'Samstag', so: 'Sonntag' };
-                const timetable = ref({ mo: [], di: [], mi: [], do: [], fr: [], sa: [], so: [] });
+                const emptyTimetableWeek = () => ({ mo: [], di: [], mi: [], do: [], fr: [], sa: [], so: [] });
+                const timetable = ref(emptyTimetableWeek());
+                const timetableWeekB = ref(emptyTimetableWeek());
+                const timetableABEnabled = ref(false);
+                const timetableActiveWeekMode = ref('auto'); // 'auto' | 'A' | 'B'
+                const timetableEditWeek = ref('A');
                 const timetableEditDay = ref('mo');
+                const timetableSlotMeta = ref({});
+                const subjectSearchQuery = ref('');
+                const plannerSearchQuery = ref('');
+
+                const getIsoWeekNumber = (dateInput = new Date()) => {
+                    const d = dateInput instanceof Date
+                        ? new Date(Date.UTC(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate()))
+                        : new Date(String(dateInput) + 'T00:00:00Z');
+                    if (Number.isNaN(d.getTime())) return 1;
+                    const dayNum = d.getUTCDay() || 7;
+                    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+                    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+                    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7) || 1;
+                };
+
+                const resolveTimetableWeekForDate = (dateInput = new Date()) => {
+                    if (!timetableABEnabled.value) return 'A';
+                    if (timetableActiveWeekMode.value === 'A' || timetableActiveWeekMode.value === 'B') {
+                        return timetableActiveWeekMode.value;
+                    }
+                    return getIsoWeekNumber(dateInput) % 2 === 1 ? 'A' : 'B';
+                };
+
+                const currentEffectiveTimetableWeek = computed(() => resolveTimetableWeekForDate(new Date()));
+
+                const getTimetableMapForWeek = (week = 'A') => {
+                    return week === 'B' ? (timetableWeekB.value || emptyTimetableWeek()) : (timetable.value || emptyTimetableWeek());
+                };
+
+                const buildTimetableSlotMetaKey = (week, day, subjectId) => {
+                    const w = week === 'B' ? 'B' : 'A';
+                    return `${w}_${day}_${subjectId}`;
+                };
+
+                const getTimetableSlotMeta = (week, day, subjectId) => {
+                    const key = buildTimetableSlotMetaKey(week, day, subjectId);
+                    const entry = timetableSlotMeta.value?.[key];
+                    return {
+                        time: typeof entry?.time === 'string' ? entry.time : '',
+                        room: typeof entry?.room === 'string' ? entry.room : '',
+                        teacher: typeof entry?.teacher === 'string' ? entry.teacher : ''
+                    };
+                };
+
                 const saveTimetable = async () => {
                     const uid = user.value?.uid || auth.currentUser?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
                     if (!uid) return;
-                    const ttPayload = sanitizeFirestoreValue({ timetable: timetable.value });
+                    const ttPayload = sanitizeFirestoreValue({
+                        timetable: timetable.value,
+                        timetableWeekB: timetableWeekB.value,
+                        timetableABEnabled: Boolean(timetableABEnabled.value),
+                        timetableActiveWeekMode: timetableActiveWeekMode.value || 'auto',
+                        timetableSlotMeta: timetableSlotMeta.value || {}
+                    });
                     enqueueConfigPatch(uid, 'timetable', ttPayload);
                     flushPendingUserOps(uid);
                 };
-                const toggleTimetableSubject = (day, subjectId) => {
-                    const list = timetable.value[day] || [];
+
+                const toggleTimetableABEnabled = () => {
+                    const nextVal = !timetableABEnabled.value;
+                    timetableABEnabled.value = nextVal;
+                    if (nextVal) {
+                        const weekBHasEntries = weekdayKeys.some(k => Array.isArray(timetableWeekB.value?.[k]) && timetableWeekB.value[k].length > 0);
+                        if (!weekBHasEntries) {
+                            const cloned = {};
+                            weekdayKeys.forEach(k => {
+                                cloned[k] = Array.isArray(timetable.value?.[k]) ? [...timetable.value[k]] : [];
+                            });
+                            timetableWeekB.value = cloned;
+                        }
+                    } else {
+                        timetableEditWeek.value = 'A';
+                    }
+                    saveTimetable();
+                };
+
+                const setTimetableActiveWeekMode = (mode) => {
+                    if (mode !== 'auto' && mode !== 'A' && mode !== 'B') return;
+                    timetableActiveWeekMode.value = mode;
+                    saveTimetable();
+                };
+
+                const updateTimetableSlotMeta = (week, day, subjectId, field, value) => {
+                    if (!day || !subjectId || !['time', 'room', 'teacher'].includes(field)) return;
+                    const key = buildTimetableSlotMetaKey(week, day, subjectId);
+                    const prev = getTimetableSlotMeta(week, day, subjectId);
+                    const updatedEntry = { ...prev, [field]: String(value || '').trim() };
+                    const nextMeta = { ...(timetableSlotMeta.value || {}) };
+                    if (!updatedEntry.time && !updatedEntry.room && !updatedEntry.teacher) {
+                        delete nextMeta[key];
+                    } else {
+                        nextMeta[key] = updatedEntry;
+                    }
+                    timetableSlotMeta.value = nextMeta;
+                    saveTimetable();
+                };
+
+                const moveTimetableSubject = (day, slotIdx, delta, week = 'A') => {
+                    const targetRef = week === 'B' ? timetableWeekB : timetable;
+                    const list = [...(targetRef.value?.[day] || [])];
+                    const nextIdx = slotIdx + delta;
+                    if (slotIdx < 0 || nextIdx < 0 || slotIdx >= list.length || nextIdx >= list.length) return;
+                    const [moved] = list.splice(slotIdx, 1);
+                    list.splice(nextIdx, 0, moved);
+                    targetRef.value = { ...targetRef.value, [day]: list };
+                    saveTimetable();
+                };
+
+                const toggleTimetableSubject = (day, subjectId, week = 'A') => {
+                    const targetRef = week === 'B' ? timetableWeekB : timetable;
+                    const list = [...(targetRef.value?.[day] || [])];
                     const idx = list.indexOf(subjectId);
                     if (idx === -1) list.push(subjectId); else list.splice(idx, 1);
-                    timetable.value = { ...timetable.value, [day]: list };
+                    targetRef.value = { ...targetRef.value, [day]: list };
                     saveTimetable();
                 };
                 // Liefert die Wochentage (Kürzel), an denen ein Fach laut Stundenplan stattfindet
                 const timetableDaysForSubject = (subjectId) => {
                     if (!subjectId) return [];
-                    return weekdayKeys.filter(k => (timetable.value[k] || []).includes(subjectId));
+                    return weekdayKeys.filter(k => {
+                        const inA = (timetable.value?.[k] || []).includes(subjectId);
+                        const inB = timetableABEnabled.value && (timetableWeekB.value?.[k] || []).includes(subjectId);
+                        return inA || inB;
+                    });
                 };
                 // Wochentag-Kürzel (mo..so) für ein Datum-String YYYY-MM-DD, für die Stundenplan-Anzeige im Datepicker
                 const weekdayKeyForDate = (dateStr) => {
@@ -9359,15 +9667,16 @@
                     const subjectId = datePickerRelevantSubjectId.value;
                     if (!subjectId) return false;
                     const key = weekdayKeyForDate(dateStr);
-                    return (timetable.value[key] || []).includes(subjectId);
+                    const week = resolveTimetableWeekForDate(dateStr);
+                    return (getTimetableMapForWeek(week)?.[key] || []).includes(subjectId);
                 };
-                const plannerFilter = ref(['Test', 'Klausur']);
+                const plannerFilter = ref(['Klausur', 'Test', 'Hausaufgabe']);
                 const toggleFilterType = (type) => {
-                    if (plannerFilter.value.length === 2) { plannerFilter.value = [type]; return; }
+                    if (plannerFilter.value.length === 3) { plannerFilter.value = [type]; return; }
                     const idx = plannerFilter.value.indexOf(type);
                     if (idx === -1) plannerFilter.value = [...plannerFilter.value, type];
                     else if (plannerFilter.value.length > 1) plannerFilter.value = plannerFilter.value.filter(t => t !== type);
-                    else plannerFilter.value = ['Test', 'Klausur'];
+                    else plannerFilter.value = ['Klausur', 'Test', 'Hausaufgabe'];
                 };
 
                 const computeCurrentHalfYear = (classNum, sYear) => {
@@ -9686,6 +9995,12 @@
                             if (parsedConfig.gradeSystem) { gradeSystem.value = parsedConfig.gradeSystem; tempGradeSystem.value = parsedConfig.gradeSystem; }
                             if (parsedConfig.userAvatar) userAvatar.value = parsedConfig.userAvatar;
                             if (parsedConfig.timetable) timetable.value = { ...timetable.value, ...parsedConfig.timetable };
+                            if (parsedConfig.timetableWeekB) timetableWeekB.value = { ...timetableWeekB.value, ...parsedConfig.timetableWeekB };
+                            if (typeof parsedConfig.timetableABEnabled === 'boolean') timetableABEnabled.value = parsedConfig.timetableABEnabled;
+                            if (typeof parsedConfig.timetableActiveWeekMode === 'string') timetableActiveWeekMode.value = parsedConfig.timetableActiveWeekMode;
+                            if (parsedConfig.timetableSlotMeta && typeof parsedConfig.timetableSlotMeta === 'object') {
+                                timetableSlotMeta.value = { ...parsedConfig.timetableSlotMeta };
+                            }
                             if (parsedConfig.theme) localStorage.setItem('schooly_theme', parsedConfig.theme);
                             if (typeof parsedConfig.colorMode === 'string') applyColorMode(parsedConfig.colorMode);
                             else if (typeof parsedConfig.darkMode === 'boolean') applyColorMode(parsedConfig.darkMode);
@@ -11463,17 +11778,24 @@
 
                     const todayWeekdayKey = weekdayKeys[(today.getDay() + 6) % 7] || 'mo';
                     const weekdayShortMap = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
-                    const rawLessons = Array.isArray(timetable.value?.[todayWeekdayKey]) ? timetable.value[todayWeekdayKey] : [];
+                    const activeTimetableWeek = resolveTimetableWeekForDate(today);
+                    const rawLessons = Array.isArray(getTimetableMapForWeek(activeTimetableWeek)?.[todayWeekdayKey])
+                        ? getTimetableMapForWeek(activeTimetableWeek)[todayWeekdayKey]
+                        : [];
                     const lessonsToday = [];
                     rawLessons.forEach((sid, idx) => {
                         const subj = (subjects.value || []).find((s) => s.id === sid);
                         if (!subj) return;
+                        const meta = getTimetableSlotMeta(activeTimetableWeek, todayWeekdayKey, sid);
                         lessonsToday.push({
                             id: String(subj.id),
                             name: String(subj.name || 'Fach'),
                             color: String(subj.color || '#2d694c'),
                             isLK: Boolean(subj.isLK),
                             slot: idx + 1,
+                            time: meta.time,
+                            room: meta.room,
+                            teacher: meta.teacher,
                         });
                     });
 
@@ -11528,6 +11850,8 @@
                             weekdayKey: todayWeekdayKey,
                             weekdayLabel: weekdayLabels[todayWeekdayKey] || 'Montag',
                             weekdayShort: weekdayShortMap[todayWeekdayKey] || 'Mo',
+                            activeWeek: activeTimetableWeek,
+                            abEnabled: Boolean(timetableABEnabled.value),
                             lessons: lessonsToday,
                         },
                         reminders: {
@@ -12813,6 +13137,12 @@
                     }
                     if (data.theme) loadTheme(data.theme);
                     if (data.timetable) timetable.value = { ...timetable.value, ...data.timetable };
+                    if (data.timetableWeekB) timetableWeekB.value = { ...timetableWeekB.value, ...data.timetableWeekB };
+                    if (typeof data.timetableABEnabled === 'boolean') timetableABEnabled.value = data.timetableABEnabled;
+                    if (typeof data.timetableActiveWeekMode === 'string') timetableActiveWeekMode.value = data.timetableActiveWeekMode;
+                    if (data.timetableSlotMeta && typeof data.timetableSlotMeta === 'object') {
+                        timetableSlotMeta.value = { ...data.timetableSlotMeta };
+                    }
                     if (typeof data.examRemindersEnabled === 'boolean') examRemindersEnabled.value = data.examRemindersEnabled;
                     if (typeof data.examReminderDays === 'number') examReminderDays.value = data.examReminderDays;
                     if (Array.isArray(data.examReminderDaysList) && data.examReminderDaysList.length > 0) {
@@ -14436,10 +14766,16 @@
                     const localStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
                     const dowKeys = ['so','mo','di','mi','do','fr','sa'];
                     const todayKey = dowKeys[now.getDay()];
-                    const lessonSubjectIds = timetable.value[todayKey] || [];
-                    const lessons = lessonSubjectIds.map(id => subjects.value.find(s => s.id === id)).filter(Boolean);
+                    const activeWeek = resolveTimetableWeekForDate(now);
+                    const lessonSubjectIds = getTimetableMapForWeek(activeWeek)?.[todayKey] || [];
+                    const lessons = lessonSubjectIds.map(id => {
+                        const subj = subjects.value.find(s => s.id === id);
+                        if (!subj) return null;
+                        const meta = getTimetableSlotMeta(activeWeek, todayKey, id);
+                        return { ...subj, ...meta };
+                    }).filter(Boolean);
                     const tasksToday = [...enrichedTasks.value.filter(t => t.date === localStr && !t.done), ...googleEvents.value.filter(t => t.date === localStr)];
-                    return { lessons, tasksToday, dateStr: localStr };
+                    return { lessons, tasksToday, dateStr: localStr, activeWeek };
                 });
 
 
@@ -14886,21 +15222,27 @@
                     }).sort((a, b) => parseDateNum(b.date) - parseDateNum(a.date));
                 });
 
-                const filteredUpcomingTasks = computed(() => {
-                    let list = upcomingTasks.value;
-                    if (plannerFilter.value.length !== 2) {
+                const applyPlannerSearchAndFilter = (sourceList) => {
+                    let list = sourceList || [];
+                    if (plannerFilter.value.length !== 3) {
                         list = list.filter(t => plannerFilter.value.includes(t.type));
                     }
+                    const q = (plannerSearchQuery.value || '').trim().toLowerCase();
+                    if (q) {
+                        list = list.filter(t => {
+                            const title = String(t.title || '').toLowerCase();
+                            const subjName = String(t.subject?.name || '').toLowerCase();
+                            const typ = String(t.type || '').toLowerCase();
+                            const notes = String(t.notes || '').toLowerCase();
+                            return title.includes(q) || subjName.includes(q) || typ.includes(q) || notes.includes(q);
+                        });
+                    }
                     return list;
-                });
+                };
 
-                const filteredPastTasks = computed(() => {
-                    let list = pastTasks.value;
-                    if (plannerFilter.value.length !== 2) {
-                        list = list.filter(t => plannerFilter.value.includes(t.type));
-                    }
-                    return list;
-                });
+                const filteredUpcomingTasks = computed(() => applyPlannerSearchAndFilter(upcomingTasks.value));
+
+                const filteredPastTasks = computed(() => applyPlannerSearchAndFilter(pastTasks.value));
 
                 const calendarDays = computed(() => {
                     const days = [];
@@ -15107,8 +15449,14 @@
                     const jsDay = d.getDay(); // 0=So, 1=Mo, ..., 6=Sa
                     const dowKeys = ['so','mo','di','mi','do','fr','sa'];
                     const dayKey = dowKeys[jsDay];
-                    const ids = (timetable.value || {})[dayKey] || [];
-                    return ids.map(id => (subjects.value || []).find(s => s.id === id)).filter(Boolean);
+                    const week = resolveTimetableWeekForDate(selectedCalendarDate.value);
+                    const ids = getTimetableMapForWeek(week)?.[dayKey] || [];
+                    return ids.map(id => {
+                        const subj = (subjects.value || []).find(s => s.id === id);
+                        if (!subj) return null;
+                        const meta = getTimetableSlotMeta(week, dayKey, id);
+                        return { ...subj, ...meta };
+                    }).filter(Boolean);
                 });
 
                 // Sub-Navigation Glider Indices
@@ -15435,12 +15783,39 @@
                 const cancelDeleteTask = () => {
                     pendingDeleteTask.value = null;
                 };
+                const restoreDeletedTasks = async (snapshotTasks) => {
+                    const list = Array.isArray(snapshotTasks) ? snapshotTasks.filter(t => t && t.id) : [];
+                    if (!list.length) return;
+                    const existingIds = new Set((tasks.value || []).map(t => t.id));
+                    const toRestore = list.filter(t => !existingIds.has(t.id));
+                    if (!toRestore.length) return;
+                    tasks.value = [...(tasks.value || []), ...toRestore];
+                    const activeUid = getActiveUid();
+                    if (activeUid) {
+                        try { localStorage.setItem('sf_tasks_' + activeUid, JSON.stringify(tasks.value)); } catch (_) {}
+                        toRestore.forEach(t => {
+                            if (!String(t.id).startsWith('local_')) {
+                                const { id: _dropId, subject: _dropSubj, ...payload } = t;
+                                enqueuePendingOp(activeUid, {
+                                    key: `task:${t.id}`,
+                                    opType: 'upsert_task',
+                                    taskId: t.id,
+                                    data: sanitizeFirestoreValue(payload)
+                                });
+                            }
+                        });
+                        await flushPendingUserOps(activeUid);
+                    }
+                    nextTick(refreshIcons);
+                };
+
                 const confirmDeleteTask = async () => {
                     const target = pendingDeleteTask.value;
                     pendingDeleteTask.value = null;
                     if (!target) return;
                     if (target.isBulk && Array.isArray(target.ids)) {
                         const idSet = new Set(target.ids);
+                        const deletedSnapshot = (tasks.value || []).filter(t => idSet.has(t.id)).map(t => ({ ...t }));
                         tasks.value = (tasks.value || []).filter(t => !idSet.has(t.id));
                         const activeUid = getActiveUid();
                         if (activeUid) {
@@ -15451,6 +15826,13 @@
                             await flushPendingUserOps(activeUid);
                         }
                         exitTaskSelectionMode();
+                        if (deletedSnapshot.length > 0) {
+                            showToast(`${deletedSnapshot.length} Aufgaben gelöscht`, {
+                                actionLabel: 'Rückgängig',
+                                duration: 5000,
+                                onAction: () => restoreDeletedTasks(deletedSnapshot)
+                            });
+                        }
                     } else if (target.id) {
                         await handleDeleteTask(target.id);
                     }
@@ -15458,6 +15840,8 @@
 
                 const handleDeleteTask = async (taskId) => {
                     if (!taskId) return;
+                    const existingTask = (tasks.value || []).find(t => t.id === taskId);
+                    const deletedSnapshot = existingTask ? { ...existingTask } : null;
                     tasks.value = (tasks.value || []).filter(t => t.id !== taskId);
                     const activeUid = getActiveUid();
                     if (activeUid) {
@@ -15467,6 +15851,13 @@
                     if (activeUid && !String(taskId).startsWith('local_')) {
                         enqueuePendingOp(activeUid, { key: `task:${taskId}`, opType: 'delete_task', taskId });
                         await flushPendingUserOps(activeUid);
+                    }
+                    if (deletedSnapshot) {
+                        showToast(`${deletedSnapshot.type || 'Aufgabe'} gelöscht`, {
+                            actionLabel: 'Rückgängig',
+                            duration: 5000,
+                            onAction: () => restoreDeletedTasks([deletedSnapshot])
+                        });
                     }
                 };
 
@@ -15514,9 +15905,10 @@
                     results.forEach(r => {
                         if (!r.date || !r.subjectId) return;
                         const key = weekdayKeyForDate(r.date);
+                        const week = resolveTimetableWeekForDate(r.date);
+                        const dayLessons = getTimetableMapForWeek(week)?.[key] || [];
                         // Nur warnen, wenn für diesen Wochentag überhaupt ein Stundenplan hinterlegt ist
-                        const hasAnyTimetableForDay = (timetable.value[key] || []).length > 0;
-                        if (hasAnyTimetableForDay && !(timetable.value[key] || []).includes(r.subjectId)) {
+                        if (dayLessons.length > 0 && !dayLessons.includes(r.subjectId)) {
                             r.timetableWarning = true;
                         }
                     });
@@ -15529,8 +15921,9 @@
                     let timetableWarning = false;
                     if (item.date && subjectId) {
                         const key = weekdayKeyForDate(item.date);
-                        const hasAnyTimetableForDay = (timetable.value[key] || []).length > 0;
-                        timetableWarning = hasAnyTimetableForDay && !(timetable.value[key] || []).includes(subjectId);
+                        const week = resolveTimetableWeekForDate(item.date);
+                        const dayLessons = getTimetableMapForWeek(week)?.[key] || [];
+                        timetableWarning = dayLessons.length > 0 && !dayLessons.includes(subjectId);
                     }
                     bulkImportParsed.value[idx] = { ...item, subjectId, subjectName: sub?.name || '', matched: true, timetableWarning };
                     nextTick(refreshIcons);
@@ -15540,8 +15933,9 @@
                     let timetableWarning = false;
                     if (dateStr && item.subjectId) {
                         const key = weekdayKeyForDate(dateStr);
-                        const hasAnyTimetableForDay = (timetable.value[key] || []).length > 0;
-                        timetableWarning = hasAnyTimetableForDay && !(timetable.value[key] || []).includes(item.subjectId);
+                        const week = resolveTimetableWeekForDate(dateStr);
+                        const dayLessons = getTimetableMapForWeek(week)?.[key] || [];
+                        timetableWarning = dayLessons.length > 0 && !dayLessons.includes(item.subjectId);
                     }
                     bulkImportParsed.value[idx] = { ...item, date: dateStr || null, timetableWarning };
                     nextTick(refreshIcons);
@@ -17284,11 +17678,13 @@
                 const goalTargetPoints = ref(gradeSystem.value === '6' ? 2 : 10);
                 watch(gradeSystem, (v) => { goalTargetPoints.value = v === '6' ? 2 : 10; });
                 const goalCategory = ref('other'); // 'exam' | 'other'
+                const goalUpcomingCount = ref(1); // 1 | 2 | 3
                 watch(selectedSubject, (s) => {
                     if (!s) return;
                     const resolvedW = getExamWeightFor(s, selectedHalfYear.value);
                     if (resolvedW === 0) goalCategory.value = 'other';
                     else if (resolvedW === 100) goalCategory.value = 'exam';
+                    goalUpcomingCount.value = 1;
                     subjectDetailGradeTab.value = 'all';
                     nextTick(() => { triggerCharts(); refreshIcons(); });
                 });
@@ -17301,39 +17697,42 @@
                     if (!s) return { status: 'no-data' };
                     const wE = (s.examWeight ?? 50) / 100, wO = 1 - wE;
                     const category = (wE === 0) ? 'other' : (wO === 0) ? 'exam' : goalCategory.value;
-                    if (category === 'exam' && wE === 0) return { status: 'not-applicable' };
-                    if (category === 'other' && wO === 0) return { status: 'not-applicable' };
+                    if (category === 'exam' && wE === 0) return { status: 'not-applicable', category };
+                    if (category === 'other' && wO === 0) return { status: 'not-applicable', category };
 
                     const grades = (s.semesterGrades || []).filter(g => !g.pending);
                     const exams = grades.filter(g => g.type === 'Klausur');
                     const others = grades.filter(g => g.type !== 'Klausur');
                     const sumE = exams.reduce((a, b) => a + b.points, 0), nE = exams.length;
                     const sumO = others.reduce((a, b) => a + b.points, 0), nO = others.length;
-                    const target = goalTargetPoints.value;
+                    const target = Number(goalTargetPoints.value) || (gradeSystem.value === '6' ? 2 : 10);
+                    const count = [1, 2, 3].includes(Number(goalUpcomingCount.value)) ? Number(goalUpcomingCount.value) : 1;
 
                     let neededAvg;
                     if (category === 'exam') {
                         const otherAvg = nO > 0 ? sumO / nO : null;
-                        const newN = nE + 1;
-                        neededAvg = (otherAvg === null || wO === 0)
+                        const newN = nE + count;
+                        const reqTotal = (otherAvg === null || wO === 0)
                             ? (target * newN - sumE)
                             : (((target - otherAvg * wO) / wE) * newN - sumE);
+                        neededAvg = reqTotal / count;
                     } else {
                         const examAvg = nE > 0 ? sumE / nE : null;
-                        const newN = nO + 1;
-                        neededAvg = (examAvg === null || wE === 0)
+                        const newN = nO + count;
+                        const reqTotal = (examAvg === null || wE === 0)
                             ? (target * newN - sumO)
                             : (((target - examAvg * wE) / wO) * newN - sumO);
+                        neededAvg = reqTotal / count;
                     }
 
                     const best = gradeSystem.value === '6' ? 1 : 15;
                     const worst = gradeSystem.value === '6' ? 6 : 0;
                     const isUnreachable = gradeSystem.value === '6' ? neededAvg < best : neededAvg > best;
                     const isTrivial = gradeSystem.value === '6' ? neededAvg > worst : neededAvg < worst; // selbst die schlechteste Note würde reichen
-                    if (isUnreachable) return { status: 'unreachable' };
+                    if (isUnreachable) return { status: 'unreachable', category, count };
 
                     const clamped = gradeSystem.value === '6' ? Math.max(best, Math.min(worst, neededAvg)) : Math.min(best, Math.max(worst, neededAvg));
-                    return { status: isTrivial ? 'trivial' : 'ok', neededAvg: clamped, category, wE, wO };
+                    return { status: isTrivial ? 'trivial' : 'ok', neededAvg: clamped, category, count, wE, wO };
                 });
                 
                 const subjectDetailGradeTab = ref('all'); // 'all' | 'exam' | 'other'
@@ -17388,8 +17787,18 @@
 
                 const sortedSubjectsList = computed(() => {
                     let list = [...(processedData.value?.semesterSubjects || [])];
-                    if (subjectFilter.value === 'lk') list = list.filter(s => isLKSubject(s));
-                    else if (subjectFilter.value === 'gk') list = list.filter(s => !isLKSubject(s));
+                    if (gradeSystem.value !== '6') {
+                        if (subjectFilter.value === 'lk') list = list.filter(s => isLKSubject(s));
+                        else if (subjectFilter.value === 'gk') list = list.filter(s => !isLKSubject(s));
+                    }
+                    const q = (subjectSearchQuery.value || '').trim().toLowerCase();
+                    if (q) {
+                        list = list.filter(s => {
+                            const name = String(s.name || '').toLowerCase();
+                            const courseTag = isLKSubject(s) ? 'lk leistungskurs' : 'gk grundkurs';
+                            return name.includes(q) || courseTag.includes(q);
+                        });
+                    }
                     return list.sort((a, b) => (b.reportCardGrade ?? b.finalPoints ?? 0) - (a.reportCardGrade ?? a.finalPoints ?? 0));
                 });
 
@@ -17650,6 +18059,46 @@
                     }
                 };
 
+                const restoreDeletedGrade = async (snapshot) => {
+                    const uid = getActiveUid();
+                    if (!uid || !snapshot || !snapshot.subId) return;
+                    const { subId, collName, grade, sourceTask } = snapshot;
+
+                    if (sourceTask && sourceTask.id) {
+                        await restoreDeletedTasks([sourceTask]);
+                    }
+                    if (!grade) return;
+
+                    const liveSubject = (subjects.value || []).find(s => s.id === subId);
+                    if (!liveSubject) return;
+                    const existingGrades = [...(liveSubject.grades || [])];
+                    const alreadyPresent = grade.id && existingGrades.some(g => g.id === grade.id);
+                    if (!alreadyPresent) {
+                        const nextGrades = [...existingGrades, grade];
+                        const sIdx = subjects.value.findIndex(s => s.id === subId);
+                        if (sIdx !== -1) {
+                            subjects.value[sIdx] = { ...subjects.value[sIdx], grades: nextGrades };
+                            subjects.value = [...subjects.value];
+                        }
+                        if (selectedSubject.value?.id === subId) {
+                            selectedSubject.value = { ...liveSubject, grades: nextGrades };
+                        }
+                        try { localStorage.setItem('sf_subjects_' + uid, JSON.stringify(subjects.value)); } catch (_) {}
+                        const gradeId = grade.id || generateStableId('g');
+                        const restoredGrade = sanitizeFirestoreValue({ ...grade, id: gradeId, updatedAt: Date.now() });
+                        enqueuePendingOp(uid, {
+                            key: `grade:${collName}:${subId}:${gradeId}`,
+                            opType: 'upsert_grade',
+                            collName,
+                            subjectId: subId,
+                            gradeId,
+                            grade: restoredGrade
+                        });
+                        await flushPendingUserOps(uid);
+                    }
+                    nextTick(refreshIcons);
+                };
+
                 const handleDeleteGrade = async (gradeOrId) => {
                     const uid = getActiveUid();
                     if (!selectedSubject.value) return;
@@ -17679,7 +18128,10 @@
                     }
 
                     // Falls es sich um eine Planer-Klausur handelt:
+                    let removedSourceTask = null;
                     if (sourceTaskId && uid) {
+                        const foundTask = (tasks.value || []).find(t => t.id === sourceTaskId);
+                        if (foundTask) removedSourceTask = { ...foundTask };
                         tasks.value = (tasks.value || []).filter(t => t.id !== sourceTaskId);
                         try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
                         enqueuePendingOp(uid, { key: `task:${sourceTaskId}`, opType: 'delete_task', taskId: sourceTaskId });
@@ -17693,11 +18145,13 @@
                     const existingGrades = liveSubject.grades || [];
                     let removed = false;
                     let removedGradeId = targetId;
+                    let removedGradeSnapshot = null;
                     const filtered = existingGrades.filter(g => {
                         if (removed) return true; // Nur eine Note entfernen bei exakten Duplikaten
                         if (targetId && g.id && g.id === targetId) {
                             removed = true;
                             removedGradeId = g.id;
+                            removedGradeSnapshot = { ...g };
                             return false;
                         }
                         const pointsMatch = Number(g.points) === Number(targetPoints);
@@ -17707,6 +18161,7 @@
                         if (pointsMatch && dateMatch && (labelMatch || typeMatch)) {
                             removed = true;
                             if (g.id) removedGradeId = g.id;
+                            removedGradeSnapshot = { ...g };
                             return false;
                         }
                         return true;
@@ -17743,6 +18198,15 @@
 
                     if (uid) {
                         await flushPendingUserOps(uid);
+                    }
+
+                    if (removedGradeSnapshot || removedSourceTask) {
+                        const undoPayload = { subId, collName, grade: removedGradeSnapshot, sourceTask: removedSourceTask };
+                        showToast(removedSourceTask && !removedGradeSnapshot ? 'Termin entfernt' : 'Note gelöscht', {
+                            actionLabel: 'Rückgängig',
+                            duration: 5000,
+                            onAction: () => restoreDeletedGrade(undoPayload)
+                        });
                     }
                 };
 
@@ -18045,7 +18509,8 @@
                     const defaultVal = newSys === '6' ? 3 : 10;
                     if (gradeForm.value.points > maxVal) gradeForm.value.points = defaultVal;
                     if (tempReportCardPoints.value > maxVal) tempReportCardPoints.value = defaultVal;
-                });
+                    if (newSys === '6') subjectFilter.value = 'all';
+                }, { immediate: true });
 
                 watch([currentTab, plannerTab, insightsSubTab, plannerFilter, selectedHalfYear, selectedSubject, subjects, tasks, startYear, subjectFilter], () => { 
                     refreshIcons(); 
@@ -18116,9 +18581,10 @@
                 });
                 watch(plannerTab, () => nextTick(refreshIcons));
                 watch(calendarViewMode, () => nextTick(refreshIcons));
+                watch([plannerSearchQuery, timetableABEnabled, timetableEditWeek, timetableActiveWeekMode], () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
@@ -18580,9 +19046,9 @@
 
                     halfYears, colorOptions, subjectIcons, user, isOnline, pendingSyncCount, syncingNow, syncNeedsRelogin, manualSyncNow, handleReloginPrompt, authLoading, isRegistering, email, password, inviteCode, authError, loading, showPassword, togglePasswordVisibility,
                     isOnboarding, onboardingName, onboardingStartYear, onboardingCurrentClass, onboardingGradeSystem, onboardingError, submitOnboarding,
-                    currentTab, plannerTab, plannerFilter, toggleFilterType, selectedHalfYear, setHalfYear, selectedSubject, openSubject, closeSubject, onSubjectMorphEnter, onSubjectMorphLeave, lkBonusActive, subjectFilter, activeSubjectFilterIndex, activePlannerSubNavIndex, activeFriendsSubNavIndex, isLKSubject,
+                    currentTab, plannerTab, plannerFilter, plannerSearchQuery, subjectSearchQuery, toggleFilterType, selectedHalfYear, setHalfYear, selectedSubject, openSubject, closeSubject, onSubjectMorphEnter, onSubjectMorphLeave, lkBonusActive, subjectFilter, activeSubjectFilterIndex, activePlannerSubNavIndex, activeFriendsSubNavIndex, isLKSubject,
                     isSubjectModalOpen, isSettingsModalOpen, isGradeModalOpen, isReportCardModalOpen, isTaskModalOpen,
-                    subjectForm, gradeForm, taskForm, tempReportCardPoints, processedData, activeSubjectData, sortedGrades, yearTrendData, goalTargetPoints, goalCategory, goalCalculation,
+                    subjectForm, gradeForm, taskForm, tempReportCardPoints, processedData, activeSubjectData, sortedGrades, yearTrendData, goalTargetPoints, goalCategory, goalUpcomingCount, goalCalculation,
                     sortedSubjectsList, subjects, formatNumber, formatDate, progressColor, taskTypeBadge, taskDotClass, isToday, handleAuth, handleLogout, adjustColor, getSubjectIconSvg,
                     openAddSubjectModal, openSettingsModal, closeSubjectModal, openAddGradeModal, openEditGradeModal, openReportCardModal, openGradeFromPlannerTask,
                     handleSaveSubject, handleDeleteSubject, handleSaveGrade, handleDeleteGrade, pendingDeleteGrade, requestDeleteGrade, cancelDeleteGrade, confirmDeleteGrade, handleSaveReportCardGrade,
@@ -18604,7 +19070,9 @@
                     isInstallGuideModalOpen, triggerInstall, dismissInstallGuide, isInstalled, isIOS, isInIframe, currentAppUrl, isAppSettingsModalOpen, startYear, tempStartYear, saveAppSettings, handleForgotPassword, handleDeleteAccount,
                     displayName, welcomeMessage, selectedCalendarDate, selectedDayTasks, selectCalendarDay,
                     selectedDayFocusTasks, otherWeekUpcomingTasks, selectedDayFormattedLong, selectedDayFormattedShort, selectedDayTimetableLessons,
-                    weekdayKeys, weekdayLabels, timetable, timetableEditDay, toggleTimetableSubject, timetableDaysForSubject, subjectOccursOnDate, datePickerRelevantSubjectId,
+                    weekdayKeys, weekdayLabels, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableEditWeek, timetableEditDay, timetableSlotMeta,
+                    currentEffectiveTimetableWeek, toggleTimetableABEnabled, setTimetableActiveWeekMode, getTimetableMapForWeek, getTimetableSlotMeta, updateTimetableSlotMeta, moveTimetableSubject,
+                    toggleTimetableSubject, timetableDaysForSubject, subjectOccursOnDate, datePickerRelevantSubjectId,
                     tabUpcoming, tabPast, tabTimetable, tabCalendar, plannerIndicator,
                     handlePlannerTouchStart, handlePlannerTouchMove, handlePlannerTouchEnd,
                     currentClass, tempCurrentClass, gradeSystem, tempGradeSystem, abiturViewClass, lowerSchoolClasses,

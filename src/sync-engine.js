@@ -309,6 +309,14 @@ export function mergeConfigWithPendingOps(incomingConfig = {}, pendingOps = []) 
             base.timetable = { ...base.timetable, ...patch.timetable };
             delete patch.timetable;
         }
+        if (patch.timetableWeekB && base.timetableWeekB) {
+            base.timetableWeekB = { ...base.timetableWeekB, ...patch.timetableWeekB };
+            delete patch.timetableWeekB;
+        }
+        if (patch.timetableSlotMeta && base.timetableSlotMeta) {
+            base.timetableSlotMeta = { ...base.timetableSlotMeta, ...patch.timetableSlotMeta };
+            delete patch.timetableSlotMeta;
+        }
         Object.assign(base, patch);
     }
     return base;
@@ -583,6 +591,14 @@ export async function flushPendingOpsQueue(uid, deps) {
                         if (patch.timetable && mergedPatch.timetable) {
                             mergedPatch.timetable = { ...mergedPatch.timetable, ...patch.timetable };
                             delete patch.timetable;
+                        }
+                        if (patch.timetableWeekB && mergedPatch.timetableWeekB) {
+                            mergedPatch.timetableWeekB = { ...mergedPatch.timetableWeekB, ...patch.timetableWeekB };
+                            delete patch.timetableWeekB;
+                        }
+                        if (patch.timetableSlotMeta && mergedPatch.timetableSlotMeta) {
+                            mergedPatch.timetableSlotMeta = { ...mergedPatch.timetableSlotMeta, ...patch.timetableSlotMeta };
+                            delete patch.timetableSlotMeta;
                         }
                         Object.assign(mergedPatch, patch);
                     }

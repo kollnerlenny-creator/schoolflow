@@ -85,7 +85,9 @@ class TodayTimetableWidgetProvider : AppWidgetProvider() {
                 } else {
                     val tt = data.timetableToday
                     val lessons = tt.lessons
-                    views.setTextViewText(R.id.tt_weekday_title, tt.weekdayLabel.ifBlank { "Heute" })
+                    val baseTitle = tt.weekdayLabel.ifBlank { "Heute" }
+                    val titleWithWeek = if (tt.abEnabled) "$baseTitle · ${tt.activeWeek}" else baseTitle
+                    views.setTextViewText(R.id.tt_weekday_title, titleWithWeek)
                     views.setTextViewText(R.id.tt_count_badge, "${lessons.size} Std.")
 
                     if (lessons.isEmpty()) {
@@ -114,7 +116,13 @@ class TodayTimetableWidgetProvider : AppWidgetProvider() {
                                         sizeDp = 22f
                                     )
                                 )
-                                views.setTextViewText(NAME_IDS[i], lesson.name)
+                                val metaParts = listOf(lesson.time, lesson.room).filter { it.isNotBlank() }
+                                val displayLabel = if (metaParts.isNotEmpty()) {
+                                    "${lesson.name} · ${metaParts.joinToString(" · ")}"
+                                } else {
+                                    lesson.name
+                                }
+                                views.setTextViewText(NAME_IDS[i], displayLabel)
                                 views.setViewVisibility(LK_IDS[i], if (lesson.isLK) View.VISIBLE else View.GONE)
                             } else {
                                 views.setViewVisibility(ROW_IDS[i], View.GONE)

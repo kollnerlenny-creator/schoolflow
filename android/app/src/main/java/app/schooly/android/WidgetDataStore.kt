@@ -50,13 +50,18 @@ data class TimetableLessonData(
     val name: String = "",
     val color: String = "#2D694C",
     val isLK: Boolean = false,
-    val slot: Int = 1
+    val slot: Int = 1,
+    val time: String = "",
+    val room: String = "",
+    val teacher: String = ""
 )
 
 data class TimetableTodayData(
     val weekdayKey: String = "",
     val weekdayLabel: String = "Heute",
     val weekdayShort: String = "He",
+    val activeWeek: String = "A",
+    val abEnabled: Boolean = false,
     val lessons: List<TimetableLessonData> = emptyList()
 )
 
@@ -289,7 +294,10 @@ object WidgetDataStore {
                                 name = item.optString("name", "Fach"),
                                 color = item.optString("color", "#2D694C").ifBlank { "#2D694C" },
                                 isLK = item.optBoolean("isLK", false),
-                                slot = item.optInt("slot", i + 1)
+                                slot = item.optInt("slot", i + 1),
+                                time = item.optString("time", "").trim(),
+                                room = item.optString("room", "").trim(),
+                                teacher = item.optString("teacher", "").trim()
                             )
                         )
                     }
@@ -300,6 +308,8 @@ object WidgetDataStore {
                     weekdayKey = ttObj.optString("weekdayKey", ""),
                     weekdayLabel = ttObj.optString("weekdayLabel", "Heute").ifBlank { "Heute" },
                     weekdayShort = ttObj.optString("weekdayShort", "He").ifBlank { "He" },
+                    activeWeek = ttObj.optString("activeWeek", "A").ifBlank { "A" },
+                    abEnabled = ttObj.optBoolean("abEnabled", false),
                     lessons = lessons
                 )
             } else {

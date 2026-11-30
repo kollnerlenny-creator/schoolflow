@@ -5,12 +5,15 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.ServiceWorkerController
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -29,6 +32,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private var lastAttemptedUrl: String = BuildConfig.SCHOOLY_APP_URL
+    private var triedOfflineCacheFallback: Boolean = false
     private val baseHost: String by lazy {
         Uri.parse(BuildConfig.SCHOOLY_APP_URL).host.orEmpty()
     }
@@ -79,10 +83,10 @@ class MainActivity : AppCompatActivity() {
             databaseEnabled = true
             allowFileAccess = false
             allowContentAccess = false
-            cacheMode = WebSettings.LOAD_DEFAULT
             mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(false)
         }
+        syncWebViewCacheMode()
 
         webView.addJavascriptInterface(SchoolyWidgetBridge(), "SchoolyAndroidWidget")
         webView.webChromeClient = WebChromeClient()
@@ -106,6 +110,13 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (url != null && url.startsWith("http", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
+                    triedOfflineCacheFallback = false
+                }
+            }
+
             override fun onReceivedError(
                 view: WebView?,
                 request: WebResourceRequest?,
@@ -113,6 +124,15 @@ class MainActivity : AppCompatActivity() {
             ) {
                 super.onReceivedError(view, request, error)
                 if (request?.isForMainFrame == true) {
+                    if (!triedOfflineCacheFallback) {
+                        triedOfflineCacheFallback = true
+                        val fallbackUrl = request.url?.toString() ?: lastAttemptedUrl
+                        view?.post {
+                            syncWebViewCacheMode(forceOfflineCache = true)
+                            view.loadUrl(fallbackUrl)
+                        }
+                        return
+                    }
                     showOfflineFallback(view)
                 }
             }
@@ -150,10 +170,37 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         CookieManager.getInstance().flush()
         if (::webView.isInitialized) {
+            syncWebViewCacheMode()
             val theme = WidgetTheme.forMode(this)
             applyFullscreenBars(theme.isLightAppearance)
         }
         WidgetSyncWorker.triggerImmediate(this)
+    }
+
+    private fun isDeviceOnline(): Boolean {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return true
+        val activeNetwork = cm.activeNetwork ?: return false
+        val capabilities = cm.getNetworkCapabilities(activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun syncWebViewCacheMode(forceOfflineCache: Boolean = false) {
+        val targetCacheMode = if (forceOfflineCache || !isDeviceOnline()) {
+            WebSettings.LOAD_CACHE_ELSE_NETWORK
+        } else {
+            WebSettings.LOAD_DEFAULT
+        }
+        if (::webView.isInitialized) {
+            webView.settings.cacheMode = targetCacheMode
+        }
+        try {
+            ServiceWorkerController.getInstance().serviceWorkerWebSettings.apply {
+                allowContentAccess = true
+                allowFileAccess = false
+                cacheMode = targetCacheMode
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun configureFullscreenWindow() {
@@ -205,6 +252,8 @@ class MainActivity : AppCompatActivity() {
             BuildConfig.SCHOOLY_APP_URL
         }
         lastAttemptedUrl = url
+        triedOfflineCacheFallback = false
+        syncWebViewCacheMode()
         webView.loadUrl(url)
     }
 
@@ -287,6 +336,8 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun retryConnection() {
             runOnUiThread {
+                triedOfflineCacheFallback = false
+                syncWebViewCacheMode()
                 webView.loadUrl(lastAttemptedUrl)
             }
         }
