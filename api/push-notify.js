@@ -218,7 +218,7 @@ export default async function handler(req, res) {
       const announcementId = `apk_${Date.now()}`;
       const createdAt = new Date().toISOString();
 
-      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__APK_UPDATE__', {
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/SYSTEM_APK_UPDATE', {
         active: true,
         announcementId,
         title,
@@ -317,7 +317,7 @@ export default async function handler(req, res) {
       if (!adminOk) {
         return res.status(403).json({ error: 'FORBIDDEN' });
       }
-      await firestorePatchFields(projectId, accessToken, 'inviteCodes/__APK_UPDATE__', {
+      await firestorePatchFields(projectId, accessToken, 'inviteCodes/SYSTEM_APK_UPDATE', {
         active: false,
         updatedAt: new Date().toISOString(),
       });

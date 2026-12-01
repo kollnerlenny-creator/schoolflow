@@ -10603,7 +10603,7 @@
                     try {
                         const { getDoc: gDoc, doc: docFn } = window.__firestoreModule || {};
                         if (!gDoc || !docFn || !auth.currentUser) return null;
-                        const snap = await gDoc(docFn(db, 'inviteCodes', '__APK_UPDATE__'));
+                        const snap = await gDoc(docFn(db, 'inviteCodes', 'SYSTEM_APK_UPDATE'));
                         if (snap && snap.exists()) {
                             const data = snap.data() || {};
                             apkAnnouncement.value = data;
@@ -14952,7 +14952,7 @@
                                 loading.value = false;
                                 return;
                             }
-                            if (!/^[A-Z0-9-]{6,64}$/.test(enteredCode) || enteredCode === '__HIDDEN_PROFILES__' || enteredCode === '__APK_UPDATE__') {
+                            if (!/^[A-Z0-9-]{6,64}$/.test(enteredCode) || enteredCode === '__HIDDEN_PROFILES__' || enteredCode === 'SYSTEM_APK_UPDATE') {
                                 authError.value = 'Ungültiges Format für den Einladungscode.';
                                 loading.value = false;
                                 return;
@@ -19107,7 +19107,7 @@
                             const snap = await gd(col(db, 'inviteCodes'));
                             const list = [];
                             snap.forEach(docSnap => {
-                                if (docSnap.id.startsWith('__')) return;
+                                if (docSnap.id.startsWith('__') || docSnap.id.startsWith('SYSTEM_')) return;
                                 list.push({ id: docSnap.id, ...docSnap.data() });
                             });
                             adminInviteCodes.value = list.sort((a,b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -19308,7 +19308,7 @@
                                     updatedAt: nowIso,
                                     createdByUid: auth.currentUser.uid
                                 };
-                                await sd(d(db, 'inviteCodes', '__APK_UPDATE__'), payload);
+                                await sd(d(db, 'inviteCodes', 'SYSTEM_APK_UPDATE'), payload);
                                 apkAnnouncement.value = payload;
                                 try { localStorage.setItem('sf_apk_announcement', JSON.stringify(payload)); } catch (_) {}
                                 apkBroadcastStatus.value = 'Dashboard-Update-Banner aktiviert ✓ (Hinweis: Postfach- & Push-Versand benötigt die Live-Umgebung mit FIREBASE_SERVICE_ACCOUNT_JSON).';
@@ -19346,7 +19346,7 @@
                         if (!clearedOnServer) {
                             const { doc: d, setDoc: sd } = window.__firestoreModule || {};
                             if (sd && d) {
-                                await sd(d(db, 'inviteCodes', '__APK_UPDATE__'), {
+                                await sd(d(db, 'inviteCodes', 'SYSTEM_APK_UPDATE'), {
                                     active: false,
                                     updatedAt: new Date().toISOString()
                                 }, { merge: true });
