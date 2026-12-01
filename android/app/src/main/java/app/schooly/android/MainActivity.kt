@@ -10,6 +10,8 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -60,15 +62,21 @@ class MainActivity : AppCompatActivity() {
         window.setBackgroundDrawable(ColorDrawable(initialTheme.appBgColor))
         webView = WebView(this).apply {
             setBackgroundColor(initialTheme.appBgColor)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isHapticFeedbackEnabled = true
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
         }
         setContentView(webView)
         applyFullscreenBars(initialTheme.isLightAppearance)
 
         ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
             val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val statusBars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val safeTop = maxOf(cutout.top, statusBars.top)
             val bottomPad = if (ime.bottom > 0) ime.bottom else 0
-            v.setPadding(cutout.left, cutout.top, cutout.right, bottomPad)
+            v.setPadding(cutout.left, safeTop, cutout.right, bottomPad)
             insets
         }
 
@@ -140,10 +148,25 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (::webView.isInitialized && webView.canGoBack()) {
-                    webView.goBack()
-                } else {
+                if (!::webView.isInitialized) {
                     finish()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(function(){ try { return window.__schoolyHandleNativeBack ? String(window.__schoolyHandleNativeBack()) : 'no_bridge'; } catch(e) { return 'no_bridge'; } })()"
+                ) { rawResult ->
+                    val result = rawResult?.trim('"')
+                    when (result) {
+                        "handled" -> Unit
+                        "exit" -> finish()
+                        else -> {
+                            if (webView.canGoBack()) {
+                                webView.goBack()
+                            } else {
+                                finish()
+                            }
+                        }
+                    }
                 }
             }
         })
@@ -229,6 +252,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyAppThemeUi(mode: String?) {
         val theme = WidgetTheme.forMode(this, mode)
+        window.setBackgroundDrawable(ColorDrawable(theme.appBgColor))
         webView.setBackgroundColor(theme.appBgColor)
         applyFullscreenBars(theme.isLightAppearance)
     }
@@ -332,6 +356,23 @@ class MainActivity : AppCompatActivity() {
     inner class SchoolyWidgetBridge {
         @JavascriptInterface
         fun isNativeAndroid(): Boolean = true
+
+        @JavascriptInterface
+        fun triggerHaptic(kind: String?) {
+            runOnUiThread {
+                if (!::webView.isInitialized) return@runOnUiThread
+                val feedbackConstant = when (kind?.lowercase()) {
+                    "confirm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        HapticFeedbackConstants.CONFIRM
+                    } else {
+                        HapticFeedbackConstants.KEYBOARD_TAP
+                    }
+                    "long_press" -> HapticFeedbackConstants.LONG_PRESS
+                    else -> HapticFeedbackConstants.CLOCK_TICK
+                }
+                webView.performHapticFeedback(feedbackConstant)
+            }
+        }
 
         @JavascriptInterface
         fun retryConnection() {
