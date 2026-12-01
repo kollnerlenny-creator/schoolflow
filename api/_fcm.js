@@ -151,7 +151,12 @@ export async function verifyFirebaseIdToken(idToken, expectedProjectId) {
   const valid = verifier.verify(pem, base64UrlDecode(parts[2]));
   if (!valid) throw new Error('Invalid token signature');
 
-  return { uid: payload.sub, email: payload.email || '' };
+  return {
+    uid: payload.sub,
+    email: payload.email || '',
+    emailVerified: Boolean(payload.email_verified),
+    isAdminClaim: payload.admin === true,
+  };
 }
 
 function decodeFirestoreValue(v) {

@@ -49,6 +49,7 @@ test('isSafePublicHttpsUrl blocks localhost, private IPs, metadata endpoints, an
     assert.equal(isSafePublicHttpsUrl(url), false, `Expected blocked URL: ${url}`);
   }
   assert.equal(isSafePublicHttpsUrl('https://schooly-app.vercel.app/api/ig-temp-media?p=abc&sig=123'), true);
+  assert.equal(isSafePublicHttpsUrl('https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk'), true);
 });
 
 test('hasValidImageMagicBytes accepts genuine JPEG/PNG headers and rejects spoofed SVG/HTML', () => {

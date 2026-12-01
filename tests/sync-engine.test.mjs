@@ -594,10 +594,18 @@ test('filterIncomingFriendRequests, countNotificationBadges, and detectNewFriend
     // Initial load never fires toast bursts
     assert.deepEqual(detectNewFriendNotifications(sample, new Set(), true), []);
 
-    // Subsequent live update detects only newly arrived unresponded requests or unread acceptances
+    // Subsequent live update detects only newly arrived unresponded requests, unread acceptances, or unread apk_update notices
     const seen = new Set(['fr_a', 'fr_b', 'fa_d']);
     const fresh = detectNewFriendNotifications(sample, seen, false);
     assert.deepEqual(fresh.map((n) => n.id), ['fr_c']);
+
+    const withApk = [
+        ...sample,
+        { id: 'apk_123', type: 'apk_update', title: 'APK Update', message: 'Bitte neu installieren', read: false, createdAt: '2026-12-01T10:00:00.000Z' }
+    ];
+    assert.equal(countNotificationBadges(withApk), 4);
+    const freshWithApk = detectNewFriendNotifications(withApk, seen, false);
+    assert.deepEqual(freshWithApk.map((n) => n.id), ['fr_c', 'apk_123']);
 });
 
 test('flushPendingOpsQueue bypasses a hung pre-sleep flush when forceReset or maxFlushAgeMs is triggered', async () => {

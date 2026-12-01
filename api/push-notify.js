@@ -4,6 +4,9 @@ import {
   getGoogleAccessToken,
   verifyFirebaseIdToken,
   firestoreGetDoc,
+  firestoreListCollection,
+  firestoreSetDoc,
+  firestorePatchFields,
   extractTokensFromConfig,
   sendFcmWebPush,
   sendPushToUserConfig,
@@ -14,6 +17,17 @@ import {
   isSafePublicHttpsUrl,
   stripHeaderControlChars,
 } from './_rate-limit.js';
+
+async function isCallerAdmin(projectId, accessToken, caller) {
+  if (!caller || !caller.uid) return false;
+  if (caller.isAdminClaim === true) return true;
+  const email = String(caller.email || '').trim().toLowerCase();
+  if (/^ko(e)?llnerlenny@/i.test(email) && caller.emailVerified === true) {
+    return true;
+  }
+  const userDoc = await firestoreGetDoc(projectId, accessToken, `users/${caller.uid}`).catch(() => null);
+  return userDoc?.isAdmin === true;
+}
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -173,6 +187,141 @@ export default async function handler(req, res) {
 
       const pushRes = await sendPushToUserConfig(projectId, accessToken, targetUid, targetConfig, pushPayload);
       return res.status(200).json({ ok: true, sent: pushRes.sent });
+    }
+
+    if (action === 'admin_apk_broadcast') {
+      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
+      if (!adminOk) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Nur Admins dürfen Update-Nachrichten senden.' });
+      }
+
+      const title = stripHeaderControlChars(body.title || '').slice(0, 100);
+      const message = stripHeaderControlChars(body.message || '').slice(0, 600);
+      const versionLabel = stripHeaderControlChars(body.versionLabel || '').slice(0, 32);
+      const downloadUrl = String(body.downloadUrl || '').trim().slice(0, 500);
+      const targetAudience = body.targetAudience === 'android' ? 'android' : 'all';
+      const sendPush = body.sendPush !== false;
+
+      if (title.length < 3 || message.length < 3) {
+        return res.status(400).json({
+          error: 'INVALID_PARAMS',
+          message: 'Bitte gib einen aussagekräftigen Titel und eine Nachricht (mind. 3 Zeichen) ein.',
+        });
+      }
+      if (downloadUrl && !isSafePublicHttpsUrl(downloadUrl)) {
+        return res.status(400).json({
+          error: 'INVALID_DOWNLOAD_URL',
+          message: 'Der APK-Download-Link muss eine gültige öffentliche https://-URL sein.',
+        });
+      }
+
+      const announcementId = `apk_${Date.now()}`;
+      const createdAt = new Date().toISOString();
+
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__APK_UPDATE__', {
+        active: true,
+        announcementId,
+        title,
+        message,
+        versionLabel,
+        downloadUrl,
+        targetAudience,
+        createdAt,
+        updatedAt: createdAt,
+        createdByUid: caller.uid,
+      });
+
+      const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
+      const [profileDocs, userDocs] = await Promise.all([
+        firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
+        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
+      ]);
+
+      const uidSet = new Set();
+      for (const docItem of [...profileDocs, ...userDocs]) {
+        const uid = String(docItem?.id || '').trim();
+        if (!uid || !validUidRe.test(uid) || uid.startsWith('demo_') || docItem?.isDemo) continue;
+        uidSet.add(uid);
+      }
+
+      const targetUids = Array.from(uidSet);
+      let notifiedUsers = 0;
+      let pushSent = 0;
+      let pushFailed = 0;
+
+      const pushPayload = {
+        title: versionLabel ? `${title} (${versionLabel})` : title,
+        body: message,
+        tag: `sf-apk-${announcementId}`,
+        link: downloadUrl || safeOriginLink,
+        data: {
+          type: 'apk_update',
+          announcementId,
+          downloadUrl,
+          versionLabel,
+        },
+      };
+
+      const batchSize = 10;
+      for (let i = 0; i < targetUids.length; i += batchSize) {
+        const batch = targetUids.slice(i, i + batchSize);
+        const results = await Promise.allSettled(
+          batch.map(async (uid) => {
+            await firestoreSetDoc(projectId, accessToken, `users/${uid}/notifications/${announcementId}`, {
+              type: 'apk_update',
+              announcementId,
+              title,
+              message,
+              versionLabel,
+              downloadUrl,
+              targetAudience,
+              fromName: 'Schooly Update',
+              fromUid: caller.uid,
+              read: false,
+              createdAt,
+            });
+            let sent = 0;
+            let failed = 0;
+            if (sendPush) {
+              const cfg = await firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null);
+              if (cfg && extractTokensFromConfig(cfg).length > 0) {
+                const pushRes = await sendPushToUserConfig(projectId, accessToken, uid, cfg, pushPayload);
+                sent = pushRes.sent || 0;
+                failed = pushRes.failed || 0;
+              }
+            }
+            return { sent, failed };
+          })
+        );
+        for (const r of results) {
+          if (r.status === 'fulfilled') {
+            notifiedUsers += 1;
+            pushSent += r.value.sent;
+            pushFailed += r.value.failed;
+          }
+        }
+      }
+
+      return res.status(200).json({
+        ok: true,
+        announcementId,
+        totalUsers: targetUids.length,
+        notifiedUsers,
+        pushSent,
+        pushFailed,
+      });
+    }
+
+    if (action === 'admin_apk_clear') {
+      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
+      if (!adminOk) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+      }
+      await firestorePatchFields(projectId, accessToken, 'inviteCodes/__APK_UPDATE__', {
+        active: false,
+        updatedAt: new Date().toISOString(),
+      });
+      return res.status(200).json({ ok: true });
     }
 
     return res.status(400).json({ error: 'UNKNOWN_ACTION' });

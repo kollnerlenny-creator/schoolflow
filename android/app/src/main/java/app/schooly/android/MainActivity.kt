@@ -358,6 +358,12 @@ class MainActivity : AppCompatActivity() {
         fun isNativeAndroid(): Boolean = true
 
         @JavascriptInterface
+        fun getAppVersionCode(): Int = BuildConfig.VERSION_CODE
+
+        @JavascriptInterface
+        fun getAppVersionName(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
         fun triggerHaptic(kind: String?) {
             runOnUiThread {
                 if (!::webView.isInitialized) return@runOnUiThread

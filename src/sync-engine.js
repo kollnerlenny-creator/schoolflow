@@ -680,6 +680,8 @@ export function detectNewFriendNotifications(nextList = [], seenIds = new Set(),
             out.push(n);
         } else if (n.type === 'friend_accepted' && !n.read) {
             out.push(n);
+        } else if (n.type === 'apk_update' && !n.read) {
+            out.push(n);
         }
     }
     return out;
