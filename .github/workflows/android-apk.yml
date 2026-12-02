@@ -14,9 +14,26 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
+  schedule:
+    # Verhindert das automatische 7-Tage-Ablaufen des Signatur-Keystores im GitHub-Cache
+    - cron: "0 4 */4 * *"
 
 jobs:
+  keepalive-keystore:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Signatur-Keystore im Cache aktiv halten
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: schooly-android-debug-keystore-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            schooly-android-debug-keystore-v2-
+            schooly-android-debug-keystore-v1
+
   build-apk:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -52,19 +69,41 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
 
-      - name: Konsistenten Debug-Keystore zwischenspeichern
+      - name: Dauerhaften Signatur-Keystore aus Cache laden
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: schooly-android-debug-keystore-v1
+          key: schooly-android-debug-keystore-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            schooly-android-debug-keystore-v2-
+            schooly-android-debug-keystore-v1
+
+      - name: Optionalen Keystore aus GitHub Secret prüfen
+        id: signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            KEYSTORE_FILE="$RUNNER_TEMP/schooly-signing.keystore"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE"
+            echo "keystore_file=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+            echo "source=github-secret" >> "$GITHUB_OUTPUT"
+          elif [ -f "$HOME/.android/debug.keystore" ]; then
+            echo "keystore_file=" >> "$GITHUB_OUTPUT"
+            echo "source=cached-debug-keystore" >> "$GITHUB_OUTPUT"
+          else
+            echo "keystore_file=" >> "$GITHUB_OUTPUT"
+            echo "source=new-debug-keystore" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Gradle 8.9 einrichten
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
-      - name: Ziel-URL bestimmen
-        id: url
+      - name: Ziel-URL und fortlaufende App-Version bestimmen
+        id: meta
         shell: bash
         run: |
           RAW_URL="${{ inputs.app_url }}"
@@ -75,12 +114,36 @@ jobs:
             RAW_URL="https://schooly26.vercel.app"
           fi
           CLEAN_URL="${RAW_URL%/}"
+          VERSION_CODE=$((5 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${VERSION_CODE}"
           echo "app_url=$CLEAN_URL" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Android APK kompilieren
+        env:
+          SCHOOLY_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore_file }}
+          SCHOOLY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SCHOOLY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SCHOOLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle -p android assembleDebug --no-daemon -PschoolyAppUrl="${{ steps.url.outputs.app_url }}"
+          gradle -p android assembleDebug --no-daemon \
+            -PschoolyAppUrl="${{ steps.meta.outputs.app_url }}" \
+            -PschoolyVersionCode="${{ steps.meta.outputs.version_code }}" \
+            -PschoolyVersionName="${{ steps.meta.outputs.version_name }}"
           cp android/app/build/outputs/apk/debug/app-debug.apk Schooly-Android.apk
+
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+          CERT_SHA256=""
+          if [ -x "$APKSIGNER" ]; then
+            CERT_SHA256="$("$APKSIGNER" verify --print-certs Schooly-Android.apk 2>/dev/null | grep -i 'SHA-256 digest' | head -n 1 | awk '{print $NF}' || true)"
+          fi
+          {
+            echo "### Schooly Android APK Build"
+            echo "- **Version:** \`${{ steps.meta.outputs.version_name }}\` (versionCode \`${{ steps.meta.outputs.version_code }}\`)"
+            echo "- **Keystore-Quelle:** \`${{ steps.signing.outputs.source }}\`"
+            echo "- **Zertifikat SHA-256:** \`${CERT_SHA256:-unbekannt}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Fertige Schooly-Android.apk hochladen
         uses: actions/upload-artifact@v4
@@ -96,13 +159,13 @@ jobs:
         shell: bash
         run: |
           TAG="android-latest"
-          NOTES="Aktuelle Schooly Android-APK inklusive nativer Homescreen-Widgets (Klausur-Countdown, Offene Aufgaben & Notendurchschnitt). Lädt automatisch die Live-Web-App."
+          NOTES="Aktuelle Schooly Android-APK v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }}) inklusive nativer Homescreen-Widgets (Klausur-Countdown, Offene Aufgaben & Notendurchschnitt). Lädt automatisch die Live-Web-App."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Schooly-Android.apk --clobber
-            gh release edit "$TAG" --title "Schooly Android APK" --notes "$NOTES" --latest
+            gh release edit "$TAG" --title "Schooly Android APK (v${{ steps.meta.outputs.version_name }})" --notes "$NOTES" --latest
           else
             gh release create "$TAG" Schooly-Android.apk \
-              --title "Schooly Android APK" \
+              --title "Schooly Android APK (v${{ steps.meta.outputs.version_name }})" \
               --notes "$NOTES" \
               --latest
           fi
