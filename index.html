@@ -72,10 +72,17 @@
       }
     }
     </script>
-    <!-- Google Fonts: Epilogue, Plus Jakarta Sans & Roboto (Warm Pastel Student Planner Typography) -->
+    <!-- Google Fonts: Epilogue, Plus Jakarta Sans & Roboto (Nicht blockierend geladen für blitzschnellen Start) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
+    <!-- Kritische ES-Module frühzeitig parallel vorladen -->
+    <link rel="modulepreload" href="/src/sync-engine.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
     <!-- Tailwind CSS (Lokal für 100% Offline-Verfügbarkeit) -->
     <script src="/tailwindcss.js"></script>
     <!-- Google Identity Services (für Google Kalender Anbindung) -->
@@ -85,8 +92,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
     <!-- Vue.js 3 Production Build (Lokal für 100% Offline-Verfügbarkeit) -->
     <script src="/vue.global.prod.js"></script>
-    <!-- Lucide Icons (Lokal für 100% Offline-Verfügbarkeit) -->
-    <script src="/lucide.min.js"></script>
+    <!-- Lucide Icons (Lokal, nicht blockierend geladen — Hot-Path-Icons nutzen direktes Inline-SVG) -->
+    <script src="/lucide.min.js" defer></script>
     <!-- Chart.js (nicht blockierend geladen) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script>
@@ -130,7 +137,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v71';
+        const CURRENT_BUILD = 'schooly-v72';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -156,7 +163,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v71') {
+                        if (k !== 'schooly-cache-v72') {
                             caches.delete(k);
                         }
                     });
@@ -569,13 +576,15 @@
         }
         @media (max-width: 767px) {
             .mobile-fullscreen-sheet {
-                border-radius: 0 !important;
                 border: none !important;
                 width: 100% !important;
                 max-width: 100% !important;
                 height: 100dvh !important;
                 max-height: 100dvh !important;
                 box-shadow: none !important;
+            }
+            .mobile-fullscreen-sheet:not(.modal-dragging) {
+                border-radius: 0 !important;
             }
         }
         .modal-overlay-enter {
@@ -831,6 +840,48 @@
             background: linear-gradient(135deg, rgba(45, 105, 76, 0.28) 0%, #242b27 100%);
             border-color: rgba(110, 231, 183, 0.32);
             color: #f7f2e8;
+        }
+
+        /* ── PROMINENTE NOTENDURCHSCHNITT-KARTE (LIGHT / EVENING / DIM / DARK) ── */
+        .schooly-avg-card {
+            background: linear-gradient(142deg, #275e43 0%, #1a432f 56%, #133223 100%);
+            border: 1.5px solid rgba(45, 105, 76, 0.55);
+            color: #ffffff;
+            box-shadow: 0 14px 32px -8px rgba(26, 67, 47, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        html.evening .schooly-avg-card {
+            background: linear-gradient(142deg, #24553c 0%, #193d2b 58%, #122d1f 100%);
+            border-color: rgba(243, 196, 113, 0.36);
+            box-shadow: 0 14px 32px -8px rgba(44, 36, 28, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        html.dark .schooly-avg-card {
+            background: linear-gradient(142deg, #1f4d37 0%, #153526 58%, #0e2419 100%);
+            border-color: rgba(110, 231, 183, 0.32);
+            box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(110, 231, 183, 0.16);
+        }
+        html.dark.dim .schooly-avg-card {
+            background: linear-gradient(142deg, #255a40 0%, #1a402e 58%, #132f21 100%);
+            border-color: rgba(110, 231, 183, 0.38);
+        }
+        .schooly-avg-pill {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #eefbf3;
+        }
+        .schooly-avg-grade-badge {
+            background: #f3c471;
+            color: #1f1b16;
+            box-shadow: 0 6px 18px -4px rgba(243, 196, 113, 0.45);
+        }
+        html.dark .schooly-avg-grade-badge {
+            background: #6ee7b7;
+            color: #0b2217;
+            box-shadow: 0 6px 18px -4px rgba(110, 231, 183, 0.32);
+        }
+        .schooly-avg-subchip {
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #eefbf3;
         }
 
         /* ── CUSTOM REMINDER PICKERS & CATEGORY CARDS (THEME-AWARE LIGHT/EVENING/DIM/DARK) ── */
@@ -1302,11 +1353,11 @@
         .card-enter-4 { animation-delay: 0.24s; }
         .card-enter-5 { animation-delay: 0.31s; }
 
-        /* ── MODAL MORPH ENTER (Grow from trigger / scale up) ── */
+        /* ── MODAL MORPH ENTER (Grow directly from tapped trigger) ── */
         @keyframes modalMorphIn {
             0% {
                 opacity: 0;
-                transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 18px), 0) scale(0.76);
+                transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 22px), 0) scale(var(--morph-scale, 0.72));
             }
             100% {
                 opacity: 1;
@@ -1314,7 +1365,8 @@
             }
         }
         .modal-enter {
-            animation: modalMorphIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transform-origin: center center;
+            animation: modalMorphIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
             will-change: transform, opacity;
         }
 
@@ -1326,10 +1378,11 @@
             }
             100% {
                 opacity: 0;
-                transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 18px), 0) scale(0.76);
+                transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 22px), 0) scale(var(--morph-scale, 0.48));
             }
         }
         .modal-exit {
+            transform-origin: center center;
             animation: modalMorphOut 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
             pointer-events: none;
         }
@@ -1339,7 +1392,7 @@
             transition: opacity 0.24s ease;
         }
         .morph-dialog-leave-active {
-            transition: opacity 0.22s ease;
+            transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
             pointer-events: none;
         }
         .morph-dialog-enter-from,
@@ -1350,8 +1403,8 @@
             animation: centerModalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .morph-dialog-leave-active .morph-dialog-card {
-            transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
-            transform: scale(0.76) translateY(8px);
+            transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease;
+            transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 12px), 0) scale(var(--morph-scale, 0.55));
             opacity: 0;
         }
 
@@ -1443,19 +1496,21 @@
 
         /* ── DATE PICKER & CENTER DIALOG MORPH POP ── */
         @keyframes datepickerPop {
-            from { opacity: 0; transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 12px), 0) scale(0.76); }
+            from { opacity: 0; transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 14px), 0) scale(var(--morph-scale, 0.62)); }
             to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .datepicker-enter {
+            transform-origin: center center;
             animation: datepickerPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         /* ── INSTALL GUIDE & CONFIRM MODAL MORPH POP ── */
         @keyframes centerModalPop {
-            from { opacity: 0; transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 12px), 0) scale(0.74); }
+            from { opacity: 0; transform: translate3d(var(--morph-dx, 0px), var(--morph-dy, 14px), 0) scale(var(--morph-scale, 0.62)); }
             to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .center-modal-enter {
+            transform-origin: center center;
             animation: centerModalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
@@ -1727,15 +1782,15 @@
             }
         }
         .animate-logo-fade-clean {
-            animation: logoFadeInClean 1.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            animation: logoFadeInClean 1.05s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
 
         @keyframes logoEyeWink {
-            0%, 25% {
+            0%, 22% {
                 opacity: 0;
                 transform: scale(0.3);
             }
-            35%, 82% {
+            34%, 82% {
                 opacity: 1;
                 transform: scale(1);
             }
@@ -1745,16 +1800,16 @@
             }
         }
         .animate-logo-wink-eye {
-            animation: logoEyeWink 1.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation: logoEyeWink 1.05s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
             transform-origin: 63% 31%;
         }
 
         @keyframes logoSparklePop {
-            0%, 45% {
+            0%, 40% {
                 opacity: 0;
                 transform: scale(0.1) rotate(-30deg);
             }
-            58%, 85% {
+            56%, 85% {
                 opacity: 1;
                 transform: scale(1.2) rotate(12deg);
             }
@@ -1764,7 +1819,7 @@
             }
         }
         .animate-logo-sparkle {
-            animation: logoSparklePop 1.8s ease-out forwards;
+            animation: logoSparklePop 1.05s ease-out forwards;
             transform-origin: 66% 21%;
         }
 </style>
@@ -2674,10 +2729,12 @@
 </head>
 <body class="font-sans overflow-x-hidden antialiased pb-44 bg-[#f7f3eb] text-[#1f1b16]">
     <!-- SCHOOLY FADE & WINK LAUNCH SCREEN -->
-    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb] transition-opacity duration-400">
+    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb] transition-opacity duration-300">
         <div class="relative inline-flex items-center justify-center p-2">
             <img src="/assets/schooly_logo_transparent.png" 
-                 alt="Schooly Logo" 
+                 alt="Schooly Logo"
+                 fetchpriority="high"
+                 decoding="sync"
                  class="h-24 sm:h-28 md:h-32 w-auto object-contain animate-logo-fade-clean" />
             <svg class="absolute inset-0 w-full h-full pointer-events-none" 
                  viewBox="0 0 284 101" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2709,6 +2766,7 @@
         </div>
     </div>
     <script>
+        window.__splashStartAt = Date.now();
         window.clearSchoolyCacheAndReload = function() {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -3265,7 +3323,7 @@
         </div>
 
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
-        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(1.15rem,calc(0.95rem+env(safe-area-inset-top)))] sm:pt-6 md:pt-8">
+        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(1.45rem,calc(1.15rem+env(safe-area-inset-top)))] sm:pt-6 md:pt-8">
             <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: Schooly Logo + Design/Benachrichtigungen/Einstellungen) -->
             <header v-if="!selectedSubject && currentTab === 'home'"
                     class="flex justify-between items-center gap-2 mb-4 sm:mb-7 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
@@ -3285,10 +3343,10 @@
                         </div>
                         <!-- Kamera-Overlay beim Hover / Tap -->
                         <div class="absolute inset-0 bg-black/40 backdrop-blur-[0.5px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                         </div>
                         <div class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#2d694c] text-white flex items-center justify-center border border-white shadow-2xs">
-                            <i data-lucide="camera" class="w-2 h-2"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-2 h-2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                         </div>
                     </button>
                     <div class="min-w-0 cursor-pointer select-none group" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
@@ -3303,7 +3361,7 @@
                 <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
                     <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-10 sm:h-11 shadow-2xs">
-                        <i data-lucide="key" class="w-4 h-4 shrink-0 text-[#2d694c]"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-[#2d694c]"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
                         <span class="hidden sm:inline whitespace-nowrap">Admin 🔑</span>
                     </button>
                     <button v-if="!isInstalled" @click="triggerInstall" title="App jetzt direkt installieren" aria-label="App installieren" class="install-btn relative flex items-center justify-center gap-1.5 h-10 sm:h-11 px-3 sm:px-3.5 bg-[#2d694c] hover:bg-[#23533c] rounded-full border border-[#23533c] text-white font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer active:scale-95 shadow-sm">
@@ -3311,7 +3369,7 @@
                             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ffe6b9] opacity-90"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-[#f3c471]"></span>
                         </span>
-                        <i data-lucide="download" class="w-4 h-4 shrink-0 text-white"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-white"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                         <span class="hidden sm:inline whitespace-nowrap">Installieren</span>
                     </button>
                     <div class="schooly-header-capsule inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-full shrink-0" role="group" aria-label="Darstellung, Benachrichtigungen und Einstellungen">
@@ -3428,48 +3486,53 @@
                                 <div v-if="weeklyRecapWeekReady" class="pt-1.5 sm:pt-2">
                                     <button type="button" @click.stop="openWeeklyRecap" 
                                             class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#fed8b1] hover:bg-[#fcd0a1] text-[#825500] text-xs font-black transition-all shadow-2xs active:scale-95 cursor-pointer">
-                                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#825500]"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#825500]"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
                                         <span>Wochenrückblick ansehen</span>
                                     </button>
                                 </div>
                             </div>
 
-                            <!-- PROMINENTER NOTENSCHNITT-KASTEN (Mobile-optimiert & immer sichtbar) -->
-                            <div class="bg-white/95 backdrop-blur-xs p-4 sm:p-6 rounded-[1.5rem] sm:rounded-[1.75rem] border border-[#ded3c2] shrink-0 shadow-sm hover:shadow-md transition-all w-full sm:w-auto sm:min-w-[330px]">
+                            <!-- PROMINENTER NOTENSCHNITT-KASTEN (Stark hervorgehoben & sofort im Fokus) -->
+                            <div class="schooly-avg-card p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2rem] shrink-0 transition-all w-full md:w-auto md:min-w-[360px] relative overflow-hidden">
+                                <div class="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-white/8 blur-xl pointer-events-none"></div>
                                 <!-- Top Row: Header Badge -->
-                                <div class="flex items-center justify-between gap-2 mb-1.5 sm:mb-2">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#f4ece4] border border-[#e5ded2] text-[#2d694c] text-[10px] sm:text-xs font-black uppercase tracking-wider shrink-0">
-                                        <i data-lucide="award" class="w-3.5 h-3.5 text-[#2d694c]"></i>
-                                        <span>SCHNITT HJ {{ selectedHalfYear }}</span>
+                                <div class="relative z-10 flex items-center justify-between gap-2 mb-2 sm:mb-2.5">
+                                    <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10.5px] sm:text-xs font-black uppercase tracking-wider shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                                        <span>Notendurchschnitt · HJ {{ selectedHalfYear }}</span>
+                                    </span>
+                                    <span v-if="gradeSystem !== '6'" class="text-[10px] font-extrabold uppercase tracking-wider text-white/75">
+                                        {{ lkBonusActive ? 'inkl. LK ×2' : 'ohne LK ×2' }}
                                     </span>
                                 </div>
 
-                                <!-- Center Hero Score Display + Umgerechnete Note (größer & mittig platziert) -->
-                                <div class="my-2 sm:my-2.5 flex items-center justify-between gap-4">
-                                    <div class="flex items-baseline gap-2">
-                                        <span class="text-4xl sm:text-5xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight leading-none tabular-nums">
+                                <!-- Center Hero Score Display + Umgerechnete Note -->
+                                <div class="relative z-10 my-2.5 sm:my-3 flex items-center justify-between gap-4">
+                                    <div class="flex items-baseline gap-2.5">
+                                        <span class="text-5xl sm:text-6xl font-black text-white font-['Epilogue'] tracking-tight leading-none tabular-nums drop-shadow-xs">
                                             {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
                                         </span>
-                                        <span class="text-xs sm:text-sm font-extrabold text-[#6E665E] uppercase tracking-wider">
-                                            {{ gradeSystem === '6' ? 'Schnitt' : 'Pkt.' }}
+                                        <span class="text-xs sm:text-sm font-black text-white/80 uppercase tracking-widest">
+                                            {{ gradeSystem === '6' ? 'Schnitt' : 'Punkte' }}
                                         </span>
                                     </div>
 
-                                    <!-- Umgerechnete Note - größer & mittig platziert -->
-                                    <span v-if="gradeSystem !== '6'"
-                                          class="inline-flex items-center justify-center px-4 py-1.5 sm:px-5 sm:py-2.5 rounded-full bg-[#2d694c] text-white shadow-xs shrink-0 mr-1 sm:mr-3">
-                                        <span class="font-black text-base sm:text-xl leading-none tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
-                                    </span>
+                                    <!-- Umgerechnete Note (auffälliges Kontrast-Badge) -->
+                                    <div v-if="gradeSystem !== '6'"
+                                         class="schooly-avg-grade-badge inline-flex flex-col items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl shrink-0">
+                                        <span class="text-[9px] font-black uppercase tracking-wider opacity-75 leading-none mb-0.5">Note</span>
+                                        <span class="font-black text-xl sm:text-2xl leading-none font-['Epilogue'] tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
+                                    </div>
                                 </div>
 
                                 <!-- Bottom Sub-stats Bar -->
-                                <div class="flex items-center gap-2 mt-2 sm:mt-2.5 pt-2 sm:pt-2.5 border-t border-[#ede3d8]/80 flex-wrap">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#f7f2ea] text-[#524d44] text-[11px] sm:text-xs font-bold">
-                                        <i data-lucide="book-open" class="w-3.5 h-3.5 text-[#2d694c]"></i>
+                                <div class="relative z-10 flex items-center gap-2 mt-3 pt-2.5 border-t border-white/15 flex-wrap">
+                                    <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                                         <span>{{ (processedData?.semesterSubjects || []).length }} Fächer</span>
                                     </span>
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#f7f2ea] text-[#524d44] text-[11px] sm:text-xs font-bold">
-                                        <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-[#2d694c]"></i>
+                                    <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
                                         <span>{{ getTotalGradesCount() }} Noten</span>
                                     </span>
                                 </div>
@@ -3486,7 +3549,7 @@
                                 <div class="flex items-start justify-between gap-2 mb-4">
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <div class="w-8 h-8 rounded-full bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
-                                            <i data-lucide="sun" class="w-4.5 h-4.5"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
                                         </div>
                                         <div class="min-w-0">
                                             <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] leading-tight whitespace-nowrap">Fokus heute</h3>
@@ -3542,7 +3605,7 @@
                              @click="nextExamCountdown ? (currentTab = 'planner', plannerTab = 'upcoming') : openTaskModal()">
                             <template v-if="nextExamCountdown">
                                 <div class="w-13 h-13 lg:w-14 lg:h-14 rounded-2xl bg-[#fee2e2] text-[#b91c1c] flex items-center justify-center shrink-0 shadow-xs">
-                                    <i data-lucide="alarm-clock" class="w-6 h-6 lg:w-7 lg:h-7"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 lg:w-7 lg:h-7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
                                 </div>
                                 <div class="flex-1 min-w-0 lg:flex-initial lg:w-full">
                                     <p class="text-[11px] font-black uppercase tracking-wider text-[#b91c1c]">Nächste {{ nextExamCountdown.type }} • {{ nextExamCountdown.subject.name }}</p>
@@ -3555,7 +3618,7 @@
                             </template>
                             <template v-else>
                                 <div class="w-14 h-14 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
-                                    <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
                                 </div>
                                 <div>
                                     <p class="text-[11px] font-black uppercase tracking-wider text-[#2d694c]">Nächste Prüfung</p>
@@ -3570,7 +3633,8 @@
                             <div>
                                 <div class="flex items-center justify-between mb-4">
                                     <h3 class="font-bold text-[#1f1b16] text-sm sm:text-base font-['Epilogue'] flex items-center gap-2">
-                                        <i data-lucide="bell" class="w-4.5 h-4.5 text-[#2d694c]"></i> Nächste Aufgaben
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c]"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                        <span>Nächste Aufgaben</span>
                                     </h3>
                                     <button @click="currentTab = 'planner'" class="lg:hidden text-xs font-bold text-[#2d694c] uppercase tracking-wider hover:underline cursor-pointer">Alle</button>
                                 </div>
@@ -3587,7 +3651,7 @@
                                                 class="shrink-0 w-10 h-10 -ml-1 flex items-center justify-center cursor-pointer">
                                             <span class="w-7 h-7 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center transition-colors"
                                                   :class="t.done ? 'bg-[#2d694c] border-[#2d694c] text-white' : 'border-[#ded5c7] bg-white text-transparent'">
-                                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="20 6 9 17 4 12"/></svg>
                                             </span>
                                         </button>
                                         <div class="flex-1 overflow-hidden min-w-0">
@@ -3612,7 +3676,7 @@
                             <div v-if="gradeSystem !== '6'" @click="lkBonusActive = !lkBonusActive" class="lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ede3d8] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow">
                                 <div class="flex items-center gap-3.5 min-w-0">
                                     <div class="w-11 h-11 rounded-2xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0 shadow-xs">
-                                        <i data-lucide="award" class="w-5 h-5"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                                     </div>
                                     <div class="min-w-0">
                                         <h4 class="font-bold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] truncate">Leistungskurs-Faktor</h4>
@@ -3631,7 +3695,7 @@
                                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
                                     <button @click="currentTab = 'subjects'" class="p-3 bg-white hover:bg-[#f4ece4] border border-[#ede3d8] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer shadow-2xs active:scale-95">
                                         <div class="w-8 h-8 rounded-xl bg-[#2d694c]/10 text-[#2d694c] flex items-center justify-center shrink-0">
-                                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                                         </div>
                                         <div>
                                             <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Fächer</span>
@@ -3640,7 +3704,7 @@
                                     </button>
                                     <button @click="openTaskModal" class="p-3 bg-white hover:bg-[#f4ece4] border border-[#ede3d8] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer shadow-2xs active:scale-95">
                                         <div class="w-8 h-8 rounded-xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
-                                            <i data-lucide="plus" class="w-4 h-4"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
                                         </div>
                                         <div>
                                             <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Termin</span>
@@ -3649,7 +3713,7 @@
                                     </button>
                                     <button @click="currentTab = 'planner'" class="hidden lg:flex p-3 bg-white hover:bg-[#f4ece4] border border-[#ede3d8] rounded-2xl text-left transition-all items-center gap-2.5 cursor-pointer shadow-2xs active:scale-95">
                                         <div class="w-8 h-8 rounded-xl bg-[#2d694c]/10 text-[#2d694c] flex items-center justify-center shrink-0">
-                                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                                         </div>
                                         <div>
                                             <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Kalender</span>
@@ -3719,7 +3783,7 @@
                     <!-- Empty state if filter has no results -->
                     <div v-if="!sortedSubjectsList || sortedSubjectsList.length === 0" class="bg-white rounded-[2rem] p-8 text-center border border-[#ede3d8] shadow-xs">
                         <div class="w-12 h-12 rounded-full bg-[#f4ece4] flex items-center justify-center mx-auto mb-3 text-[#6E665E]">
-                            <i data-lucide="book-open" class="w-6 h-6"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                         </div>
                         <p class="font-bold text-sm text-[#1f1b16]">Keine Fächer in dieser Ansicht gefunden</p>
                         <p class="text-xs text-[#6E665E] mt-1">Wechsle den Filter oder lege ein neues Fach an.</p>
@@ -3801,7 +3865,7 @@
                     <!-- Zurück Button -->
                     <div>
                         <button @click="closeSubject()" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-[#ede4dc] border border-[#ede3d8] text-xs sm:text-sm font-bold text-[#1f1b16] active:scale-95 transition-all shadow-2xs cursor-pointer">
-                            <i data-lucide="arrow-left" class="w-4 h-4 text-[#2d694c]"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#2d694c] shrink-0"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
                             <span>Zurück zu allen Fächern</span>
                         </button>
                     </div>
@@ -3832,7 +3896,7 @@
                                         {{ selectedSubject.name }}
                                     </h1>
                                     <p v-if="getFormattedTimetableDays(selectedSubject.id)" class="text-xs text-[#6E665E] font-medium mt-1 flex items-center gap-1.5">
-                                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#2d694c] shrink-0"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#2d694c] shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                                         <span class="truncate">Laut Stundenplan: {{ getFormattedTimetableDays(selectedSubject.id) }}</span>
                                     </p>
                                 </div>
@@ -3841,14 +3905,14 @@
                             <!-- Rechte Seite: Action Buttons -->
                             <div class="flex items-center flex-wrap gap-2 self-start shrink-0">
                                 <button @click="openAddGradeModal" class="h-11 px-4.5 sm:px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white flex items-center gap-2 text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition-all cursor-pointer">
-                                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                                     <span>Note eintragen</span>
                                 </button>
                                 <button @click="openSettingsModal" title="Fach bearbeiten" class="w-11 h-11 rounded-full bg-[#f4ece4] hover:bg-[#ede3d8] border border-[#ede3d8] flex items-center justify-center text-[#1f1b16] active:scale-95 transition-all cursor-pointer">
-                                    <i data-lucide="settings" class="w-4.5 h-4.5"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                                 </button>
                                 <button @click="openReportCardModal" title="Offizielle Zeugnisnote eintragen" class="w-11 h-11 rounded-full bg-[#f4ece4] hover:bg-[#ede3d8] border border-[#ede3d8] flex items-center justify-center text-[#b45309] active:scale-95 transition-all cursor-pointer relative">
-                                    <i data-lucide="award" class="w-4.5 h-4.5"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                                     <span v-if="activeSubjectData && activeSubjectData.reportCardGrade != null" class="absolute -top-0.5 -right-0.5 w-3 h-3 bg-amber-500 rounded-full border-2 border-white"></span>
                                 </button>
                             </div>
@@ -4128,12 +4192,12 @@
                 <!-- 4. PLANER (Mit Touch-Swipe zum Wechseln der Tabs) -->
                 <div v-if="currentTab === 'planner' && !selectedSubject" 
                      class="space-y-4 sm:space-y-6 animate-fade-in"
-                     :class="plannerTab === 'calendar' ? 'max-w-3xl md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full' : 'max-w-4xl md:max-w-[1040px] mx-auto w-full'"
+                     :class="plannerTab === 'calendar' ? 'max-w-3xl md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full' : 'max-w-4xl md:max-w-[1080px] mx-auto w-full'"
                      @touchstart="handlePlannerTouchStart"
                      @touchmove="handlePlannerTouchMove"
                      @touchend="handlePlannerTouchEnd">
                     <!-- LIQUID SEGMENTED DOCK (Volle Breite & große Touch-Flächen) -->
-                    <div class="w-full max-w-2xl mx-auto px-0 sm:px-2">
+                    <div class="w-full max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto px-0 sm:px-1">
                         <nav class="liquid-dock relative w-full p-1.5 flex justify-between items-center rounded-full select-none shadow-xs" @touchstart.stop @touchmove.stop @touchend.stop>
                             <div class="liquid-glass-glider pointer-events-none"
                                  :style="{
@@ -4171,45 +4235,47 @@
                         </nav>
                     </div>
 
-                    <!-- Planer Filter-Leiste (immer sauber einzeilig) + Aktionsleiste -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-3 max-w-2xl mx-auto w-full">
-                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:justify-center pb-0.5" @touchstart.stop @touchmove.stop @touchend.stop>
-                            <button @click="plannerFilter = ['Klausur','Test','Hausaufgabe']" :class="plannerFilter.length === 3 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Alle</button>
-                            <button @click="toggleFilterType('Klausur')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Klausur') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Klausuren</button>
-                            <button @click="toggleFilterType('Test')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Test') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Tests</button>
-                            <button @click="toggleFilterType('Hausaufgabe')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Hausaufgabe') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[42px] px-3.5 sm:px-4 py-2 rounded-full text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Hausaufgaben</button>
-                        </div>
-
-                        <div class="flex items-center justify-between gap-2 px-1">
-                            <span class="text-xs font-bold text-[#6E665E] tabular-nums">
-                                {{ ((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length }}
-                                {{ ((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 1 ? 'Eintrag' : 'Einträge' }}
-                            </span>
-                            <div class="flex items-center gap-2 shrink-0">
-                                <button @click="openBulkImport" class="min-h-[40px] px-3.5 py-2 rounded-full bg-[#f0e6df] hover:bg-[#e6dcd3] border border-[#ede3d8] text-[#1f1b16] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-2xs">
-                                    <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
-                                    <span>Block-Import</span>
+                    <!-- Planer Filter-Leiste: Mobile einzeilig inkl. Symbol-Buttons, Laptop extrabreit mit Text-Buttons -->
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-2 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full">
+                        <div class="flex items-center justify-between gap-1.5 sm:gap-3" @touchstart.stop @touchmove.stop @touchend.stop>
+                            <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
+                                <button @click="plannerFilter = ['Klausur','Test','Hausaufgabe']" :class="plannerFilter.length === 3 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Alle</button>
+                                <button @click="toggleFilterType('Klausur')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Klausur') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Klausuren</button>
+                                <button @click="toggleFilterType('Test')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Test') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Tests</button>
+                                <button @click="toggleFilterType('Hausaufgabe')" :class="plannerFilter.length !== 3 && plannerFilter.includes('Hausaufgabe') ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95"><span class="sm:hidden">HAs</span><span class="hidden sm:inline">Hausaufgaben</span></button>
+                            </div>
+                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                <button @click="openBulkImport" title="Block-Import" aria-label="Block-Import" class="w-9.5 h-9.5 sm:w-auto sm:min-h-[42px] sm:px-3.5 sm:py-2 rounded-full bg-[#f0e6df] hover:bg-[#e6dcd3] border border-[#ede3d8] text-[#1f1b16] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-2xs shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="M15 2H9a1 1 0 0 0-1 1v2c0 .6.4 1 1 1h6c.6 0 1-.4 1-1V3c0-.6-.4-1-1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2M11 14h10"/><path d="m17 10 4 4-4 4"/></svg>
+                                    <span class="hidden sm:inline whitespace-nowrap">Block-Import</span>
                                 </button>
-                                <button @click="openTaskModal()" class="min-h-[40px] px-4 py-2 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs">
-                                    <i data-lucide="plus" class="w-4 h-4"></i>
-                                    <span>Termin</span>
+                                <button @click="openTaskModal()" title="Neuer Termin" aria-label="Neuer Termin" class="w-9.5 h-9.5 sm:w-auto sm:min-h-[42px] sm:px-4 sm:py-2 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                                    <span class="hidden sm:inline whitespace-nowrap">Termin</span>
                                 </button>
                             </div>
                         </div>
+
+                        <div class="flex items-center justify-between px-1.5">
+                            <span class="text-[11px] sm:text-xs font-bold text-[#6E665E] tabular-nums">
+                                {{ ((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length }}
+                                {{ ((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 1 ? 'Eintrag' : 'Einträge' }}
+                            </span>
+                        </div>
                     </div>
 
-                    <!-- Listenansichten -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-4 max-w-2xl mx-auto w-full">
+                    <!-- Listenansichten (Runder & auf Laptop breiter) -->
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-4 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full">
                         <!-- Auswahlmodus-Leiste -->
                         <div v-if="taskSelectionMode" class="flex items-center justify-between bg-[#f4ece4] border border-[#ede3d8] rounded-full px-5 py-3 min-h-[48px] sticky top-2 z-20 shadow-sm">
                             <button @click="exitTaskSelectionMode" class="text-xs font-black uppercase text-[#6E665E] hover:text-[#1f1b16] cursor-pointer py-1 px-2">Abbrechen</button>
                             <span class="text-xs font-black text-[#2d694c]">{{ selectedTaskIds.size }} ausgewählt</span>
                             <button @click="deleteSelectedTasks" :disabled="selectedTaskIds.size === 0" class="flex items-center gap-1.5 text-xs font-black uppercase text-rose-600 cursor-pointer disabled:opacity-40 py-1 px-2">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i> Löschen
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Löschen
                             </button>
                         </div>
 
-                        <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[1.75rem] border border-[#ede3d8] space-y-3">
+                        <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8] space-y-3">
                             <p>Keine Aufgaben in dieser Ansicht.</p>
                             <button v-if="plannerFilter.length !== 3" type="button"
                                     @click="plannerFilter = ['Klausur','Test','Hausaufgabe']"
@@ -4218,24 +4284,24 @@
                             </button>
                         </div>
 
-                        <div class="space-y-2.5 relative py-0.5">
+                        <div class="space-y-2.5 sm:space-y-3 relative py-0.5">
                         <div v-for="(t, tIdx) in (plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks)" :key="t.id" 
-                                 class="relative group rounded-[1.35rem] task-list-item"
+                                 class="relative group rounded-[2.15rem] sm:rounded-full task-list-item"
                                  :data-task-id="t.id"
                                  :style="{ animationDelay: (tIdx * 0.03) + 's' }"
                                  :class="leavingTasks.has(t.id) ? 'task-item-leaving' : (taskSwipeState.id === t.id ? 'overflow-hidden' : 'overflow-visible')">
                                 <div v-show="taskSwipeState.id === t.id && taskSwipeState.currentX < -10"
-                                     class="absolute inset-0 bg-rose-600 rounded-[1.35rem] flex items-center justify-end px-6 z-0 transition-opacity duration-150"
+                                     class="absolute inset-0 bg-rose-600 rounded-[2.15rem] sm:rounded-full flex items-center justify-end px-6 z-0 transition-opacity duration-150"
                                      :style="taskSwipeState.currentX < -20 ? 'opacity:1' : 'opacity:0; pointer-events:none'">
-                                    <i data-lucide="trash-2" class="text-white w-5 h-5"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-white w-5 h-5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                                 </div>
                                 <div v-show="taskSwipeState.id === t.id && taskSwipeState.currentX > 10"
-                                     class="absolute inset-0 bg-[#2d694c] rounded-[1.35rem] flex items-center justify-start px-6 z-0 transition-opacity duration-150"
+                                     class="absolute inset-0 bg-[#2d694c] rounded-[2.15rem] sm:rounded-full flex items-center justify-start px-6 z-0 transition-opacity duration-150"
                                      :style="taskSwipeState.currentX > 20 ? 'opacity:1' : 'opacity:0; pointer-events:none'">
-                                    <i data-lucide="edit-2" class="text-white w-5 h-5"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="text-white w-5 h-5"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                                 </div>
                                 
-                                <div class="px-4 sm:px-5 py-3.5 min-h-[76px] flex items-center justify-between gap-3 relative z-10 swipe-item bg-white border border-[#ede3d8] rounded-[1.35rem] shadow-[0_2px_10px_rgba(0,0,0,0.035)] cursor-pointer active:scale-[0.99] transition-transform"
+                                <div class="px-4 sm:px-6 py-3.5 min-h-[76px] flex items-center justify-between gap-3 relative z-10 swipe-item bg-white border border-[#ede3d8] rounded-[2.15rem] sm:rounded-full shadow-[0_2px_10px_rgba(0,0,0,0.035)] cursor-pointer active:scale-[0.99] transition-transform"
                                      :class="[taskSelectionMode && selectedTaskIds.has(t.id) ? 'border-[#2d694c] bg-[#f0f8f4]' : '', t.isGoogleEvent ? 'border-[#4285F4]/30 bg-[#f4f8ff]' : '']"
                                      @click="taskSelectionMode ? toggleTaskSelection(t.id) : (!t.isGoogleEvent && !taskSwipeState.moved && openEditTaskModal(t))"
                                      @touchstart.stop="(taskSelectionMode || t.isGoogleEvent) ? null : (startTaskSwipe($event, t.id), taskLongPressStart($event, t.id))"
@@ -4258,7 +4324,7 @@
                                             </span>
                                         </button>
                                         <div v-else-if="t.isGoogleEvent" class="shrink-0 w-10 h-10 rounded-full flex items-center justify-center bg-[#4285F4]/15">
-                                            <i data-lucide="calendar" class="w-4.5 h-4.5 text-[#4285F4]"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#4285F4]"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                                         </div>
                                         <button v-else @click.stop="toggleTaskDone(t, $event)" @mousedown.stop @touchstart.stop @touchend.stop
                                                 aria-label="Als erledigt markieren"
@@ -4273,7 +4339,7 @@
                                                 <h4 class="font-bold text-[#1f1b16] text-[15px] leading-snug line-clamp-2 flex-1" :class="{'line-through text-[#857e72]': t.done}">
                                                     {{ t.title }}
                                                 </h4>
-                                                <i v-if="t.notes" data-lucide="sticky-note" class="w-3.5 h-3.5 text-[#2d694c] shrink-0 mt-1" title="Hat Notizen"></i>
+                                                <svg v-if="t.notes" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#2d694c] shrink-0 mt-1" title="Hat Notizen"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z"/><path d="M15 3v4a2 2 0 0 0 2 2h4"/></svg>
                                             </div>
                                             <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11.5px] font-semibold text-[#6E665E]">
                                                 <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: t.subject.color }"></span>
@@ -4569,7 +4635,7 @@
 
                                             <button v-if="!t.isGoogleEvent" @click="openEditTaskModal(t)" title="Termin bearbeiten"
                                                     class="w-7.5 h-7.5 rounded-full bg-[#f4ece4] hover:bg-[#eae0d5] flex items-center justify-center text-[#524d44] active:scale-95 transition-all cursor-pointer border border-[#ede3d8] shrink-0">
-                                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
                                             </button>
                                         </div>
                                     </div>
@@ -4577,7 +4643,7 @@
                                     <!-- Primary CTA -->
                                     <button @click="openTaskModalWithDate(selectedCalendarDate)"
                                             class="w-full bg-[#2d694c] hover:bg-[#23533c] active:scale-98 !text-white rounded-full py-3 px-5 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-all mt-1.5">
-                                        <i data-lucide="plus-circle" class="w-4.5 h-4.5 !text-white"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 !text-white"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
                                         <span class="!text-white">Neuer Termin für {{ selectedDayFormattedShort }}</span>
                                     </button>
                                 </div>
@@ -4586,7 +4652,7 @@
                                 <div class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#f0e8df] shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-3">
                                     <div class="flex flex-wrap justify-between items-center gap-2">
                                         <div class="flex items-center gap-2 min-w-0">
-                                            <i data-lucide="bar-chart-2" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
                                             <h4 class="font-bold text-xs sm:text-sm text-[#1f1b16] truncate">Wochen-Arbeitslast &amp; Prüfungsdruck</h4>
                                         </div>
                                         <span class="text-[11px] font-bold text-[#6E665E] bg-[#f4ece4] px-2.5 py-0.5 rounded-full shrink-0">
@@ -4619,7 +4685,7 @@
                                 <div v-if="otherWeekUpcomingTasks && otherWeekUpcomingTasks.length > 0" class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#f0e8df] shadow-xs space-y-2.5">
                                     <div class="flex justify-between items-center px-1">
                                         <h4 class="font-bold text-xs sm:text-sm text-[#1f1b16] font-['Epilogue'] flex items-center gap-1.5">
-                                            <i data-lucide="calendar-days" class="w-4 h-4 text-[#2d694c]"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#2d694c]"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/></svg>
                                             <span>Weitere Termine in KW {{ currentKW }}</span>
                                         </h4>
                                         <button @click="plannerTab = 'upcoming'" class="text-xs font-bold text-[#2d694c] hover:underline cursor-pointer">
@@ -4644,7 +4710,7 @@
                                              </div>
                                              <div class="flex items-center gap-1.5 shrink-0">
                                                  <span class="text-xs font-extrabold text-[#2d694c]">{{ getDaysUntilStr(t.date) }}</span>
-                                                 <i data-lucide="chevron-right" class="w-4 h-4 text-[#857e72]"></i>
+                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#857e72]"><path d="m9 18 6-6-6-6"/></svg>
                                              </div>
                                          </div>
                                      </div>
@@ -4659,7 +4725,7 @@
                                          <div class="flex items-center justify-between gap-2 min-w-0">
                                              <div class="flex items-center gap-2 min-w-0">
                                                  <div class="w-9 h-9 rounded-xl bg-[#2d694c]/10 flex items-center justify-center text-[#2d694c] shrink-0">
-                                                     <i data-lucide="calendar" class="w-4.5 h-4.5"></i>
+                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                                                  </div>
                                                  <h3 class="font-extrabold text-base sm:text-lg md:text-xl text-[#1f1b16] tracking-tight truncate leading-tight font-['Epilogue']">
                                                      {{ calendarViewMode === 'week' ? 'KW ' + currentKW + ' • ' : '' }}{{ monthNames[calMonth] }} {{ calYear }}
@@ -4667,10 +4733,10 @@
                                              </div>
                                              <div class="flex sm:hidden items-center gap-1.5 shrink-0">
                                                  <button @click="navigateCalendar(-1)" :title="calendarViewMode === 'week' ? 'Vorherige Woche' : 'Vorheriger Monat'" class="w-10 h-10 rounded-full bg-[#f3ebe3] hover:bg-[#eae0d5] flex items-center justify-center text-[#1f1b16] active:scale-95 transition-all cursor-pointer">
-                                                     <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m15 18-6-6 6-6"/></svg>
                                                  </button>
                                                  <button @click="navigateCalendar(1)" :title="calendarViewMode === 'week' ? 'Nächste Woche' : 'Nächster Monat'" class="w-10 h-10 rounded-full bg-[#f3ebe3] hover:bg-[#eae0d5] flex items-center justify-center text-[#1f1b16] active:scale-95 transition-all cursor-pointer">
-                                                     <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="m9 18 6-6-6-6"/></svg>
                                                  </button>
                                              </div>
                                          </div>
@@ -6754,7 +6820,7 @@
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
-                                        <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-700"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-emerald-700"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Beste Note</span>
                                 </div>
@@ -6767,7 +6833,7 @@
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-rose-500/15 flex items-center justify-center shrink-0">
-                                        <i data-lucide="trending-down" class="w-3.5 h-3.5 text-rose-600"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-rose-600"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Schwächste</span>
                                 </div>
@@ -6780,7 +6846,7 @@
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-[#2d694c]/15 flex items-center justify-center shrink-0">
-                                        <i data-lucide="hash" class="w-3.5 h-3.5 text-[#2d694c]"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#2d694c]"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Noten gesamt</span>
                                 </div>
@@ -6793,7 +6859,7 @@
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
                                 <div class="flex items-center gap-1.5 mb-1">
                                     <span class="w-6 h-6 rounded-full bg-[#fed8b1] flex items-center justify-center shrink-0">
-                                        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5 text-[#825500]"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#825500]"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
                                     </span>
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-[#6E665E] leading-tight">Gesamtschnitt</span>
                                 </div>
@@ -6811,7 +6877,7 @@
                             <!-- Klausur vs. Sonstige Leistungen -->
                             <div class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs stats-card-enter" style="animation-delay:0.12s">
                                 <p class="text-xs font-bold uppercase tracking-wider text-[#6E665E] mb-4 flex items-center gap-2">
-                                    <i data-lucide="pie-chart" class="w-4 h-4 text-[#2d694c]"></i>
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#2d694c]"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
                                     Klausuren vs. Sonstige Leistungen
                                 </p>
                                 <div class="space-y-4">
@@ -7142,7 +7208,7 @@
                         <button type="button" @click="currentTab = 'home'; selectedSubject = null; scrollToTop()"
                                 class="relative z-10 flex-1 min-h-[50px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer active:scale-95"
                                 :class="activeNavIndex === 0 ? 'text-[#2d694c]' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                            <i data-lucide="layout-grid" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 0 ? 'scale-110 stroke-[2.5]' : 'stroke-[1.9]'"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="activeNavIndex === 0 ? 2.4 : 1.9" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 0 ? 'scale-110' : ''"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
                             <span class="text-[10px] leading-tight tracking-tight transition-all duration-200" :class="activeNavIndex === 0 ? 'font-black' : 'font-semibold'">Dashboard</span>
                         </button>
 
@@ -7150,7 +7216,7 @@
                         <button type="button" @click="currentTab = 'subjects'; selectedSubject = null; scrollToTop()"
                                 class="relative z-10 flex-1 min-h-[50px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer active:scale-95"
                                 :class="activeNavIndex === 1 ? 'text-[#2d694c]' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                            <i data-lucide="book-open" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 1 ? 'scale-110 stroke-[2.5]' : 'stroke-[1.9]'"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="activeNavIndex === 1 ? 2.4 : 1.9" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 1 ? 'scale-110' : ''"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                             <span class="text-[10px] leading-tight tracking-tight transition-all duration-200" :class="activeNavIndex === 1 ? 'font-black' : 'font-semibold'">Fächer</span>
                         </button>
 
@@ -7158,7 +7224,7 @@
                         <button type="button" @click="currentTab = 'planner'; selectedSubject = null; scrollToTop()"
                                 class="relative z-10 flex-1 min-h-[50px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer active:scale-95"
                                 :class="activeNavIndex === 2 ? 'text-[#2d694c]' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                            <i data-lucide="calendar" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 2 ? 'scale-110 stroke-[2.5]' : 'stroke-[1.9]'"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="activeNavIndex === 2 ? 2.4 : 1.9" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 2 ? 'scale-110' : ''"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                             <span class="text-[10px] leading-tight tracking-tight transition-all duration-200" :class="activeNavIndex === 2 ? 'font-black' : 'font-semibold'">Kalender</span>
                         </button>
 
@@ -7166,7 +7232,7 @@
                         <button type="button" @click="currentTab = 'stats'; selectedSubject = null; scrollToTop()"
                                 class="relative z-10 flex-1 min-h-[50px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer active:scale-95"
                                 :class="activeNavIndex === 3 ? 'text-[#2d694c]' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                            <i data-lucide="trending-up" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 3 ? 'scale-110 stroke-[2.5]' : 'stroke-[1.9]'"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="activeNavIndex === 3 ? 2.4 : 1.9" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 3 ? 'scale-110' : ''"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
                             <span class="text-[10px] leading-tight tracking-tight transition-all duration-200" :class="activeNavIndex === 3 ? 'font-black' : 'font-semibold'">Insights</span>
                         </button>
 
@@ -7174,7 +7240,7 @@
                         <button type="button" @click="currentTab = 'abitur'; selectedSubject = null; scrollToTop()"
                                 class="relative z-10 flex-1 min-h-[50px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-0.5 transition-all duration-200 cursor-pointer active:scale-95"
                                 :class="activeNavIndex === 4 ? 'text-[#2d694c]' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                            <i data-lucide="graduation-cap" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 4 ? 'scale-110 stroke-[2.5]' : 'stroke-[1.9]'"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" :stroke-width="activeNavIndex === 4 ? 2.4 : 1.9" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 transition-transform duration-200" :class="activeNavIndex === 4 ? 'scale-110' : ''"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                             <span class="text-[10px] leading-tight tracking-tight transition-all duration-200" :class="activeNavIndex === 4 ? 'font-black' : 'font-semibold'">ABI</span>
                         </button>
                     </nav>
@@ -7238,7 +7304,8 @@
                 <div class="modal-drag-handle md:hidden shrink-0"
                      @touchstart.stop="modalDragStart($event, 'isAvatarModalOpen')"
                      @touchmove.stop="modalDragMove($event)"
-                     @touchend.stop="modalDragEnd($event)"></div>
+                     @touchend.stop="modalDragEnd($event)"
+                     @touchcancel.stop="modalDragEnd($event)"></div>
 
                 <div class="p-5 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto no-scrollbar">
                     <div class="flex items-center gap-3 mb-5">
@@ -7308,7 +7375,8 @@
             <div class="modal-enter liquid-glass-modal border-t md:border w-full max-w-lg md:max-w-2xl rounded-t-[2.5rem] md:rounded-3xl p-5 sm:p-8 shadow-2xl relative max-h-[88vh] md:max-h-[90vh] overflow-y-auto no-scrollbar pb-[max(2rem,env(safe-area-inset-bottom))]"
                  @touchstart="modalDragStart($event, 'isSubjectModalOpen')"
                  @touchmove="modalDragMove($event)"
-                 @touchend="modalDragEnd($event)">
+                 @touchend="modalDragEnd($event)"
+                 @touchcancel="modalDragEnd($event)">
                 <!-- Swipe-Down Handle -->
                 <div class="modal-drag-handle md:hidden"></div>
                 
@@ -7388,7 +7456,9 @@
 
                     <div class="pt-4 flex gap-3">
                         <button type="submit" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
-                        <button type="button" v-if="isSettingsModalOpen" @click="handleDeleteSubject" class="w-16 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
+                        <button type="button" v-if="isSettingsModalOpen" @click="handleDeleteSubject" class="w-16 bg-rose-500/10 text-rose-500 border border-rose-500/20 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                        </button>
                     </div>
                 </form>
             
@@ -7402,15 +7472,20 @@
                 <div class="modal-drag-handle md:hidden shrink-0"
                      @touchstart.stop="modalDragStart($event, 'isGradeModalOpen')"
                      @touchmove.stop="modalDragMove($event)"
-                     @touchend.stop="modalDragEnd($event)"></div>
-                <div class="flex items-center gap-3 px-5 sm:px-8 pt-2 pb-3 shrink-0">
+                     @touchend.stop="modalDragEnd($event)"
+                     @touchcancel.stop="modalDragEnd($event)"></div>
+                <div class="flex items-center gap-3 px-5 sm:px-8 pt-2 pb-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isGradeModalOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isGradeModalOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <h2 class="text-2xl font-black text-white truncate">{{ gradeForm.id ? 'Note bearbeiten' : 'Note eintragen' }}</h2>
                 </div>
 
-                <div class="overflow-y-auto no-scrollbar px-5 sm:px-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2" @touchstart="modalDragStart($event, 'isGradeModalOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
+                <div class="overflow-y-auto no-scrollbar px-5 sm:px-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-2" @touchstart="modalDragStart($event, 'isGradeModalOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)" @touchcancel="modalDragEnd($event)">
                     
                     <div class="space-y-6">
                         <div class="bg-black/20 p-5 rounded-3xl flex justify-between items-center border border-white/5">
@@ -7498,16 +7573,16 @@
                         
                         <div @click="openDatePicker('grade')" class="w-full bg-[#f4ece4] border border-[#ded5c7] p-4.5 rounded-2xl font-black text-base text-[#1f1b16] flex justify-between items-center cursor-pointer hover:border-[#2d694c] transition-all">
                             <span>{{ gradeForm.date ? formatDate(gradeForm.date) : 'Datum auswählen' }}</span>
-                            <i data-lucide="calendar" class="w-6 h-6 text-accent"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-accent shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                         </div>
 
                         <div class="pt-4 flex flex-col sm:flex-row gap-3">
                             <button type="button" @click="handleSaveGrade" class="flex-1 btn-accent py-4 rounded-2xl font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-transform flex items-center justify-center gap-2 shadow-xs">
-                                <i data-lucide="check" class="w-4.5 h-4.5"></i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 shrink-0"><polyline points="20 6 9 17 4 12"/></svg>
                                 <span>Speichern</span>
                             </button>
                             <button v-if="gradeForm && (gradeForm.id || gradeFormSourceTaskId)" type="button" @click="requestDeleteGrade(gradeForm)" class="py-4 px-6 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 rounded-2xl font-black uppercase text-xs sm:text-sm cursor-pointer active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0">
-                                <i data-lucide="trash-2" class="w-4.5 h-4.5"></i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 shrink-0"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                                 <span>Note löschen</span>
                             </button>
                         </div>
@@ -7521,7 +7596,11 @@
         <!-- Klausurtermine im Block eintragen -->
         <div v-if="isBulkImportOpen" data-modal="isBulkImportOpen" @click.self="closeModal('isBulkImportOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-lg md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[90vh] flex flex-col overflow-hidden">
-                <div class="px-4 sm:px-8 pt-[max(0.95rem,env(safe-area-inset-top))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0">
+                <div class="px-4 sm:px-8 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isBulkImportOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isBulkImportOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
@@ -7544,7 +7623,8 @@
                         <div class="space-y-2.5 max-h-[45vh] overflow-y-auto no-scrollbar pr-1">
                             <div v-for="(row, idx) in bulkImportParsed" :key="idx" class="bg-black/20 border rounded-2xl p-3.5 flex items-center gap-3 relative" :class="row.date && row.subjectId ? (row.timetableWarning ? 'border-amber-500/30' : 'border-white/5') : 'border-amber-500/30'">
                                 <div class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center" :class="row.date && row.subjectId ? (row.timetableWarning ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400') : 'bg-amber-500/15 text-amber-400'">
-                                    <i :data-lucide="row.date && row.subjectId ? (row.timetableWarning ? 'alert-triangle' : 'check') : 'alert-triangle'" class="w-4.5 h-4.5"></i>
+                                    <svg v-if="row.date && row.subjectId && !row.timetableWarning" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><polyline points="20 6 9 17 4 12"/></svg>
+                                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                                 </div>
                                 <div class="flex-1 min-w-0">
                                     <p class="text-xs text-slate-500 truncate">{{ row.raw }}</p>
@@ -7556,7 +7636,7 @@
                                                 class="bg-white/5 border border-white/10 rounded-full text-xs font-bold text-white px-2.5 py-1 outline-none flex items-center gap-1.5 cursor-pointer">
                                             <span v-if="row.subjectId" class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: subjects.find(s => s.id === row.subjectId)?.color }"></span>
                                             <span>{{ getSubjectNameById(row.subjectId, 'Fach wählen') }}</span>
-                                            <i data-lucide="chevron-down" class="w-3 h-3 shrink-0" :style="bulkImportOpenPickerIdx === idx ? 'transform: rotate(180deg)' : ''"></i>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0 transition-transform duration-200" :style="bulkImportOpenPickerIdx === idx ? 'transform: rotate(180deg)' : ''"><path d="m6 9 6 6 6-6"/></svg>
                                         </button>
 
                                         <div v-if="bulkImportOpenPickerIdx === idx" class="absolute top-full left-0 mt-2 z-30 bg-[#17171d] border border-white/10 rounded-2xl p-1.5 w-48 max-h-56 overflow-y-auto no-scrollbar shadow-2xl">
@@ -7572,7 +7652,9 @@
                                     </div>
                                     <p v-if="row.timetableWarning" class="text-[10px] text-amber-400 mt-1">Laut Stundenplan hast du {{ row.subjectName }} an diesem Wochentag nicht — Datum prüfen?</p>
                                 </div>
-                                <button @click="bulkImportRemoveRow(idx)" class="shrink-0 w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-500 cursor-pointer"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                <button @click="bulkImportRemoveRow(idx)" class="shrink-0 w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-slate-500 cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                </button>
                             </div>
                         </div>
                         <div class="flex gap-3 pt-2">
@@ -7591,7 +7673,8 @@
             <div class="modal-enter liquid-glass-modal border-t md:border w-full max-w-lg md:max-w-2xl rounded-t-[2.5rem] md:rounded-3xl p-5 sm:p-8 shadow-2xl relative pb-[max(2rem,env(safe-area-inset-bottom))]"
                  @touchstart="modalDragStart($event, 'isReportCardModalOpen')"
                  @touchmove="modalDragMove($event)"
-                 @touchend="modalDragEnd($event)">
+                 @touchend="modalDragEnd($event)"
+                 @touchcancel="modalDragEnd($event)">
                 <div class="modal-drag-handle md:hidden"></div>
                 
                 <div class="flex items-center gap-3 mb-6">
@@ -7652,15 +7735,20 @@
                 <div class="modal-drag-handle md:hidden shrink-0"
                      @touchstart.stop="modalDragStart($event, 'isTaskModalOpen')"
                      @touchmove.stop="modalDragMove($event)"
-                     @touchend.stop="modalDragEnd($event)"></div>
-                <div class="flex items-center gap-3 px-5 sm:px-8 pt-2 pb-3 shrink-0">
+                     @touchend.stop="modalDragEnd($event)"
+                     @touchcancel.stop="modalDragEnd($event)"></div>
+                <div class="flex items-center gap-3 px-5 sm:px-8 pt-2 pb-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isTaskModalOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isTaskModalOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <h2 class="text-2xl font-black text-white truncate">{{ taskForm.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe' }}</h2>
                 </div>
 
-                <div class="overflow-y-auto no-scrollbar px-5 sm:px-8 pb-4 pt-2" @touchstart="modalDragStart($event, 'isTaskModalOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)">
+                <div class="overflow-y-auto no-scrollbar px-5 sm:px-8 pb-4 pt-2" @touchstart="modalDragStart($event, 'isTaskModalOpen')" @touchmove="modalDragMove($event)" @touchend="modalDragEnd($event)" @touchcancel="modalDragEnd($event)">
                     
                     <div v-if="!subjects || subjects.length === 0" class="text-center py-8 text-rose-400 bg-rose-500/10 rounded-3xl border border-rose-500/20 font-bold text-sm animate-pulse">
                         Bitte erstelle zuerst ein Fach unter "Fächer", bevor du Aufgaben eintragen kannst.
@@ -7687,19 +7775,19 @@
                             </button>
                         </div>
                         <p v-if="taskForm.subjectId && timetableDaysForSubject(taskForm.subjectId).length > 0" class="text-xs text-slate-400 mt-3 flex items-center gap-1.5">
-                            <i data-lucide="calendar-days" class="w-3.5 h-3.5 text-accent shrink-0"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-accent shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
                             Laut Stundenplan: {{ getFormattedTimetableDays(taskForm.subjectId) }}
                         </p>
                     </div>
 
                     <div @click="openDatePicker('task')" class="w-full bg-[#f4ece4] border border-[#ded5c7] p-4.5 rounded-2xl font-black text-base text-[#1f1b16] flex justify-between items-center cursor-pointer hover:border-[#2d694c] transition-all">
                         <span>{{ taskForm.date ? formatDate(taskForm.date) : 'Datum auswählen' }}</span>
-                        <i data-lucide="calendar" class="w-6 h-6 text-accent"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-accent shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                     </div>
 
                     <div v-if="!taskForm.id" class="bg-black/20 border border-white/5 rounded-3xl p-5">
                         <div class="flex items-center justify-between cursor-pointer" @click="taskForm.repeat = (taskForm.repeat && taskForm.repeat !== 'none') ? 'none' : 'weekly'">
-                            <span class="font-bold text-sm text-white flex items-center gap-2"><i data-lucide="repeat" class="w-4.5 h-4.5 text-accent"></i> Wiederholt sich</span>
+                            <span class="font-bold text-sm text-white flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-accent shrink-0"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg> Wiederholt sich</span>
                             <div class="w-12 h-7 rounded-full relative transition-colors" :class="(taskForm.repeat && taskForm.repeat !== 'none') ? 'toggle-accent-on' : 'bg-white/10'">
                                 <div class="absolute top-1 w-5 h-5 rounded-full bg-white transition-all" :class="(taskForm.repeat && taskForm.repeat !== 'none') ? 'left-6' : 'left-1'"></div>
                             </div>
@@ -7720,7 +7808,7 @@
 
                     <div v-if="taskForm.id && taskForm.repeatGroupId" class="bg-black/20 border border-white/5 rounded-3xl p-5">
                         <div class="flex items-center gap-2 text-sm font-bold text-white mb-3">
-                            <i data-lucide="repeat" class="w-4.5 h-4.5 text-accent"></i> Teil einer Wiederholungsserie
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-accent shrink-0"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg> Teil einer Wiederholungsserie
                         </div>
                         <div class="flex items-center justify-between cursor-pointer" @click="taskForm.applyToSeries = !taskForm.applyToSeries">
                             <span class="text-xs font-semibold text-slate-300 pr-3">Änderungen auf diese & alle zukünftigen Wiederholungen anwenden</span>
@@ -7754,7 +7842,9 @@
 
                 <div v-if="subjects.length > 0" class="shrink-0 p-5 sm:p-8 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/5 flex gap-3">
                     <button @click="handleSaveTask" class="flex-1 btn-accent py-4 min-h-[50px] rounded-2xl font-black uppercase text-sm cursor-pointer active:scale-95 transition-transform">Speichern</button>
-                    <button v-if="taskForm.id" type="button" @click="requestDeleteTask(taskForm)" title="Aufgabe löschen" class="w-16 min-h-[50px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-rose-500 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"><i data-lucide="trash-2" class="w-6 h-6"></i></button>
+                    <button v-if="taskForm.id" type="button" @click="requestDeleteTask(taskForm)" title="Aufgabe löschen" class="w-16 min-h-[50px] bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-rose-500 rounded-2xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -7879,7 +7969,11 @@
         <!-- PDF-EXPORT MODAL -->
         <div v-if="isPdfExportModalOpen" data-modal="isPdfExportModalOpen" @click.self="closeModal('isPdfExportModalOpen')" class="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-xl md:rounded-3xl shadow-2xl relative md:max-h-[85vh] flex flex-col overflow-hidden">
-                <div class="px-4 sm:px-8 pt-[max(0.95rem,env(safe-area-inset-top))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0">
+                <div class="px-4 sm:px-8 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isPdfExportModalOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isPdfExportModalOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
@@ -7914,8 +8008,8 @@
                 <div class="shrink-0 px-4 sm:px-8 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/5">
                     <button @click="generatePdfExport" :disabled="!pdfExportSelectedHalfYears || pdfExportSelectedHalfYears.length === 0 || pdfExportGenerating"
                             class="w-full min-h-[50px] btn-accent py-4 rounded-2xl font-black uppercase text-sm cursor-pointer flex items-center justify-center gap-2 active:scale-95 transition-all disabled:opacity-50">
-                        <i data-lucide="loader-2" v-if="pdfExportGenerating" class="w-5 h-5 animate-spin"></i>
-                        <i data-lucide="file-down" v-else class="w-5 h-5"></i>
+                        <svg v-if="pdfExportGenerating" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 animate-spin shrink-0"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+                        <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
                         {{ pdfExportGenerating ? 'Wird erstellt...' : 'PDF erstellen' }}
                     </button>
                 </div>
@@ -7924,9 +8018,13 @@
 
         <!-- APP-EINSTELLUNGEN MODAL (Mobile Vollbild mit Zurück-Pfeil) -->
         <div v-if="isAppSettingsModalOpen" data-modal="isAppSettingsModalOpen" @click.self="closeModal('isAppSettingsModalOpen')" class="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-[#1f1b16]/60 backdrop-blur-sm p-0 md:p-6 modal-overlay-enter">
-            <div class="modal-enter mobile-fullscreen-sheet bg-[#fbf8f3] md:border border-[#ede3d8] w-full max-w-lg md:max-w-2xl md:rounded-[2.5rem] shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
+            <div data-modal-panel class="modal-enter mobile-fullscreen-sheet bg-[#fbf8f3] md:border border-[#ede3d8] w-full max-w-lg md:max-w-2xl md:rounded-[2.5rem] shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Modal Header -->
-                <div class="px-4 sm:px-7 pt-[max(0.95rem,env(safe-area-inset-top))] pb-4 border-b border-[#ede3d8] flex items-center gap-3 shrink-0">
+                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-[#ede3d8] flex items-center gap-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isAppSettingsModalOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isAppSettingsModalOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
@@ -8224,10 +8322,11 @@
 
         <!-- APP INSTALLATION ANLEITUNG MODAL -->
         <div v-if="isInstallGuideModalOpen" data-modal="isInstallGuideModalOpen" @click.self="dismissInstallGuide" class="fixed inset-0 z-[120] flex items-end md:items-center justify-center bg-[#1f1b16]/70 backdrop-blur-sm p-0 md:p-6 modal-overlay-enter">
-            <div class="modal-enter bg-[#fbf8f3] border-t md:border border-[#ede3d8] w-full max-w-md md:max-w-xl rounded-t-[2.5rem] md:rounded-[2.5rem] p-6 sm:p-7 shadow-2xl relative max-h-[90vh] flex flex-col"
+            <div data-modal-panel class="modal-enter bg-[#fbf8f3] border-t md:border border-[#ede3d8] w-full max-w-md md:max-w-xl rounded-t-[2.5rem] md:rounded-[2.5rem] p-6 sm:p-7 shadow-2xl relative max-h-[90vh] flex flex-col"
                  @touchstart="modalDragStart($event, 'isInstallGuideModalOpen')"
                  @touchmove="modalDragMove($event)"
-                 @touchend="modalDragEnd($event)">
+                 @touchend="modalDragEnd($event)"
+                 @touchcancel="modalDragEnd($event)">
                 <div class="modal-drag-handle md:hidden"></div>
                 
                 <div class="flex items-center gap-3 pb-4 border-b border-[#ede3d8] shrink-0">
@@ -8235,7 +8334,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <div class="w-10 h-10 rounded-2xl bg-[#2d694c]/10 text-[#2d694c] flex items-center justify-center font-bold shadow-2xs shrink-0">
-                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
                     </div>
                     <div class="min-w-0">
                         <h2 class="text-xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight truncate">App auf Handy installieren</h2>
@@ -8262,7 +8361,7 @@
                             In dieser eingebetteten Vorschau blockiert der Browser das direkte Installationsfenster. Öffne Schooly direkt im eigenen Tab — dort öffnet „Installieren“ das Installationsfenster sofort per Klick.
                         </p>
                         <a :href="currentAppUrl" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center justify-center gap-2 transition-all">
-                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
                             <span>Jetzt im eigenen Browser-Tab öffnen</span>
                         </a>
                     </div>
@@ -8275,7 +8374,7 @@
                         <ol class="space-y-2.5 text-xs text-[#1f1b16] font-medium">
                             <li class="flex items-start gap-2.5">
                                 <span class="w-5 h-5 rounded-full bg-[#2d694c]/10 text-[#2d694c] font-black flex items-center justify-center shrink-0 text-[11px]">1</span>
-                                <span>Tippe unten in Safari auf den <strong>Teilen-Button</strong> (Quadrat mit Pfeil nach oben <i data-lucide="share" class="inline-block w-3.5 h-3.5 text-[#2d694c]"></i>).</span>
+                                <span>Tippe unten in Safari auf den <strong>Teilen-Button</strong> (Quadrat mit Pfeil nach oben <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="inline-block w-3.5 h-3.5 text-[#2d694c]"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/></svg>).</span>
                             </li>
                             <li class="flex items-start gap-2.5">
                                 <span class="w-5 h-5 rounded-full bg-[#2d694c]/10 text-[#2d694c] font-black flex items-center justify-center shrink-0 text-[11px]">2</span>
@@ -8322,7 +8421,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] flex items-center gap-2">
-                        <i data-lucide="calendar" class="w-5 h-5 text-[#2d694c]"></i> Datum wählen
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-[#2d694c] shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg> Datum wählen
                     </h3>
                 </div>
                 
@@ -8330,8 +8429,12 @@
                 <div class="flex justify-between items-center mb-4 bg-[#ede4dc] p-2 rounded-2xl border border-[#ded5c7]">
                     <span class="font-extrabold text-[#1f1b16] text-sm px-2 font-['Epilogue']">{{ monthNames[calSelectMonth] }} {{ calSelectYear }}</span>
                     <div class="flex gap-1.5">
-                        <button type="button" @click="prevSelectMonth" class="w-10 h-10 bg-white hover:bg-[#f7f2ea] rounded-xl flex items-center justify-center text-[#524d44] active:scale-95 transition-all shadow-2xs cursor-pointer"><i data-lucide="chevron-left" class="w-4.5 h-4.5"></i></button>
-                        <button type="button" @click="nextSelectMonth" class="w-10 h-10 bg-white hover:bg-[#f7f2ea] rounded-xl flex items-center justify-center text-[#524d44] active:scale-95 transition-all shadow-2xs cursor-pointer"><i data-lucide="chevron-right" class="w-4.5 h-4.5"></i></button>
+                        <button type="button" @click="prevSelectMonth" class="w-10 h-10 bg-white hover:bg-[#f7f2ea] rounded-xl flex items-center justify-center text-[#524d44] active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><path d="m15 18-6-6 6-6"/></svg>
+                        </button>
+                        <button type="button" @click="nextSelectMonth" class="w-10 h-10 bg-white hover:bg-[#f7f2ea] rounded-xl flex items-center justify-center text-[#524d44] active:scale-95 transition-all shadow-2xs cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -8367,7 +8470,11 @@
         <div v-if="isNotificationsOpen" data-modal="isNotificationsOpen" @click.self="closeModal('isNotificationsOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Einheitlicher Modal Header -->
-                <div class="px-4 sm:px-7 pt-[max(0.95rem,env(safe-area-inset-top))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0">
+                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                     @touchstart="modalDragStart($event, 'isNotificationsOpen')"
+                     @touchmove="modalDragMove($event)"
+                     @touchend="modalDragEnd($event)"
+                     @touchcancel="modalDragEnd($event)">
                     <button type="button" @click="closeModal('isNotificationsOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
@@ -8573,8 +8680,12 @@
         <div v-if="isFriendsOpen" data-modal="isFriendsOpen" @click.self="closeModal('isFriendsOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Header fixiert & einheitlich -->
-                <div class="px-4 sm:px-7 pt-[max(0.95rem,env(safe-area-inset-top))] pb-4 border-b border-white/10 shrink-0">
-                    <div class="flex items-center gap-3 mb-4">
+                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 shrink-0">
+                    <div class="flex items-center gap-3 mb-4"
+                         @touchstart="modalDragStart($event, 'isFriendsOpen')"
+                         @touchmove="modalDragMove($event)"
+                         @touchend="modalDragEnd($event)"
+                         @touchcancel="modalDragEnd($event)">
                         <button type="button" @click="closeModal('isFriendsOpen')" aria-label="Zurück" class="w-11 h-11 rounded-full back-btn flex items-center justify-center cursor-pointer active:scale-95 transition-all shrink-0">
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                         </button>
@@ -8627,7 +8738,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             Eingehende Anfragen ({{ incomingFriendRequests.length }})
                         </p>
-                        <button type="button" @click="isFriendsOpen = false; isNotificationsOpen = true" class="text-[11px] font-bold text-slate-400 hover:underline cursor-pointer">
+                        <button type="button" @click="closeModal('isFriendsOpen'); isNotificationsOpen = true" class="text-[11px] font-bold text-slate-400 hover:underline cursor-pointer">
                             Alle Hinweise
                         </button>
                     </div>
@@ -9006,7 +9117,7 @@
 
         <!-- ADMIN MODAL: EINLADUNGSCODES VERWALTEN -->
         <transition name="morph-dialog">
-            <div v-if="isAdminModalOpen" @click.self="isAdminModalOpen = false" class="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+            <div v-if="isAdminModalOpen" data-modal="isAdminModalOpen" @click.self="isAdminModalOpen = false" class="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
                 <div class="morph-dialog-card glass-card w-full max-w-lg md:max-w-2xl p-6 sm:p-7 space-y-6 max-h-[90vh] overflow-y-auto relative border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
                     <!-- Header -->
                     <div class="flex items-center gap-3 border-b border-[#ede3d8] pb-4">
@@ -9014,7 +9125,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                         </button>
                         <div class="w-10 h-10 rounded-full bg-[#2d694c]/15 text-[#2d694c] flex items-center justify-center font-black shrink-0">
-                            <i data-lucide="key" class="w-5 h-5 text-[#2d694c]"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-[#2d694c]"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
                         </div>
                         <div class="min-w-0">
                             <h2 class="text-lg sm:text-xl font-black text-[#1f1b16] font-['Epilogue'] truncate">Einladungscodes 🔑</h2>
@@ -9036,7 +9147,7 @@
                         </div>
                         <button type="button" @click="createInviteCode" :disabled="adminInviteLoading" 
                                 class="w-full bg-[#2d694c] hover:bg-[#23533c] text-white py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all shadow-xs cursor-pointer active:scale-95 flex items-center justify-center gap-2">
-                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
                             <span>Code freischalten & speichern</span>
                         </button>
                         <p v-if="adminInviteMsg" class="text-xs font-bold text-center text-[#2d694c] bg-[#2d694c]/10 py-2 rounded-lg animate-pulse">
@@ -9049,13 +9160,13 @@
                         <div class="flex items-center justify-between">
                             <h3 class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Alle Einladungscodes ({{ adminInviteCodes.length }})</h3>
                             <button type="button" @click="fetchInviteCodes" class="text-xs font-bold text-[#2d694c] flex items-center gap-1 hover:underline cursor-pointer">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                                 <span>Aktualisieren</span>
                             </button>
                         </div>
 
                         <div v-if="adminInviteLoading && adminInviteCodes.length === 0" class="text-center py-6 text-xs font-bold text-[#6E665E]">
-                            <i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2 text-[#2d694c]"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 animate-spin mx-auto mb-2 text-[#2d694c]"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
                             Lade Einladungscodes...
                         </div>
 
@@ -9082,15 +9193,15 @@
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <button type="button" @click="copyCodeToClipboard(c.id)" title="Code kopieren" 
                                             class="w-8 h-8 rounded-lg bg-[#f0e6df] hover:bg-[#e6dcd3] flex items-center justify-center text-[#524d44] cursor-pointer active:scale-95">
-                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                                     </button>
                                     <button type="button" @click="toggleInviteCodeStatus(c)" title="Status umschalten" 
                                             class="w-8 h-8 rounded-lg bg-[#f0e6df] hover:bg-[#e6dcd3] flex items-center justify-center text-[#524d44] cursor-pointer active:scale-95">
-                                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                                     </button>
                                     <button type="button" @click="deleteInviteCode(c.id)" title="Code löschen" 
                                             class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                                     </button>
                                 </div>
                             </div>
@@ -9104,7 +9215,7 @@
                                 <p class="text-[11px] text-[#6E665E]">Alte Admin-/Testprofile (z.B. ohne E-Mail) dauerhaft aus der Nutzerliste ausblenden oder entfernen.</p>
                             </div>
                             <button type="button" @click="fetchAdminMembers" class="text-xs font-bold text-[#2d694c] flex items-center gap-1 hover:underline cursor-pointer shrink-0">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                                 <span>Laden</span>
                             </button>
                         </div>
@@ -9142,7 +9253,7 @@
                                     </button>
                                     <button type="button" @click="deleteAdminMember(m)" title="Profil löschen"
                                             class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                                     </button>
                                 </div>
                             </div>
@@ -9216,11 +9327,11 @@
 
         <!-- NOTE LÖSCHEN BESTÄTIGUNGSDIALOG -->
         <transition name="morph-dialog">
-        <div v-if="pendingDeleteGrade" @click.self="cancelDeleteGrade" class="fixed inset-0 z-[99992] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+        <div v-if="pendingDeleteGrade" data-modal="pendingDeleteGrade" @click.self="cancelDeleteGrade" class="fixed inset-0 z-[99992] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
             <div class="morph-dialog-card w-full max-w-sm bg-[#fbf8f3] border border-[#ded3c2] rounded-[2rem] p-6 shadow-2xl space-y-4">
                 <div class="flex items-start gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] leading-snug">Note wirklich löschen?</h3>
@@ -9246,11 +9357,11 @@
 
         <!-- AUFGABE / ANSTEHEND LÖSCHEN BESTÄTIGUNGSDIALOG -->
         <transition name="morph-dialog">
-        <div v-if="pendingDeleteTask" @click.self="cancelDeleteTask" class="fixed inset-0 z-[99993] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+        <div v-if="pendingDeleteTask" data-modal="pendingDeleteTask" @click.self="cancelDeleteTask" class="fixed inset-0 z-[99993] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
             <div class="morph-dialog-card w-full max-w-sm bg-[#fbf8f3] border border-[#ded3c2] rounded-[2rem] p-6 shadow-2xl space-y-4">
                 <div class="flex items-start gap-3">
                     <div class="w-11 h-11 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-600 flex items-center justify-center shrink-0">
-                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] leading-snug">
@@ -9294,7 +9405,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
         import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-        import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+        import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
         import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications } from "/src/sync-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
@@ -9311,7 +9422,7 @@
             _origConsoleError.apply(console, args);
         };
         // Firestore-Modul global cachen fuer spaetere dynamische Nutzung
-        window.__firestoreModule = { onSnapshot, collection, doc, setDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, updateDoc, deleteDoc };
+        window.__firestoreModule = { onSnapshot, collection, doc, setDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, updateDoc, deleteDoc, deleteField };
 
         // Globale Avatar-Hilfsfunktionen (immer global und fehlertolerant verfuegbar)
         window.getMemberAvatar = function(target) {
@@ -9417,7 +9528,7 @@
             db = getFirestore(app);
         }
 
-        // Vorhandene Auth-Sitzung einmalig schnell aus IndexedDB nach localStorage übernehmen (max. 350ms, verhindert IDB-Hänger auf iOS/Android PWAs)
+        // Vorhandene Auth-Sitzung einmalig schnell aus IndexedDB nach localStorage übernehmen (max. 140ms, verhindert IDB-Hänger auf iOS/Android PWAs)
         const migrateIdbAuthToLocalStorage = (apiKey) => new Promise((resolve) => {
             try {
                 const authStorageKey = `firebase:authUser:${apiKey}:[DEFAULT]`;
@@ -9432,7 +9543,7 @@
                         resolve();
                     }
                 };
-                const timer = setTimeout(finish, 350);
+                const timer = setTimeout(finish, 140);
                 const openReq = indexedDB.open('firebaseLocalStorageDb');
                 openReq.onerror = () => { clearTimeout(timer); finish(); };
                 openReq.onblocked = () => { clearTimeout(timer); finish(); };
@@ -13049,12 +13160,28 @@
                     return user.value ? user.value.email.split('@')[0] : 'Benutzer';
                 });
 
-                const hideSplash = () => {
+                let splashHideTimer = null;
+                let splashHidden = false;
+                const hideSplash = (immediate = false) => {
+                    if (splashHidden) return;
                     const splash = document.getElementById("splash");
-                    if (splash) {
+                    if (!splash) { splashHidden = true; return; }
+                    const doFade = () => {
+                        if (splashHidden) return;
+                        splashHidden = true;
+                        if (splashHideTimer) { clearTimeout(splashHideTimer); splashHideTimer = null; }
                         splash.style.opacity = "0";
                         splash.style.pointerEvents = "none";
-                        setTimeout(() => splash.remove(), 350);
+                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 280);
+                    };
+                    if (immediate) {
+                        doFade();
+                        return;
+                    }
+                    const startedAt = window.__splashStartAt || Date.now();
+                    const remainingMs = Math.max(80, 920 - (Date.now() - startedAt));
+                    if (!splashHideTimer) {
+                        splashHideTimer = setTimeout(doFade, remainingMs);
                     }
                 };
 
@@ -13079,17 +13206,17 @@
 
                 onMounted(() => {
                     window.__schoolyMounted = true;
-                    // Splash Screen nach maximal 150ms sanft ausblenden
-                    setTimeout(hideSplash, 150);
+                    // Logo-Zwinkern (1.05s) sauber ausspielen, dann direkt ausblenden
+                    hideSplash(false);
 
                     // Failsafe: authLoading darf NIEMALS hängen bleiben!
                     setTimeout(() => {
                         if (authLoading.value) {
                             authLoading.value = false;
-                            hideSplash();
+                            hideSplash(false);
                             refreshIcons();
                         }
-                    }, 400);
+                    }, 320);
 
                     // 0ms-Start kommt bereits synchron aus localStorage + sf_pending_ops;
                     // authentifizierte Firestore-Listener starten sauber direkt in onAuthStateChanged.
@@ -13968,6 +14095,7 @@
                             setDoc,
                             updateDoc,
                             deleteDoc,
+                            deleteField,
                             getDoc,
                             getDocFromServer,
                             forceReset,
@@ -14459,114 +14587,190 @@
                     await flushPendingUserOps(uid);
                 };
 
-                // Modal Swipe-Down-to-Close
-                const modalDrag = ref({ active: false, startY: 0, currentY: 0, modalKey: null, el: null, velocity: 0, lastY: 0, lastTime: 0 });
+                // Modal Swipe-Down-to-Close (mit Geschwindigkeit, Live-Backdrop-Fade, Gummiband & Ecken-Morphing)
+                const modalDrag = ref({ active: false, draggingStarted: false, startY: 0, currentY: 0, modalKey: null, el: null, backdrop: null, scrollEl: null, eligible: false, isFullscreen: false, panelHeight: 500, velocity: 0, lastY: 0, lastTime: 0 });
+                const modalOrigins = new Map();
+
+                const cleanupDismissedModalState = (modalKey) => {
+                    if (modalKey === 'isAppSettingsModalOpen') {
+                        isAppSettingsModalOpen.value = false;
+                        isSettingsStateDropdownOpen.value = false;
+                        isSettingsRecapDropdownOpen.value = false;
+                    } else if (modalKey === 'isGradeModalOpen') {
+                        isGradeModalOpen.value = false;
+                        gradeFormSourceTaskId.value = null;
+                    } else if (modalKey === 'isTaskModalOpen') {
+                        isTaskModalOpen.value = false;
+                    } else if (modalKey === 'isSubjectModalOpen') {
+                        isSubjectModalOpen.value = false;
+                        isSettingsModalOpen.value = false;
+                    } else if (modalKey === 'isReportCardModalOpen') {
+                        isReportCardModalOpen.value = false;
+                    } else if (modalKey === 'isBulkImportOpen') {
+                        isBulkImportOpen.value = false;
+                        bulkImportOpenPickerIdx.value = null;
+                    } else if (modalKey === 'isPdfExportModalOpen') {
+                        isPdfExportModalOpen.value = false;
+                    } else if (modalKey === 'isNotificationsOpen') {
+                        isNotificationsOpen.value = false;
+                    } else if (modalKey === 'isFriendsOpen') {
+                        isFriendsOpen.value = false;
+                    } else if (modalKey === 'isAvatarModalOpen') {
+                        isAvatarModalOpen.value = false;
+                    } else if (modalKey === 'isInstallGuideModalOpen') {
+                        isInstallGuideModalOpen.value = false;
+                    }
+                    modalOrigins.delete(modalKey);
+                };
 
                 const modalDragStart = (e, modalKey) => {
                     if (typeof window !== 'undefined' && window.innerWidth >= 768) return;
-                    if (!e.touches || !e.touches[0]) return;
-                    const touch = e.touches[0];
-                    const panel = e.currentTarget.closest('[class*="liquid-glass-modal"], [class*="modal-glass"], [data-modal-panel]');
+                    if (!e.touches || e.touches.length !== 1) return;
+                    const scrollEl = e.currentTarget.classList.contains('overflow-y-auto') ? e.currentTarget : null;
+                    const isHandle = e.currentTarget.classList.contains('modal-drag-handle');
+                    if (!isHandle && !scrollEl && e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, label')) {
+                        return;
+                    }
+                    const panel = e.currentTarget.closest('[data-modal-panel], [class*="liquid-glass-modal"], [class*="modal-glass"], .mobile-fullscreen-sheet');
                     if (!panel) return;
                     const backdrop = panel.closest('.fixed.inset-0');
-                    // Scrollbaren Innenbereich merken: ist e.currentTarget selbst scrollbar (der Content-Wrapper),
-                    // dürfen wir nur ziehen, wenn er ganz oben (scrollTop 0) steht — sonst würde normales
-                    // Scrollen über Formularfeldern kaputtgehen.
-                    const scrollEl = e.currentTarget.classList.contains('overflow-y-auto') ? e.currentTarget : null;
+                    const touch = e.touches[0];
                     const now = Date.now();
-                    modalDrag.value = { 
-                        active: true, 
-                        startY: touch.clientY, 
-                        currentY: 0, 
-                        modalKey, 
-                        el: panel, 
+                    modalDrag.value = {
+                        active: true,
+                        draggingStarted: false,
+                        startY: touch.clientY,
+                        currentY: 0,
+                        modalKey,
+                        el: panel,
                         backdrop,
                         scrollEl,
                         eligible: !scrollEl || scrollEl.scrollTop <= 0,
-                        velocity: 0, 
-                        lastY: touch.clientY, 
-                        lastTime: now 
+                        isFullscreen: panel.classList.contains('mobile-fullscreen-sheet'),
+                        panelHeight: panel.getBoundingClientRect().height || 500,
+                        velocity: 0,
+                        lastY: touch.clientY,
+                        lastTime: now
                     };
-                    panel.classList.add('modal-dragging');
-                    // Wichtig: die Eintritts-Animation ("modal-enter") hält ihren Endzustand per
-                    // animation-fill-mode: both dauerhaft und überschreibt dabei JEDES per JS gesetzte
-                    // transform (CSS-Animationen haben Vorrang vor Inline-Styles). Deshalb muss die
-                    // Klasse hier entfernt werden, sonst bewegt sich beim Ziehen optisch gar nichts.
-                    panel.classList.remove('modal-enter');
-                    panel.style.willChange = 'transform, opacity';
-                    panel.style.transition = 'none';
-                    if (backdrop) backdrop.style.transition = 'none';
                 };
                 const modalDragMove = (e) => {
-                    if (!modalDrag.value.active) return;
+                    if (!modalDrag.value.active || !e.touches || !e.touches[0]) return;
                     const touch = e.touches[0];
                     const now = Date.now();
                     const diff = touch.clientY - modalDrag.value.startY;
 
-                    // Mindestbewegung nötig, bevor überhaupt reagiert wird — sonst wird ein reiner
-                    // Tap (mit winzigem, unvermeidlichem Zittern von 1-5px) fälschlich als Ziehen erkannt
-                    // und per preventDefault() der native Klick auf Buttons/Inputs/Selects darunter unterdrückt.
-                    if (Math.abs(diff) < 8) return;
+                    if (Math.abs(diff) < 8 && !modalDrag.value.draggingStarted) return;
 
-                    // Wenn der Touch in einem scrollbaren Bereich begann, der nicht ganz oben war,
-                    // lassen wir normales Scrollen zu und greifen nicht ein.
                     if (modalDrag.value.scrollEl && !modalDrag.value.eligible) {
                         if (modalDrag.value.scrollEl.scrollTop <= 0 && diff > 0) {
                             modalDrag.value.eligible = true;
-                        } else {
+                            modalDrag.value.startY = touch.clientY;
                             return;
                         }
+                        return;
                     }
-                    if (diff < 0) return;
-                    if (modalDrag.value.scrollEl) e.preventDefault();
-                    
-                    // Track velocity for fling detection
+
+                    const { el, backdrop, scrollEl, isFullscreen, panelHeight } = modalDrag.value;
+                    if (!modalDrag.value.draggingStarted) {
+                        if (diff < 0 && scrollEl) {
+                            modalDrag.value.active = false;
+                            return;
+                        }
+                        modalDrag.value.draggingStarted = true;
+                        if (el) {
+                            el.classList.add('modal-dragging');
+                            el.classList.remove('modal-enter');
+                            el.style.willChange = 'transform, opacity, border-radius';
+                            el.style.transition = 'none';
+                        }
+                        if (backdrop) {
+                            backdrop.style.willChange = 'opacity';
+                            backdrop.style.transition = 'none';
+                        }
+                    }
+
+                    if (diff < 0) {
+                        if (scrollEl) {
+                            modalDrag.value.currentY = 0;
+                            if (el) el.style.transform = 'translate3d(0, 0, 0)';
+                            return;
+                        }
+                        const rubber = Math.max(-18, diff * 0.14);
+                        modalDrag.value.currentY = rubber;
+                        if (el) el.style.transform = `translate3d(0, ${rubber.toFixed(1)}px, 0)`;
+                        return;
+                    }
+
+                    if (scrollEl && e.cancelable) e.preventDefault();
+
                     const dt = now - modalDrag.value.lastTime;
                     if (dt > 0) {
-                        modalDrag.value.velocity = (touch.clientY - modalDrag.value.lastY) / dt;
+                        const instVel = (touch.clientY - modalDrag.value.lastY) / dt;
+                        modalDrag.value.velocity = modalDrag.value.velocity * 0.35 + instVel * 0.65;
                     }
                     modalDrag.value.lastY = touch.clientY;
                     modalDrag.value.lastTime = now;
                     modalDrag.value.currentY = diff;
-                    
-                    // Direktes 1:1-Folgen des Fingers, keine Gummiband-Bremse — fühlt sich unmittelbarer an
-                    if (modalDrag.value.el) {
-                        modalDrag.value.el.style.transform = `translateY(${diff}px)`;
+
+                    const progress = Math.min(1, diff / Math.max(260, panelHeight * 0.75));
+                    const scale = 1 - Math.min(0.045, progress * 0.045);
+
+                    if (el) {
+                        el.style.transform = `translate3d(0, ${diff.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+                        if (isFullscreen) {
+                            const r = Math.min(30, Math.round(diff * 0.22));
+                            el.style.setProperty('border-radius', r + 'px', 'important');
+                        }
+                    }
+                    if (backdrop) {
+                        backdrop.style.opacity = String(Math.max(0.12, 1 - progress * 0.88).toFixed(3));
                     }
                 };
-                const modalDragEnd = (e) => {
+                const modalDragEnd = () => {
                     if (!modalDrag.value.active) return;
-                    const { el, currentY, modalKey, velocity, backdrop } = modalDrag.value;
+                    const { el, currentY, modalKey, velocity, backdrop, draggingStarted, panelHeight, isFullscreen } = modalDrag.value;
                     modalDrag.value.active = false;
-                    
-                    // Schließen, wenn über 28% der Panel-Höhe gezogen wurde ODER weit genug (>140px), analog zur Referenz-Geste
-                    const panelHeight = el ? el.getBoundingClientRect().height : 500;
-                    const shouldClose = currentY > panelHeight * 0.28 || currentY > 140;
-                    
+
+                    if (!draggingStarted) {
+                        modalDrag.value = { active: false, draggingStarted: false, startY: 0, currentY: 0, modalKey: null, el: null, backdrop: null, scrollEl: null, eligible: false, isFullscreen: false, panelHeight: 500, velocity: 0, lastY: 0, lastTime: 0 };
+                        return;
+                    }
+
+                    const shouldClose = currentY > panelHeight * 0.25 || currentY > 125 || (velocity > 0.42 && currentY > 36);
+
                     if (el) {
                         el.classList.remove('modal-dragging');
                         if (shouldClose) {
-                            el.style.transition = 'transform 0.28s cubic-bezier(0.4, 0, 1, 1)';
-                            el.style.transform = 'translateY(100%)';
+                            el.style.transition = 'transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s ease';
+                            el.style.transform = 'translate3d(0, 100%, 0) scale(0.96)';
+                            el.style.opacity = '0';
+                            if (backdrop) {
+                                backdrop.style.transition = 'opacity 0.22s cubic-bezier(0.32, 0.72, 0, 1)';
+                                backdrop.style.opacity = '0';
+                                backdrop.style.pointerEvents = 'none';
+                            }
                             setTimeout(() => {
-                                if (modalKey === 'isAppSettingsModalOpen') isAppSettingsModalOpen.value = false;
-                                else if (modalKey === 'isGradeModalOpen') isGradeModalOpen.value = false;
-                                else if (modalKey === 'isTaskModalOpen') isTaskModalOpen.value = false;
-                                else if (modalKey === 'isSubjectModalOpen') { isSubjectModalOpen.value = false; isSettingsModalOpen.value = false; }
-                                else if (modalKey === 'isReportCardModalOpen') isReportCardModalOpen.value = false;
-                                else if (modalKey === 'isBulkImportOpen') isBulkImportOpen.value = false;
-                                else if (modalKey === 'isNotificationsOpen') isNotificationsOpen.value = false;
-                                else if (modalKey === 'isFriendsOpen') isFriendsOpen.value = false;
+                                cleanupDismissedModalState(modalKey);
                                 el.style.cssText = '';
-                                if (backdrop) backdrop.style.cssText = backdrop.getAttribute('data-orig-style') || '';
-                            }, 300);
+                                if (backdrop) backdrop.style.cssText = '';
+                            }, 250);
                         } else {
-                            el.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
-                            el.style.transform = 'translateY(0)';
-                            setTimeout(() => { el.style.cssText = ''; }, 340);
+                            el.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.26s ease';
+                            el.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                            if (isFullscreen) {
+                                el.style.setProperty('border-radius', '0px', 'important');
+                            }
+                            if (backdrop) {
+                                backdrop.style.transition = 'opacity 0.26s ease';
+                                backdrop.style.opacity = '1';
+                            }
+                            setTimeout(() => {
+                                el.style.cssText = '';
+                                if (backdrop) backdrop.style.cssText = '';
+                            }, 330);
                         }
                     }
-                    modalDrag.value = { active: false, startY: 0, currentY: 0, modalKey: null, el: null, backdrop: null, velocity: 0, lastY: 0, lastTime: 0 };
+                    modalDrag.value = { active: false, draggingStarted: false, startY: 0, currentY: 0, modalKey: null, el: null, backdrop: null, scrollEl: null, eligible: false, isFullscreen: false, panelHeight: 500, velocity: 0, lastY: 0, lastTime: 0 };
                 };
 
                 // ── MORPH ORIGIN TRACKER & ANIMIERTES MODAL ÖFFNEN/SCHLIESSEN ──
@@ -14584,23 +14788,44 @@
                     }, { passive: true, capture: true });
                 }
 
+                const computeMorphDeltaForPanel = (panel, origin) => {
+                    const pr = panel.getBoundingClientRect();
+                    if (!pr || pr.width === 0) return { dx: 0, dy: 24, scale: 0.72 };
+                    const cx = pr.left + pr.width / 2;
+                    const cy = pr.top + pr.height / 2;
+                    const vw = window.innerWidth || 390;
+                    const vh = window.innerHeight || 844;
+                    const maxX = Math.round(vw * 0.72);
+                    const maxY = Math.round(vh * 0.8);
+                    const dx = Math.max(-maxX, Math.min(maxX, Math.round(origin.x - cx)));
+                    const dy = Math.max(-maxY, Math.min(maxY, Math.round(origin.y - cy)));
+                    const rx = (origin.width || 48) / Math.max(120, pr.width);
+                    const ry = (origin.height || 44) / Math.max(120, pr.height);
+                    const scale = Math.max(0.24, Math.min(0.68, Math.max(rx, ry, 0.34)));
+                    return { dx, dy, scale };
+                };
+
                 const applyModalMorphOrigin = (modalKey) => {
-                    if (!lastMorphOrigin || (Date.now() - lastMorphOrigin.time) > 1200) return;
+                    if (!lastMorphOrigin || (Date.now() - lastMorphOrigin.time) > 1400) return;
+                    const captured = {
+                        x: lastMorphOrigin.x,
+                        y: lastMorphOrigin.y,
+                        width: lastMorphOrigin.rect?.width || 48,
+                        height: lastMorphOrigin.rect?.height || 44
+                    };
+                    modalOrigins.set(modalKey, captured);
                     nextTick(() => {
                         const overlay = document.querySelector(`[data-modal="${modalKey}"]`);
                         if (!overlay) return;
-                        const panel = overlay.querySelector('.modal-enter, .center-modal-enter, .datepicker-enter');
+                        const panel = overlay.querySelector('[data-modal-panel], .liquid-glass-modal, .modal-glass, .datepicker-enter, .morph-dialog-card, .modal-enter, .center-modal-enter');
                         if (!panel) return;
-                        const pr = panel.getBoundingClientRect();
-                        if (!pr || pr.width === 0) return;
-                        const cx = pr.left + pr.width / 2;
-                        const cy = pr.top + pr.height / 2;
-                        const dx = Math.max(-110, Math.min(110, Math.round(lastMorphOrigin.x - cx)));
-                        const dy = Math.max(-160, Math.min(160, Math.round(lastMorphOrigin.y - cy)));
+                        const { dx, dy, scale } = computeMorphDeltaForPanel(panel, captured);
                         panel.style.setProperty('--morph-dx', dx + 'px');
                         panel.style.setProperty('--morph-dy', dy + 'px');
+                        panel.style.setProperty('--morph-scale', scale.toFixed(3));
                         panel.dataset.morphDx = String(dx);
                         panel.dataset.morphDy = String(dy);
+                        panel.dataset.morphScale = scale.toFixed(3);
                     });
                 };
 
@@ -14608,7 +14833,7 @@
                 const openSubject = (s, event) => {
                     if (event && event.currentTarget) {
                         subjectMorphRect = event.currentTarget.getBoundingClientRect();
-                    } else if (lastMorphOrigin && (Date.now() - lastMorphOrigin.time) < 1000) {
+                    } else if (lastMorphOrigin && (Date.now() - lastMorphOrigin.time) < 1200) {
                         subjectMorphRect = lastMorphOrigin.rect;
                     } else {
                         subjectMorphRect = null;
@@ -14628,20 +14853,22 @@
                         let dy = 28;
                         let startScale = 0.84;
                         if (subjectMorphRect && targetRect.width > 0) {
+                            const vw = window.innerWidth || 390;
+                            const vh = window.innerHeight || 844;
                             const originCx = subjectMorphRect.left + subjectMorphRect.width / 2;
                             const originCy = subjectMorphRect.top + subjectMorphRect.height / 2;
                             const targetCx = targetRect.left + targetRect.width / 2;
-                            const targetCy = targetRect.top + Math.min(targetRect.height / 2, 220);
-                            dx = Math.max(-140, Math.min(140, Math.round(originCx - targetCx)));
-                            dy = Math.max(-180, Math.min(240, Math.round(originCy - targetCy)));
-                            startScale = Math.max(0.76, Math.min(0.88, subjectMorphRect.height / Math.max(240, targetRect.height * 0.45)));
+                            const targetCy = targetRect.top + Math.min(targetRect.height / 2, 180);
+                            dx = Math.max(-Math.round(vw * 0.75), Math.min(Math.round(vw * 0.75), Math.round(originCx - targetCx)));
+                            dy = Math.max(-Math.round(vh * 0.85), Math.min(Math.round(vh * 0.85), Math.round(originCy - targetCy)));
+                            startScale = Math.max(0.42, Math.min(0.84, subjectMorphRect.height / Math.max(220, targetRect.height * 0.42)));
                         }
                         el.style.transformOrigin = 'center top';
                         const anim = el.animate([
-                            { opacity: 0.15, transform: `translate3d(${dx}px, ${dy}px, 0) scale(${startScale})` },
+                            { opacity: 0.12, transform: `translate3d(${dx}px, ${dy}px, 0) scale(${startScale.toFixed(3)})` },
                             { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
                         ], {
-                            duration: 360,
+                            duration: 340,
                             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
                             fill: 'both'
                         });
@@ -14660,13 +14887,17 @@
                     const r = el.getBoundingClientRect();
                     let dx = 0;
                     let dy = 36;
+                    let endScale = 0.72;
                     if (subjectMorphRect && r.width > 0) {
+                        const vw = window.innerWidth || 390;
+                        const vh = window.innerHeight || 844;
                         const originCx = subjectMorphRect.left + subjectMorphRect.width / 2;
                         const originCy = subjectMorphRect.top + subjectMorphRect.height / 2;
                         const targetCx = r.left + r.width / 2;
-                        const targetCy = r.top + Math.min(r.height / 2, 220);
-                        dx = Math.max(-140, Math.min(140, Math.round(originCx - targetCx)));
-                        dy = Math.max(-180, Math.min(220, Math.round(originCy - targetCy)));
+                        const targetCy = r.top + Math.min(r.height / 2, 180);
+                        dx = Math.max(-Math.round(vw * 0.75), Math.min(Math.round(vw * 0.75), Math.round(originCx - targetCx)));
+                        dy = Math.max(-Math.round(vh * 0.85), Math.min(Math.round(vh * 0.85), Math.round(originCy - targetCy)));
+                        endScale = Math.max(0.42, Math.min(0.82, subjectMorphRect.height / Math.max(220, r.height * 0.42)));
                     }
                     el.style.position = 'fixed';
                     el.style.top = r.top + 'px';
@@ -14677,9 +14908,9 @@
                     el.style.transformOrigin = 'center top';
                     const anim = el.animate([
                         { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
-                        { opacity: 0, transform: `translate3d(${dx}px, ${dy}px, 0) scale(0.8)` }
+                        { opacity: 0, transform: `translate3d(${dx}px, ${dy}px, 0) scale(${endScale.toFixed(3)})` }
                     ], {
-                        duration: 260,
+                        duration: 250,
                         easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
                         fill: 'forwards'
                     });
@@ -14689,13 +14920,14 @@
                     };
                 };
 
-                // Spielt die Morph-Exit-Animation ab, dann setzt den State auf false
+                // Spielt die gezielte Morph-Exit-Animation exakt zurück zum Auslöser ab
                 const closeModal = (modalKey) => {
                     if (modalKey === 'isAppSettingsModalOpen') {
                         isSettingsStateDropdownOpen.value = false;
                         isSettingsRecapDropdownOpen.value = false;
                     }
                     if (modalKey === 'isGradeModalOpen') gradeFormSourceTaskId.value = null;
+                    if (modalKey === 'isBulkImportOpen') bulkImportOpenPickerIdx.value = null;
                     const keyMap = {
                         'isSubjectModalOpen': ['isSubjectModalOpen', 'isSettingsModalOpen'],
                         'isGradeModalOpen': ['isGradeModalOpen'],
@@ -14709,7 +14941,8 @@
                         'isBulkImportOpen': ['isBulkImportOpen'],
                         'isAvatarModalOpen': ['isAvatarModalOpen'],
                         'isInstallGuideModalOpen': ['isInstallGuideModalOpen'],
-                        'isWeeklyRecapOpen': ['isWeeklyRecapOpen']
+                        'isWeeklyRecapOpen': ['isWeeklyRecapOpen'],
+                        'isAdminModalOpen': ['isAdminModalOpen']
                     };
                     const stateRefs = {
                         'isSubjectModalOpen': isSubjectModalOpen,
@@ -14725,40 +14958,54 @@
                         'isBulkImportOpen': isBulkImportOpen,
                         'isAvatarModalOpen': isAvatarModalOpen,
                         'isInstallGuideModalOpen': isInstallGuideModalOpen,
-                        'isWeeklyRecapOpen': isWeeklyRecapOpen
+                        'isWeeklyRecapOpen': isWeeklyRecapOpen,
+                        'isAdminModalOpen': isAdminModalOpen
                     };
                     const keysToClose = keyMap[modalKey] || [modalKey];
 
-                    // Target the EXACT modal container by its data-modal attribute
                     const modalOverlay = document.querySelector(`[data-modal="${modalKey}"]`);
 
                     if (modalOverlay) {
-                        const panel = modalOverlay.querySelector('.liquid-glass-modal, .modal-glass, .liquid-glass-datepicker, .datepicker-enter, .modal-enter, .center-modal-enter, div[class*="rounded"]');
-                        
+                        const panel = modalOverlay.querySelector('[data-modal-panel], .liquid-glass-modal, .modal-glass, .liquid-glass-datepicker, .datepicker-enter, .morph-dialog-card, .modal-enter, .center-modal-enter, div[class*="rounded"]');
+
                         modalOverlay.style.willChange = 'opacity';
-                        modalOverlay.style.transition = 'opacity 0.26s cubic-bezier(0.32, 0.72, 0, 1)';
+                        modalOverlay.style.transition = 'opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1)';
                         modalOverlay.style.opacity = '0';
                         modalOverlay.style.pointerEvents = 'none';
 
                         if (panel) {
-                            const dx = Number(panel.dataset.morphDx || 0);
-                            const dy = Number(panel.dataset.morphDy || 18);
+                            const savedOrigin = modalOrigins.get(modalKey);
+                            let dx = Number(panel.dataset.morphDx || 0);
+                            let dy = Number(panel.dataset.morphDy || 32);
+                            let endScale = Number(panel.dataset.morphScale || 0.72);
+                            if (savedOrigin) {
+                                const m = computeMorphDeltaForPanel(panel, savedOrigin);
+                                dx = m.dx;
+                                dy = m.dy;
+                                endScale = m.scale;
+                            }
+                            if (panel.classList.contains('mobile-fullscreen-sheet') && typeof window !== 'undefined' && window.innerWidth < 768) {
+                                panel.style.setProperty('border-radius', '28px', 'important');
+                            }
                             panel.classList.remove('modal-enter', 'center-modal-enter', 'datepicker-enter');
                             panel.style.animation = 'none';
                             void panel.offsetWidth;
-                            panel.style.willChange = 'transform, opacity';
-                            panel.style.transition = 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.22s ease';
-                            panel.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(0.74)`;
+                            panel.style.transformOrigin = 'center center';
+                            panel.style.willChange = 'transform, opacity, border-radius';
+                            panel.style.transition = 'transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s cubic-bezier(0.4, 0, 1, 1), border-radius 0.2s ease';
+                            panel.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${endScale.toFixed(3)})`;
                             panel.style.opacity = '0';
                         }
 
                         setTimeout(() => {
                             keysToClose.forEach(k => { if (stateRefs[k]) stateRefs[k].value = false; });
+                            modalOrigins.delete(modalKey);
                             if (modalOverlay) modalOverlay.style.cssText = '';
                             if (panel) panel.style.cssText = '';
-                        }, 290);
+                        }, 260);
                     } else {
                         keysToClose.forEach(k => { if (stateRefs[k]) stateRefs[k].value = false; });
+                        modalOrigins.delete(modalKey);
                     }
                 };
 
@@ -14836,7 +15083,36 @@
                     return isNaN(fallback.getTime()) ? new Date() : fallback;
                 };
 
-                const refreshIcons = () => nextTick(() => { if (window.lucide) lucide.createIcons(); });
+                let iconRefreshRaf = null;
+                let iconWaitBound = false;
+                const runLucideCreate = () => {
+                    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                        if (document.querySelector('i[data-lucide]')) {
+                            window.lucide.createIcons();
+                        }
+                        return true;
+                    }
+                    return false;
+                };
+                const refreshIcons = () => {
+                    if (iconRefreshRaf) return;
+                    iconRefreshRaf = requestAnimationFrame(() => {
+                        iconRefreshRaf = null;
+                        nextTick(() => {
+                            if (!document.querySelector('i[data-lucide]')) return;
+                            if (!runLucideCreate() && !iconWaitBound) {
+                                iconWaitBound = true;
+                                const lucideEl = document.querySelector('script[src*="lucide"]');
+                                if (lucideEl) {
+                                    lucideEl.addEventListener('load', () => {
+                                        iconWaitBound = false;
+                                        runLucideCreate();
+                                    }, { once: true });
+                                }
+                            }
+                        });
+                    });
+                };
                 const formatNumber = (num) => (num === null || isNaN(num)) ? '-' : num.toFixed(2).replace('.', ',');
                 const formatDate = (dateStr) => {
                     if (!dateStr) return '';
@@ -15060,11 +15336,10 @@
                     } catch (_) {}
                 };
 
-                                const dismissInstallGuide = (e) => {
+                const dismissInstallGuide = (e) => {
                     if (e && e.preventDefault) e.preventDefault();
                     if (e && e.stopPropagation) e.stopPropagation();
-                    isInstallGuideModalOpen.value = false;
-                    refreshIcons();
+                    closeModal('isInstallGuideModalOpen');
                 };
 
                 const triggerInstall = async () => {
@@ -16377,7 +16652,7 @@
                     tasks.value = [...(tasks.value || []), ...createdTasks];
                     try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
 
-                    isBulkImportOpen.value = false;
+                    closeModal('isBulkImportOpen');
                     bulkImportText.value = '';
                     bulkImportParsed.value = [];
                     showToast(`${createdTasks.length} Termine eingetragen ✓`);
@@ -18068,7 +18343,7 @@
                         }
 
                         docPdf.save(`Schooly_Notenspiegel_${new Date().toISOString().split('T')[0]}.pdf`);
-                        isPdfExportModalOpen.value = false;
+                        closeModal('isPdfExportModalOpen');
                     } catch (err) {
                         console.error('PDF-Export Fehler:', err);
                     } finally {
@@ -18278,7 +18553,7 @@
                         selectedReportCardKey.value = opts.length ? opts[opts.length - 1].key : `k${currentClass.value}_hj1`;
                     }
                     const existingGrade = activeSubjectData.value?.reportCardGrades?.[selectedReportCardKey.value];
-                    tempReportCardPoints.value = existingGrade !== undefined ? existingGrade : (gradeSystem.value === '6' ? 3 : 10); 
+                    tempReportCardPoints.value = (existingGrade !== undefined && existingGrade !== null) ? existingGrade : (gradeSystem.value === '6' ? 3 : 10); 
                     isReportCardModalOpen.value = true; 
                     refreshIcons(); 
                 };
@@ -18919,7 +19194,7 @@
                 watch(selectedReportCardKey, (newKey) => {
                     if (isReportCardModalOpen.value && activeSubjectData.value) {
                         const existingGrade = activeSubjectData.value?.reportCardGrades?.[newKey];
-                        tempReportCardPoints.value = existingGrade !== undefined ? existingGrade : (gradeSystem.value === '6' ? 3 : 10);
+                        tempReportCardPoints.value = (existingGrade !== undefined && existingGrade !== null) ? existingGrade : (gradeSystem.value === '6' ? 3 : 10);
                     }
                 });
 
@@ -19010,7 +19285,7 @@
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
                     }, { deep: true });
                     if (user.value) {
-                        setTimeout(pushSummaryToAndroidBridge, 120);
+                        setTimeout(pushSummaryToAndroidBridge, 1200);
                     }
                 }
 
@@ -19463,7 +19738,10 @@
                     ['isBulkImportOpen', isBulkImportOpen],
                     ['isAvatarModalOpen', isAvatarModalOpen],
                     ['isInstallGuideModalOpen', isInstallGuideModalOpen],
-                    ['isWeeklyRecapOpen', isWeeklyRecapOpen]
+                    ['isWeeklyRecapOpen', isWeeklyRecapOpen],
+                    ['isAdminModalOpen', isAdminModalOpen],
+                    ['pendingDeleteGrade', pendingDeleteGrade],
+                    ['pendingDeleteTask', pendingDeleteTask]
                 ].forEach(([key, r]) => {
                     watch(r, (isOpen) => {
                         if (isOpen) {

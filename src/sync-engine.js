@@ -528,12 +528,23 @@ export async function flushPendingOpsQueue(uid, deps) {
                     const payload = {};
                     const hasGradeOp = groupOps.some((o) => o.opType === 'upsert_grade' || o.opType === 'delete_grade');
                     const hasReportCardOp = groupOps.some((o) => o.opType === 'set_report_card_grade');
+                    const deletedReportCardKeys = new Set();
 
                     if (hasGradeOp) {
                         payload.grades = sanitizeFirestoreValue(mergeGradesWithOps(serverData.grades || [], groupOps));
                     }
                     if (hasReportCardOp) {
-                        payload.reportCardGrades = sanitizeFirestoreValue(mergeReportCardWithOps(serverData.reportCardGrades || {}, groupOps));
+                        const mergedReportCard = mergeReportCardWithOps(serverData.reportCardGrades || {}, groupOps);
+                        payload.reportCardGrades = sanitizeFirestoreValue(mergedReportCard);
+                        for (const op of groupOps) {
+                            if (op.opType === 'set_report_card_grade' && op.halfYearKey) {
+                                if (mergedReportCard[op.halfYearKey] === undefined) {
+                                    deletedReportCardKeys.add(op.halfYearKey);
+                                } else {
+                                    deletedReportCardKeys.delete(op.halfYearKey);
+                                }
+                            }
+                        }
                     }
 
                     if (!snap || (snap.exists && !snap.exists())) {
@@ -547,7 +558,17 @@ export async function flushPendingOpsQueue(uid, deps) {
                         if (serverData.examWeightByHalfYear) payload.examWeightByHalfYear = serverData.examWeightByHalfYear;
                     }
 
-                    await withTimeout(setDoc(ref, sanitizeFirestoreValue(payload), { merge: true }), writeTimeoutMs, 'grade-write-timeout');
+                    const finalPayload = sanitizeFirestoreValue(payload);
+                    if (hasReportCardOp && deletedReportCardKeys.size > 0 && typeof deps.deleteField === 'function') {
+                        if (!finalPayload.reportCardGrades || typeof finalPayload.reportCardGrades !== 'object') {
+                            finalPayload.reportCardGrades = {};
+                        }
+                        for (const deletedKey of deletedReportCardKeys) {
+                            finalPayload.reportCardGrades[deletedKey] = deps.deleteField();
+                        }
+                    }
+
+                    await withTimeout(setDoc(ref, finalPayload, { merge: true }), writeTimeoutMs, 'grade-write-timeout');
                     removePendingOpsByAck(uid, groupOps.map((o) => ({ key: o.key, opId: o.opId })), storage);
                     totalFlushed += groupOps.length;
                 } catch (err) {

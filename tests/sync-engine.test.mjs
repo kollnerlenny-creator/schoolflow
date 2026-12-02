@@ -675,5 +675,65 @@ test('flushPendingOpsQueue bypasses a hung pre-sleep flush when forceReset or ma
     assert.equal(oldRes.flushed, 0);
 });
 
+test('flushPendingOpsQueue resets report card grades on server using deleteField under merge semantics', async () => {
+    const storage = createMemoryStorage();
+    const uid = 'uid-rc-reset';
+    const DELETE_SENTINEL = Symbol('deleteField');
+
+    const applyMerge = (target, patch) => {
+        const next = { ...target };
+        for (const [k, v] of Object.entries(patch || {})) {
+            if (v === DELETE_SENTINEL) {
+                delete next[k];
+            } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+                next[k] = applyMerge(next[k] && typeof next[k] === 'object' ? next[k] : {}, v);
+            } else {
+                next[k] = v;
+            }
+        }
+        return next;
+    };
+
+    const serverStore = new Map([
+        ['users/uid-rc-reset/subjects/sub-1', {
+            name: 'Mathe',
+            reportCardGrades: { '11/1': 13, '11/2': 14 }
+        }]
+    ]);
+
+    enqueuePendingOp(uid, {
+        key: 'rc:subjects:sub-1:11/1',
+        opType: 'set_report_card_grade',
+        collName: 'subjects',
+        subjectId: 'sub-1',
+        halfYearKey: '11/1',
+        points: null,
+        updatedAt: 500
+    }, storage);
+
+    const res = await flushPendingOpsQueue(uid, {
+        db: {},
+        doc: (_db, ...segments) => segments.join('/'),
+        deleteField: () => DELETE_SENTINEL,
+        getDocFromServer: async (ref) => ({
+            exists: () => serverStore.has(ref),
+            data: () => serverStore.get(ref)
+        }),
+        setDoc: async (ref, data) => {
+            const prev = serverStore.get(ref) || {};
+            serverStore.set(ref, applyMerge(prev, data));
+        },
+        deleteDoc: async () => {},
+        storage,
+        isOnline: () => true,
+        getCurrentUid: () => uid
+    });
+
+    assert.equal(res.flushed, 1);
+    assert.equal(res.remaining, 0);
+    assert.deepEqual(serverStore.get('users/uid-rc-reset/subjects/sub-1').reportCardGrades, { '11/2': 14 });
+});
+
+
 
 

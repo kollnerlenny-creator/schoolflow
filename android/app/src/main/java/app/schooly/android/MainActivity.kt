@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
@@ -22,6 +23,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -32,6 +34,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
     private var lastAttemptedUrl: String = BuildConfig.SCHOOLY_APP_URL
     private var triedOfflineCacheFallback: Boolean = false
@@ -60,6 +63,10 @@ class MainActivity : AppCompatActivity() {
 
         val initialTheme = WidgetTheme.forMode(this)
         window.setBackgroundDrawable(ColorDrawable(initialTheme.appBgColor))
+        rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(initialTheme.appBgColor)
+            clipToPadding = true
+        }
         webView = WebView(this).apply {
             setBackgroundColor(initialTheme.appBgColor)
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -67,18 +74,27 @@ class MainActivity : AppCompatActivity() {
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
         }
-        setContentView(webView)
+        rootContainer.addView(
+            webView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        setContentView(rootContainer)
         applyFullscreenBars(initialTheme.isLightAppearance)
 
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
             val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
             val statusBars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val safeTop = maxOf(cutout.top, statusBars.top)
+            val cutoutSafeTop = if (cutout.top > 0) cutout.top else 0
+            val safeTop = maxOf(cutoutSafeTop, statusBars.top)
             val bottomPad = if (ime.bottom > 0) ime.bottom else 0
             v.setPadding(cutout.left, safeTop, cutout.right, bottomPad)
             insets
         }
+        ViewCompat.requestApplyInsets(rootContainer)
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -196,8 +212,12 @@ class MainActivity : AppCompatActivity() {
             syncWebViewCacheMode()
             val theme = WidgetTheme.forMode(this)
             applyFullscreenBars(theme.isLightAppearance)
+            webView.postDelayed({
+                WidgetSyncWorker.triggerImmediate(this)
+            }, 1500L)
+        } else {
+            WidgetSyncWorker.triggerImmediate(this)
         }
-        WidgetSyncWorker.triggerImmediate(this)
     }
 
     private fun isDeviceOnline(): Boolean {
@@ -253,6 +273,9 @@ class MainActivity : AppCompatActivity() {
     private fun applyAppThemeUi(mode: String?) {
         val theme = WidgetTheme.forMode(this, mode)
         window.setBackgroundDrawable(ColorDrawable(theme.appBgColor))
+        if (::rootContainer.isInitialized) {
+            rootContainer.setBackgroundColor(theme.appBgColor)
+        }
         webView.setBackgroundColor(theme.appBgColor)
         applyFullscreenBars(theme.isLightAppearance)
     }
