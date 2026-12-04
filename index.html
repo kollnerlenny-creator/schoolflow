@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v76';
+        const CURRENT_BUILD = 'schooly-v77';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -941,6 +941,60 @@
             background: rgba(255, 255, 255, 0.11);
             border: 1px solid rgba(255, 255, 255, 0.14);
             color: #eefbf3;
+        }
+
+        /* ── INSTAGRAM-STORY-RING FÜR WOCHENRÜCKBLICK UM NOTENDURCHSCHNITT ── */
+        .schooly-avg-story-ring {
+            position: relative;
+            padding: 3.5px;
+            border-radius: calc(1.75rem + 6px);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+        }
+        @media (min-width: 640px) {
+            .schooly-avg-story-ring {
+                border-radius: calc(2rem + 6px);
+            }
+        }
+        .schooly-avg-story-ring.is-interactive {
+            cursor: pointer;
+        }
+        .schooly-avg-story-ring.is-interactive:hover {
+            transform: translateY(-1.5px);
+        }
+        .schooly-avg-story-ring.is-interactive:active {
+            transform: scale(0.985);
+        }
+        .schooly-avg-story-ring.is-unseen {
+            background: linear-gradient(135deg, #f59e0b 0%, #f43f5e 36%, #c026d3 68%, #10b981 100%);
+            box-shadow: 0 12px 30px -6px rgba(244, 63, 94, 0.26), 0 0 0 1px rgba(245, 158, 11, 0.16);
+        }
+        .schooly-avg-story-ring.is-seen {
+            background: linear-gradient(135deg, rgba(45, 105, 76, 0.55) 0%, rgba(217, 119, 6, 0.45) 100%);
+        }
+        html.dark .schooly-avg-story-ring.is-unseen {
+            box-shadow: 0 14px 36px -6px rgba(244, 63, 94, 0.32), 0 0 22px rgba(245, 158, 11, 0.18);
+        }
+        html.dark .schooly-avg-story-ring.is-seen {
+            background: linear-gradient(135deg, rgba(110, 231, 183, 0.45) 0%, rgba(245, 158, 11, 0.38) 100%);
+        }
+        .schooly-avg-story-gap {
+            padding: 3px;
+            border-radius: calc(1.75rem + 3px);
+            background: #f4efe5;
+        }
+        @media (min-width: 640px) {
+            .schooly-avg-story-gap {
+                border-radius: calc(2rem + 3px);
+            }
+        }
+        html.evening .schooly-avg-story-gap {
+            background: #eadcc7;
+        }
+        html.dark .schooly-avg-story-gap {
+            background: #151b18;
+        }
+        html.dark.dim .schooly-avg-story-gap {
+            background: #2a322d;
         }
 
         /* ── HOCHKONTRAST TOGGLE-SWITCHES & NEUTRALE TERMINART-BADGES ── */
@@ -2137,6 +2191,7 @@
         html.evening .border-\[\#ded3c2\],
         html.evening .border-\[\#dfd4c4\],
         html.evening .border-\[\#e5ded2\],
+        html.evening .border-\[\#e6ddd0\],
         html.evening .border-\[\#e2dcd2\],
         html.evening .border-\[\#f0e8df\],
         html.evening .border-\[\#f0e8df\]\/50,
@@ -2481,6 +2536,7 @@
         html.dark .border-\[\#ded3c2\],
         html.dark .border-\[\#dfd4c4\],
         html.dark .border-\[\#e5ded2\],
+        html.dark .border-\[\#e6ddd0\],
         html.dark .border-\[\#e2dcd2\],
         html.dark .border-\[\#f0e8df\],
         html.dark .border-\[\#f0e8df\]\/50,
@@ -3443,7 +3499,7 @@
                         </div>
                     </button>
                     <div class="min-w-0 cursor-pointer select-none group" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
-                        <p class="text-[10.5px] sm:text-xs font-semibold text-[#6E665E] leading-tight truncate">Gymnasium • {{ currentClass }}. Klasse</p>
+                        <p class="hidden md:block text-[10.5px] sm:text-xs font-semibold text-[#6E665E] leading-tight truncate">Gymnasium • {{ currentClass }}. Klasse</p>
                         <img src="/assets/schooly_logo_transparent.png" 
                              alt="Schooly Logo" 
                              class="h-7 sm:h-9.5 md:h-10 w-auto object-contain my-0.5 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
@@ -3501,22 +3557,11 @@
             </header>
 
             <div class="md:pl-28 md:pr-8 xl:pl-32 xl:pr-10">
-                <!-- HALBJAHR SLIDER (Stitch Capsule Segmented Control) -->
-                <div v-if="!selectedSubject && currentTab === 'home'" class="bg-[#ede4dc] border border-[#ded5c7] p-1 sm:p-1.5 flex relative mb-4 sm:mb-6 z-10 max-w-xs md:max-w-[340px] mx-auto lg:mx-0 lg:mb-5 rounded-full shadow-xs">
-                    <div class="absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 bg-white rounded-full shadow-xs transition-all duration-300"
-                         :style="{ width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears || []).length || 1})` }"></div>
-                    <button v-for="s in halfYears" :key="s" @click="setHalfYear(s)"
-                            :class="selectedHalfYear === s ? 'text-[#1f1b16] font-extrabold' : 'text-[#6E665E] font-semibold hover:text-[#1f1b16]'"
-                            class="flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer">
-                        {{ s }}
-                    </button>
-                </div>
-
                 <!-- MAIN INHALT -->
                 <main class="min-h-[60vh] pb-36 md:pb-14">
                 
-                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid für Mobile & Desktop ohne Box-in-Box) -->
-                <div v-if="currentTab === 'home' && !selectedSubject" class="space-y-5 sm:space-y-6 animate-fade-in max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
+                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid für Mobile & Desktop) -->
+                <div v-if="currentTab === 'home' && !selectedSubject" class="space-y-4 sm:space-y-5 animate-fade-in max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
 
                     <!-- APK UPDATE HINWEIS BANNER (vom Admin gesendet) -->
                     <div v-if="shouldShowApkAnnouncement" role="region" aria-label="App-Update Hinweis"
@@ -3562,75 +3607,246 @@
                         </div>
                     </div>
 
-                    <!-- Begrüßung offen auf dem Canvas + prominente Notendurchschnitt-Karte rechts -->
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 px-1 pt-1">
-                        <div class="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
-                            <div class="flex items-center gap-2 text-xs font-bold text-[#6E665E]">
-                                <span class="w-2 h-2 rounded-full bg-[#2d694c]"></span>
-                                <span>Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}</span>
+                    <!-- HERO BEREICH: Links (Desktop: Begrüßung + Halbjahr-Wechsler; Mobile: nur Halbjahr-Wechsler) | Rechts: Notendurchschnitt mit Story-Ring -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-8 items-center">
+                        <div class="lg:col-span-7 flex flex-col gap-3 sm:gap-4 min-w-0 px-0.5">
+                            <!-- Begrüßung & Klasse nur auf Tablet/Desktop (am Handy ausgeblendet für ruhiges UI) -->
+                            <div class="hidden md:block space-y-1.5">
+                                <p class="text-xs font-bold text-[#6E665E]">
+                                    Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
+                                </p>
+                                <h2 class="text-3xl xl:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">
+                                    {{ welcomeMessage }}
+                                </h2>
                             </div>
-                            <h2 class="text-2xl sm:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">
-                                {{ welcomeMessage }}
-                            </h2>
-                            
-                            <div v-if="weeklyRecapWeekReady" class="pt-1 sm:pt-1.5">
-                                <button type="button" @click.stop="openWeeklyRecap" 
-                                        class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-[#fed8b1] hover:bg-[#fcd0a1] text-[#825500] text-xs font-extrabold transition-all shadow-2xs active:scale-95 cursor-pointer">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-[#825500]"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
-                                    <span>Wochenrückblick ansehen</span>
+
+                            <!-- HALBJAHR SLIDER (Mobile zentriert kompakt, Desktop linksbündig im Hero) -->
+                            <div class="bg-[#ede4dc] border border-[#ded5c7] p-1 sm:p-1.5 flex relative z-10 w-full max-w-xs md:max-w-[340px] mx-auto md:mx-0 rounded-full shadow-xs">
+                                <div class="absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 bg-white rounded-full shadow-xs transition-all duration-300"
+                                     :style="{ width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears || []).length || 1})` }"></div>
+                                <button v-for="s in halfYears" :key="s" @click="setHalfYear(s)"
+                                        :class="selectedHalfYear === s ? 'text-[#1f1b16] font-extrabold' : 'text-[#6E665E] font-semibold hover:text-[#1f1b16]'"
+                                        class="flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer">
+                                    {{ s }}
                                 </button>
                             </div>
                         </div>
 
-                        <!-- PROMINENTER NOTENSCHNITT-KASTEN (Farblich harmonisch in allen Themes) -->
-                        <div class="schooly-avg-card p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2rem] shrink-0 transition-all w-full lg:w-[400px] xl:w-[430px] relative overflow-hidden">
-                            <div class="relative z-10 flex items-center justify-between gap-2 mb-2.5">
-                                <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-                                    <span>Notendurchschnitt · HJ {{ selectedHalfYear }}</span>
-                                </span>
-                                <span v-if="gradeSystem !== '6'" class="schooly-avg-meta text-[11px] font-bold">
-                                    {{ lkBonusActive ? 'inkl. LK ×2' : 'ohne LK ×2' }}
-                                </span>
-                            </div>
+                        <!-- PROMINENTER NOTENSCHNITT-KASTEN (Mit Insta-Story-Ring für Wochenrückblick) -->
+                        <div class="lg:col-span-5 flex justify-end w-full">
+                            <div class="w-full"
+                                 :class="weeklyRecapWeekReady ? ['schooly-avg-story-ring is-interactive', weeklyRecapAvailable ? 'is-unseen' : 'is-seen'] : ''"
+                                 :role="weeklyRecapWeekReady ? 'button' : null"
+                                 :tabindex="weeklyRecapWeekReady ? 0 : null"
+                                 :aria-label="weeklyRecapWeekReady ? 'Wochenrückblick öffnen' : null"
+                                 :title="weeklyRecapWeekReady ? 'Tippen für deinen Wochenrückblick' : null"
+                                 @click="weeklyRecapWeekReady && openWeeklyRecap()"
+                                 @keydown.enter.prevent="weeklyRecapWeekReady && openWeeklyRecap()"
+                                 @keydown.space.prevent="weeklyRecapWeekReady && openWeeklyRecap()">
+                                <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
+                                    <div class="schooly-avg-card p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2rem] w-full relative overflow-hidden">
+                                        <div class="relative z-10 flex items-center justify-between gap-2 mb-2.5">
+                                            <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+                                                <span>Notendurchschnitt · HJ {{ selectedHalfYear }}</span>
+                                            </span>
+                                            <span v-if="gradeSystem !== '6'" class="schooly-avg-meta text-[11px] font-bold">
+                                                {{ lkBonusActive ? 'inkl. LK ×2' : 'ohne LK ×2' }}
+                                            </span>
+                                        </div>
 
-                            <div class="relative z-10 my-2.5 sm:my-3 flex items-center justify-between gap-4">
-                                <div class="flex items-baseline gap-2.5">
-                                    <span class="schooly-avg-score text-5xl sm:text-6xl font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
-                                        {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
-                                    </span>
-                                    <span class="schooly-avg-unit text-xs sm:text-sm font-bold tracking-wide">
-                                        {{ gradeSystem === '6' ? 'Schnitt' : 'Punkte' }}
-                                    </span>
+                                        <div class="relative z-10 my-2.5 sm:my-3 flex items-center justify-between gap-4">
+                                            <div class="flex items-baseline gap-2.5">
+                                                <span class="schooly-avg-score text-5xl sm:text-6xl font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
+                                                    {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
+                                                </span>
+                                                <span class="schooly-avg-unit text-xs sm:text-sm font-bold tracking-wide">
+                                                    {{ gradeSystem === '6' ? 'Schnitt' : 'Punkte' }}
+                                                </span>
+                                            </div>
+
+                                            <div v-if="gradeSystem !== '6'"
+                                                 class="schooly-avg-grade-badge inline-flex flex-col items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl shrink-0">
+                                                <span class="text-[10px] font-bold opacity-85 leading-none mb-0.5">Note</span>
+                                                <span class="font-black text-xl sm:text-2xl leading-none font-['Epilogue'] tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="schooly-avg-divider relative z-10 flex items-center justify-between gap-2 mt-3 pt-2.5 border-t flex-wrap">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                                    <span>{{ (processedData?.semesterSubjects || []).length }} Fächer</span>
+                                                </span>
+                                                <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
+                                                    <span>{{ getTotalGradesCount() }} Noten</span>
+                                                </span>
+                                            </div>
+                                            <span v-if="weeklyRecapWeekReady"
+                                                  class="schooly-avg-meta inline-flex items-center gap-1 text-[11px] font-extrabold tracking-tight shrink-0"
+                                                  :class="weeklyRecapAvailable ? 'opacity-100' : 'opacity-75'">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                                                <span>{{ weeklyRecapAvailable ? 'Wochenrückblick' : 'Rückblick ↺' }}</span>
+                                            </span>
+                                        </div>
+                                    </div>
                                 </div>
-
-                                <div v-if="gradeSystem !== '6'"
-                                     class="schooly-avg-grade-badge inline-flex flex-col items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl shrink-0">
-                                    <span class="text-[10px] font-bold opacity-85 leading-none mb-0.5">Note</span>
-                                    <span class="font-black text-xl sm:text-2xl leading-none font-['Epilogue'] tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
-                                </div>
-                            </div>
-
-                            <div class="schooly-avg-divider relative z-10 flex items-center gap-2 mt-3 pt-2.5 border-t flex-wrap">
-                                <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                                    <span>{{ (processedData?.semesterSubjects || []).length }} Fächer</span>
-                                </span>
-                                <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/></svg>
-                                    <span>{{ getTotalGradesCount() }} Noten</span>
-                                </span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Bento-Grid: Fokus heute | Nächster Test | Nächste Aufgaben -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+                    <!-- BENTO-GRID (Mobile: kompakt priorisiert | Desktop: ausgewogenes 3-Spalten-Grid ohne Leerräume) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
+
+                        <!-- SCHNELLZUGRIFF WIDGET (Mobile direkt oben nach Hero/Test, Desktop in unterer Utility-Leiste) -->
+                        <div class="order-2 lg:order-4 bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ded5c7] shadow-xs space-y-2.5 sm:space-y-3 card-enter card-enter-2"
+                             :class="gradeSystem !== '6' ? 'lg:col-span-7' : 'lg:col-span-12'">
+                            <div class="flex items-center justify-between px-0.5">
+                                <h4 class="text-xs font-extrabold text-[#6E665E]">Schnellzugriff</h4>
+                                <button v-if="weeklyRecapWeekReady" type="button" @click="openWeeklyRecap()"
+                                        class="text-[11px] font-bold text-[#2d694c] hover:underline cursor-pointer">
+                                    Wochenrückblick
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 sm:gap-2.5">
+                                <button type="button" @click="openQuickGradeModal()"
+                                        class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
+                                    <div class="w-8 h-8 rounded-xl bg-[#2d694c] text-white flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Note</span>
+                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Eintragen</span>
+                                    </div>
+                                </button>
+                                <button type="button" @click="openTaskModal()"
+                                        class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
+                                    <div class="w-8 h-8 rounded-xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M12 14v4"/><path d="M10 16h4"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Termin</span>
+                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Hinzufügen</span>
+                                    </div>
+                                </button>
+                                <button type="button" @click="currentTab = 'subjects'"
+                                        class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
+                                    <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Fächer</span>
+                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Übersicht</span>
+                                    </div>
+                                </button>
+                                <button type="button" @click="currentTab = 'planner'"
+                                        class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
+                                    <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Kalender</span>
+                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Planer öffnen</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- MITTELSPALTE (Mobile: 1. Nächster Test, 3. Offene Noten | Desktop: mittlere Spalte im 3-Spalten-Bento) -->
+                        <div class="contents lg:flex lg:flex-col lg:col-span-4 lg:order-2 lg:gap-5">
+                            <!-- Nächster Test / Klausur Countdown (kompakt & ohne Leerraum) -->
+                            <div class="order-1 bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ded5c7] items-center gap-3.5 cursor-pointer shadow-xs hover:shadow-md transition-shadow card-enter card-enter-2"
+                                 :class="nextExamCountdown ? 'flex' : 'hidden lg:flex'"
+                                 @click="nextExamCountdown ? (currentTab = 'planner', plannerTab = 'upcoming') : openTaskModal()">
+                                <template v-if="nextExamCountdown">
+                                    <div class="w-11 h-11 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5.5 h-5.5"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="schooly-type-badge px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                                {{ nextExamCountdown.type === 'Test' ? 'Nächster Test' : 'Nächste ' + nextExamCountdown.type }}
+                                            </span>
+                                            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#524d44] min-w-0">
+                                                <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: nextExamCountdown.subject.color }"></span>
+                                                <span class="truncate">{{ nextExamCountdown.subject.name }}</span>
+                                            </span>
+                                        </div>
+                                        <h3 class="text-sm sm:text-base font-bold text-[#1f1b16] font-['Epilogue'] truncate mt-0.5">{{ nextExamCountdown.title }}</h3>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="text-2xl sm:text-3xl font-black text-[#2d694c] leading-none tabular-nums">{{ nextExamCountdown.daysUntil }}</div>
+                                        <div class="text-[10px] font-bold text-[#6E665E] mt-0.5">{{ nextExamCountdown.daysUntil === 1 ? 'Tag' : 'Tage' }}</div>
+                                    </div>
+                                </template>
+                                <template v-else>
+                                    <div class="w-11 h-11 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5.5 h-5.5"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-[11px] font-bold text-[#2d694c]">Nächste Prüfung</p>
+                                        <h3 class="text-sm font-bold text-[#1f1b16] font-['Epilogue'] truncate">Aktuell nichts geplant</h3>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-[#6E665E] shrink-0">+ Termin</span>
+                                </template>
+                            </div>
+
+                            <!-- OFFENE NOTEN WIDGET (Direkt antippen zum Eintragen) -->
+                            <div class="order-3 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between flex-1 card-enter card-enter-2">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-3">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <div class="w-8 h-8 rounded-full bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] leading-tight">Offene Noten</h3>
+                                                <span class="block text-[11px] font-semibold text-[#6E665E] leading-tight">
+                                                    {{ pendingGradesList.length > 0 ? pendingGradesList.length + ' Ergebnis' + (pendingGradesList.length === 1 ? '' : 'se') + ' ausstehend' : 'Alles eingetragen' }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <button type="button" @click="openAddPendingGradeModal()"
+                                                class="px-2.5 py-1.5 rounded-full bg-[#f4ece4] hover:bg-[#eae0d5] text-[#1f1b16] text-[11px] font-bold cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap">
+                                            + Vormerken
+                                        </button>
+                                    </div>
+
+                                    <div v-if="pendingGradesList.length > 0" class="space-y-2">
+                                        <button v-for="item in pendingGradesList.slice(0, 4)" :key="item.key" type="button"
+                                                @click="openPendingGradeEntry(item)"
+                                                class="w-full text-left flex items-center gap-2.5 bg-[#f4ece4] hover:bg-[#eae1d3] px-3 py-2.5 rounded-2xl transition-all cursor-pointer active:scale-[0.99] min-h-[48px]">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: item.subjectColor }"></span>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="font-bold text-xs sm:text-sm text-[#1f1b16] truncate leading-snug">{{ item.label }}</p>
+                                                <div class="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#6E665E] mt-0.5 truncate">
+                                                    <span class="truncate">{{ item.subjectName }}</span>
+                                                    <span class="schooly-type-badge px-1.5 py-0.2 rounded-full text-[9.5px] font-bold shrink-0">{{ item.type }}</span>
+                                                    <span v-if="item.date" class="shrink-0">· {{ formatDate(item.date) }}</span>
+                                                </div>
+                                            </div>
+                                            <span class="text-[11px] font-extrabold text-[#2d694c] inline-flex items-center gap-0.5 shrink-0">
+                                                <span>Eintragen</span>
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="m9 18 6-6-6-6"/></svg>
+                                            </span>
+                                        </button>
+                                    </div>
+                                    <div v-else class="bg-[#f4ece4] rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
+                                        <span class="text-xs font-semibold text-[#6E665E]">Aktuell warten keine Klausuren oder Tests auf eine Note.</span>
+                                    </div>
+                                </div>
+                                <button v-if="pendingGradesList.length > 4" type="button" @click="currentTab = 'subjects'"
+                                        class="mt-3 text-[11px] font-bold text-[#2d694c] hover:underline self-start cursor-pointer">
+                                    + {{ pendingGradesList.length - 4 }} weitere in Fächer ansehen
+                                </button>
+                            </div>
+                        </div>
 
                         <!-- 1. Heute-Widget ("Fokus heute") -->
-                        <div class="card-enter card-enter-2 bg-white rounded-[1.75rem] p-5 sm:p-6 border border-[#ded5c7] shadow-xs flex flex-col justify-between">
+                        <div class="order-4 lg:order-1 lg:col-span-4 card-enter card-enter-2 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between">
                             <div>
-                                <div class="flex items-start justify-between gap-2 mb-4">
+                                <div class="flex items-start justify-between gap-2 mb-3.5">
                                     <div class="flex items-center gap-2.5 min-w-0">
                                         <div class="w-8 h-8 rounded-full bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
@@ -3647,7 +3863,7 @@
 
                                 <div v-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="flex flex-wrap gap-1.5 mb-3">
                                     <span v-for="(s, lIdx) in todayOverview.lessons" :key="s.id + '-' + lIdx"
-                                          class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-[#f4ece4] border border-[#e6ddd0]">
+                                          class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-[#f4ece4]">
                                         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: s.color }"></span>
                                         <span class="text-[#1f1b16]">{{ s.name }}</span>
                                         <span v-if="s.time || s.room" class="text-[10px] font-semibold text-[#6E665E]">
@@ -3659,7 +3875,7 @@
                                 <div v-if="todayOverview && todayOverview.tasksToday && todayOverview.tasksToday.length > 0" class="space-y-2">
                                     <div v-for="t in todayOverview.tasksToday.slice(0, 4)" :key="t.id"
                                          @click="!t.isGoogleEvent && openEditTaskModal(t)"
-                                         class="flex items-center gap-2.5 text-sm bg-[#f4ece4] px-3 py-2.5 rounded-2xl border border-[#e6ddd0] transition-colors"
+                                         class="flex items-center gap-2.5 text-sm bg-[#f4ece4] px-3 py-2.5 rounded-2xl transition-colors"
                                          :class="!t.isGoogleEvent ? 'cursor-pointer hover:bg-[#eae1d3]' : ''">
                                         <button v-if="!t.isGoogleEvent" type="button" @click.stop="toggleTaskDone(t, $event)"
                                                 aria-label="Aufgabe heute abhaken"
@@ -3681,7 +3897,7 @@
                                 <div v-else-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="pt-1">
                                     <p class="text-xs sm:text-sm text-[#6E665E] font-medium">Keine Aufgaben oder Tests für heute eingetragen. 🎉</p>
                                 </div>
-                                <div v-else class="pt-1 space-y-3">
+                                <div v-else class="pt-1 space-y-2.5">
                                     <div>
                                         <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">Unterrichtsfrei &amp; keine Termine heute</p>
                                         <p class="text-[11px] text-[#6E665E] mt-0.5">Trage deinen Stundenplan ein oder lege direkt einen Termin für heute an.</p>
@@ -3700,47 +3916,10 @@
                             </div>
                         </div>
 
-                        <!-- 2. Nächster Test / Klausur Countdown Card -->
-                        <div class="card-enter card-enter-2 bg-white rounded-[1.75rem] p-5 sm:p-6 border border-[#ded5c7] items-center gap-4 lg:flex-col lg:justify-center lg:text-center lg:gap-3 cursor-pointer shadow-xs hover:shadow-md transition-shadow"
-                             :class="nextExamCountdown ? 'flex' : 'hidden lg:flex'"
-                             @click="nextExamCountdown ? (currentTab = 'planner', plannerTab = 'upcoming') : openTaskModal()">
-                            <template v-if="nextExamCountdown">
-                                <div class="w-13 h-13 lg:w-14 lg:h-14 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0 border border-[#e6ddd0]">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 lg:w-7 lg:h-7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
-                                </div>
-                                <div class="flex-1 min-w-0 lg:flex-initial lg:w-full">
-                                    <div class="flex items-center gap-1.5 lg:justify-center flex-wrap">
-                                        <span class="schooly-type-badge px-2 py-0.5 rounded-full text-[10.5px] font-bold">
-                                            {{ nextExamCountdown.type === 'Test' ? 'Nächster Test' : 'Nächste ' + nextExamCountdown.type }}
-                                        </span>
-                                        <span class="inline-flex items-center gap-1 text-xs font-bold text-[#524d44]">
-                                            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: nextExamCountdown.subject.color }"></span>
-                                            <span class="truncate">{{ nextExamCountdown.subject.name }}</span>
-                                        </span>
-                                    </div>
-                                    <h3 class="text-base sm:text-lg font-bold text-[#1f1b16] font-['Epilogue'] truncate mt-1">{{ nextExamCountdown.title }}</h3>
-                                </div>
-                                <div class="text-right lg:text-center shrink-0 lg:mt-1 flex lg:items-baseline lg:justify-center lg:gap-1.5 flex-col lg:flex-row">
-                                    <div class="text-3xl sm:text-4xl lg:text-5xl font-black text-[#2d694c] leading-none tabular-nums">{{ nextExamCountdown.daysUntil }}</div>
-                                    <div class="text-[11px] lg:text-xs font-bold text-[#6E665E] mt-1 lg:mt-0">{{ nextExamCountdown.daysUntil === 1 ? 'Tag' : 'Tage' }}</div>
-                                </div>
-                            </template>
-                            <template v-else>
-                                <div class="w-14 h-14 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
-                                </div>
-                                <div>
-                                    <p class="text-xs font-bold text-[#2d694c]">Nächste Prüfung</p>
-                                    <h3 class="text-base font-bold text-[#1f1b16] font-['Epilogue'] mt-0.5">Aktuell nichts geplant</h3>
-                                    <p class="text-xs text-[#6E665E] mt-1">Klicken, um Termin hinzuzufügen</p>
-                                </div>
-                            </template>
-                        </div>
-
                         <!-- 3. Anstehende Aufgaben Vorschau -->
-                        <div class="bg-white rounded-[1.75rem] p-5 sm:p-6 border border-[#ded5c7] shadow-xs flex flex-col justify-between card-enter card-enter-3">
+                        <div class="order-5 lg:order-3 lg:col-span-4 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between card-enter card-enter-3">
                             <div>
-                                <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center justify-between mb-3.5">
                                     <h3 class="font-bold text-[#1f1b16] text-sm sm:text-base font-['Epilogue'] flex items-center gap-2">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c]"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                                         <span>Nächste Aufgaben</span>
@@ -3750,15 +3929,15 @@
                                 <div v-if="!upcomingTasks || upcomingTasks.length === 0" class="text-xs sm:text-sm text-[#6E665E] font-medium text-center py-6">
                                     Aktuell keine Aufgaben! 🎉
                                 </div>
-                                <div v-else class="space-y-2.5">
+                                <div v-else class="space-y-2">
                                     <div v-for="(t, tIdx) in upcomingTasks.slice(0,3)" :key="t.id"
                                          @click="!t.isGoogleEvent && openEditTaskModal(t)"
-                                         class="flex items-center gap-2.5 bg-[#f4ece4] px-3.5 py-3 sm:py-2.5 min-h-[64px] rounded-[1.25rem] border border-[#e6ddd0] transition-all active:scale-[0.99]"
+                                         class="flex items-center gap-2.5 bg-[#f4ece4] px-3 py-2.5 min-h-[58px] rounded-2xl transition-all active:scale-[0.99]"
                                          :class="!t.isGoogleEvent ? 'cursor-pointer hover:bg-[#eae1d3]' : ''">
                                         <button @click.stop="toggleTaskDone(t, $event)" 
                                                 aria-label="Aufgabe abhaken"
-                                                class="shrink-0 w-10 h-10 -ml-1 flex items-center justify-center cursor-pointer">
-                                            <span class="w-7 h-7 sm:w-6 sm:h-6 rounded-full border-2 flex items-center justify-center transition-colors"
+                                                class="shrink-0 w-9 h-9 -ml-0.5 flex items-center justify-center cursor-pointer">
+                                            <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors"
                                                   :class="t.done ? 'bg-[#2d694c] border-[#2d694c] text-white' : 'border-[#c8beb0] bg-white text-transparent'">
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="20 6 9 17 4 12"/></svg>
                                             </span>
@@ -3768,7 +3947,7 @@
                                                 <span class="w-2 h-2 rounded-full shrink-0" :style="{backgroundColor: t.subject.color}"></span>
                                                 <h4 class="font-bold text-[#1f1b16] text-sm leading-snug truncate" :class="{'line-through text-[#857e72]': t.done}">{{ t.title }}</h4>
                                             </div>
-                                            <div class="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] text-[#6E665E] font-semibold">
+                                            <div class="flex items-center gap-1.5 flex-wrap mt-0.5 text-[11px] text-[#6E665E] font-semibold">
                                                 <span class="truncate">{{ t.subject.name }}</span>
                                                 <span class="schooly-type-badge px-1.5 py-0.2 rounded-full text-[10px] font-bold">{{ t.type }}</span>
                                                 <span>· {{ formatDate(t.date) }}</span>
@@ -3783,66 +3962,20 @@
                             </button>
                         </div>
 
-                        <!-- Untere kompakte Utility-Leiste (LK-Faktor + Schnellzugriff) -->
-                        <div class="lg:col-span-3 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch card-enter card-enter-3">
-                            <!-- LK-Bonus Toggle Widget -->
-                            <div v-if="gradeSystem !== '6'" @click="lkBonusActive = !lkBonusActive" class="lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow">
-                                <div class="flex items-center gap-3.5 min-w-0">
-                                    <div class="w-11 h-11 rounded-2xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0 shadow-xs">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-                                    </div>
-                                    <div class="min-w-0">
-                                        <h4 class="font-bold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] truncate">Leistungskurs-Faktor</h4>
-                                        <p class="text-xs text-[#6E665E] truncate">LKs doppelt werten</p>
-                                    </div>
+                        <!-- LK-Bonus Toggle Widget -->
+                        <div v-if="gradeSystem !== '6'" @click="lkBonusActive = !lkBonusActive"
+                             class="order-6 lg:order-5 lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow card-enter card-enter-3">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-11 h-11 rounded-2xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0 shadow-xs">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                                 </div>
-                                <div class="schooly-switch-track w-13 h-7.5 shrink-0" :class="lkBonusActive ? 'is-on' : 'is-off'">
-                                    <div class="schooly-switch-thumb w-5.5 h-5.5 rounded-full transition-transform duration-200" :class="lkBonusActive ? 'translate-x-6.5' : 'translate-x-1'"></div>
+                                <div class="min-w-0">
+                                    <h4 class="font-bold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] truncate">Leistungskurs-Faktor</h4>
+                                    <p class="text-xs text-[#6E665E] truncate">LKs doppelt werten</p>
                                 </div>
                             </div>
-
-                            <!-- Schnell-Aktionen Card (Single-Layer ohne verschachtelte Box-in-Box Ränder) -->
-                            <div class="bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs space-y-3"
-                                 :class="gradeSystem !== '6' ? 'lg:col-span-7' : 'lg:col-span-12'">
-                                <h4 class="text-xs font-extrabold text-[#6E665E]">Schnellzugriff</h4>
-                                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                                    <button @click="openQuickGradeModal()" class="p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer active:scale-95">
-                                        <div class="w-8 h-8 rounded-xl bg-[#2d694c] text-white flex items-center justify-center shrink-0">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-                                        </div>
-                                        <div>
-                                            <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Note</span>
-                                            <span class="text-[10px] text-[#6E665E]">Eintragen</span>
-                                        </div>
-                                    </button>
-                                    <button @click="openTaskModal()" class="p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer active:scale-95">
-                                        <div class="w-8 h-8 rounded-xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
-                                        </div>
-                                        <div>
-                                            <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Termin</span>
-                                            <span class="text-[10px] text-[#6E665E]">Hinzufügen</span>
-                                        </div>
-                                    </button>
-                                    <button @click="currentTab = 'subjects'" class="p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer active:scale-95">
-                                        <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                                        </div>
-                                        <div>
-                                            <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Fächer</span>
-                                            <span class="text-[10px] text-[#6E665E]">Übersicht</span>
-                                        </div>
-                                    </button>
-                                    <button @click="currentTab = 'planner'" class="p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl text-left transition-all flex items-center gap-2.5 cursor-pointer active:scale-95">
-                                        <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-                                        </div>
-                                        <div>
-                                            <span class="text-xs font-bold text-[#1f1b16] block leading-tight">Kalender</span>
-                                            <span class="text-[10px] text-[#6E665E]">Planer öffnen</span>
-                                        </div>
-                                    </button>
-                                </div>
+                            <div class="schooly-switch-track w-13 h-7.5 shrink-0" :class="lkBonusActive ? 'is-on' : 'is-off'">
+                                <div class="schooly-switch-thumb w-5.5 h-5.5 rounded-full transition-transform duration-200" :class="lkBonusActive ? 'translate-x-6.5' : 'translate-x-1'"></div>
                             </div>
                         </div>
 
@@ -7681,6 +7814,11 @@
                                     Fach anlegen
                                 </button>
                             </div>
+                        </div>
+                        <div v-else-if="!selectedSubject && gradeForm.id && gradeFormSubjectId" class="bg-white rounded-2xl px-4 py-3 border border-[#ede3d8] flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: getSubjectColorById(gradeFormSubjectId) }"></span>
+                            <span class="text-xs font-extrabold text-[#1f1b16] truncate">{{ getSubjectNameById(gradeFormSubjectId) }}</span>
+                            <span class="text-[11px] font-semibold text-[#6E665E] ml-auto shrink-0">Offene Note</span>
                         </div>
 
                         <div class="bg-black/20 p-5 rounded-3xl flex justify-between items-center border border-white/5">
@@ -18928,6 +19066,92 @@
                     isGradeModalOpen.value = true; 
                     nextTick(refreshIcons); 
                 };
+                const pendingGradesList = computed(() => {
+                    const sem = selectedHalfYear.value;
+                    const today = new Date();
+                    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                    const semSubjects = processedData.value?.semesterSubjects || [];
+                    const gradedTaskIds = new Set();
+                    const items = [];
+
+                    semSubjects.forEach((s) => {
+                        (s.semesterGrades || []).forEach((g) => {
+                            if (g?.sourceTaskId) gradedTaskIds.add(g.sourceTaskId);
+                            if (g?.pending) {
+                                items.push({
+                                    key: 'pg-' + s.id + '-' + (g.id || g.date || ''),
+                                    isFromPlanner: false,
+                                    subjectId: s.id,
+                                    subjectName: s.name,
+                                    subjectColor: s.color || '#2d694c',
+                                    label: g.label || g.type || 'Offene Note',
+                                    type: g.type || 'Klausur',
+                                    date: g.date || '',
+                                    grade: g
+                                });
+                            }
+                        });
+                    });
+
+                    (tasks.value || []).forEach((t) => {
+                        if (!t || (t.type !== 'Klausur' && t.type !== 'Test')) return;
+                        if (gradedTaskIds.has(t.id)) return;
+                        if (!t.date || t.date > todayStr) return;
+                        if (determineSemesterFromDate(t.date) !== sem) return;
+                        const subj = (subjects.value || []).find(s => s.id === t.subjectId);
+                        if (!subj) return;
+                        items.push({
+                            key: 'pt-' + t.id,
+                            isFromPlanner: true,
+                            taskId: t.id,
+                            subjectId: subj.id,
+                            subjectName: subj.name,
+                            subjectColor: subj.color || '#2d694c',
+                            label: t.title || t.type,
+                            type: t.type,
+                            date: t.date
+                        });
+                    });
+
+                    return items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                });
+                const openAddPendingGradeModal = () => {
+                    if (!selectedSubject.value) {
+                        gradeFormSubjectId.value = subjects.value?.[0]?.id || '';
+                    } else {
+                        gradeFormSubjectId.value = selectedSubject.value.id;
+                    }
+                    gradeForm.value = { id: null, points: gradeSystem.value === '6' ? 3 : 10, type: 'Klausur', label: '', date: new Date().toISOString().split('T')[0], pending: true };
+                    gradeFormSourceTaskId.value = null;
+                    isGradeModalOpen.value = true;
+                    refreshIcons();
+                };
+                const openPendingGradeEntry = (item) => {
+                    if (!item) return;
+                    gradeFormSubjectId.value = item.subjectId || '';
+                    if (item.isFromPlanner) {
+                        gradeForm.value = {
+                            id: null,
+                            points: gradeSystem.value === '6' ? 2 : 11,
+                            type: item.type || 'Klausur',
+                            label: item.label || '',
+                            date: item.date || new Date().toISOString().split('T')[0],
+                            pending: false
+                        };
+                        gradeFormSourceTaskId.value = item.taskId || null;
+                    } else if (item.grade) {
+                        const g = item.grade;
+                        gradeForm.value = {
+                            ...g,
+                            id: g.id || ('g-' + (g.date || '') + '-' + (g.points ?? '') + '-' + (g.label || '')),
+                            points: (g.points !== undefined && g.points !== null) ? g.points : (gradeSystem.value === '6' ? 2 : 11),
+                            pending: false
+                        };
+                        gradeFormSourceTaskId.value = g.sourceTaskId || null;
+                    }
+                    isGradeModalOpen.value = true;
+                    nextTick(refreshIcons);
+                };
                 const openReportCardModal = () => { 
                     // Standardmäßig aktuelles Halbjahr als Key vorauswählen
                     if (currentClass.value >= 11) {
@@ -19127,12 +19351,13 @@
 
                 const pendingDeleteGrade = ref(null);
                 const requestDeleteGrade = (gradeOrId) => {
-                    if (!selectedSubject.value || !gradeOrId) return;
+                    const targetSubject = selectedSubject.value || (subjects.value || []).find(s => s.id === gradeFormSubjectId.value);
+                    if (!targetSubject || !gradeOrId) return;
                     let targetObj = null;
                     if (typeof gradeOrId === 'object') {
                         targetObj = { ...gradeOrId };
                     } else {
-                        const found = (selectedSubject.value.grades || []).find(g => g.id === gradeOrId);
+                        const found = (targetSubject.grades || []).find(g => g.id === gradeOrId);
                         targetObj = found ? { ...found } : { id: gradeOrId };
                     }
                     pendingDeleteGrade.value = targetObj;
@@ -19191,7 +19416,9 @@
 
                 const handleDeleteGrade = async (gradeOrId) => {
                     const uid = getActiveUid();
-                    if (!selectedSubject.value) return;
+                    const wasSubjectOpen = Boolean(selectedSubject.value);
+                    const targetSubject = selectedSubject.value || (subjects.value || []).find(s => s.id === gradeFormSubjectId.value);
+                    if (!targetSubject) return;
 
                     // Unterstütze Übergabe eines Note-Objekts ODER einer ID
                     let targetId = null;
@@ -19227,9 +19454,9 @@
                         enqueuePendingOp(uid, { key: `task:${sourceTaskId}`, opType: 'delete_task', taskId: sourceTaskId });
                     }
 
-                    const subId = selectedSubject.value.id;
+                    const subId = targetSubject.id;
                     const collName = currentClass.value >= 11 ? 'subjects' : 'subjects_lower';
-                    const liveSubject = (subjects.value || []).find(s => s.id === subId) || selectedSubject.value;
+                    const liveSubject = (subjects.value || []).find(s => s.id === subId) || targetSubject;
 
                     // 1. Sofort lokales reaktives Filtern
                     const existingGrades = liveSubject.grades || [];
@@ -19257,7 +19484,9 @@
                         return true;
                     });
 
-                    selectedSubject.value = { ...liveSubject, grades: filtered };
+                    if (wasSubjectOpen) {
+                        selectedSubject.value = { ...liveSubject, grades: filtered };
+                    }
                     const sIdx = subjects.value.findIndex(s => s.id === subId);
                     if (sIdx !== -1) {
                         subjects.value[sIdx] = { ...subjects.value[sIdx], grades: filtered };
@@ -19475,17 +19704,20 @@
                                     const gridColor = isDark ? 'rgba(255,255,255,0.09)' : (colorMode.value === 'evening' ? 'rgba(44,36,28,0.10)' : 'rgba(0,0,0,0.06)');
                                     const tickColor = colorMode.value === 'dim' ? '#c2bcb0' : (isDark ? '#b4aea3' : (colorMode.value === 'evening' ? '#645748' : '#6E665E'));
                                     const accentNow = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2d694c';
-                                    const accentDimNow = getComputedStyle(document.documentElement).getPropertyValue('--accent-dim').trim() || 'rgba(45, 105, 76, 0.18)';
+                                    const barFillNow = isDark ? 'rgba(110, 231, 183, 0.36)' : 'rgba(45, 105, 76, 0.32)';
                                     chartInst = new Chart(ctx, {
                                         type: 'bar',
                                         data: {
                                             labels: dist.map(d => d.points),
                                             datasets: [{ 
                                                 data: dist.map(d => d.count), 
-                                                backgroundColor: accentDimNow,
+                                                backgroundColor: barFillNow,
                                                 borderColor: accentNow,
-                                                borderWidth: 2,
-                                                borderRadius: 8 
+                                                borderWidth: 2.5,
+                                                borderRadius: 10,
+                                                barPercentage: 0.94,
+                                                categoryPercentage: 0.94,
+                                                maxBarThickness: 46
                                             }]
                                         },
                                         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, layout: { padding: 0 }, scales: { y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, font: { family: 'Plus Jakarta Sans', weight: '600' }, stepSize: 1 }, border: { display: false } }, x: { grid: { display: false }, ticks: { color: tickColor, font: { family: 'Plus Jakarta Sans', weight: '600' } }, border: { display: false } } } }
@@ -20366,7 +20598,7 @@
                     isSubjectModalOpen, isSettingsModalOpen, isGradeModalOpen, isReportCardModalOpen, isTaskModalOpen, isQuickAddModalOpen,
                     subjectForm, gradeForm, gradeFormSubjectId, taskForm, tempReportCardPoints, processedData, activeSubjectData, sortedGrades, yearTrendData, goalTargetPoints, goalCategory, goalUpcomingCount, goalCalculation,
                     sortedSubjectsList, subjects, formatNumber, formatDate, progressColor, taskTypeBadge, taskDotClass, isToday, handleAuth, handleLogout, adjustColor, getSubjectIconSvg,
-                    openAddSubjectModal, openSettingsModal, closeSubjectModal, openAddGradeModal, openQuickAddModal, openQuickGradeModal, openEditGradeModal, openReportCardModal, openGradeFromPlannerTask,
+                    openAddSubjectModal, openSettingsModal, closeSubjectModal, openAddGradeModal, openQuickAddModal, openQuickGradeModal, openEditGradeModal, openReportCardModal, openGradeFromPlannerTask, pendingGradesList, openAddPendingGradeModal, openPendingGradeEntry,
                     handleSaveSubject, handleDeleteSubject, handleSaveGrade, handleDeleteGrade, pendingDeleteGrade, requestDeleteGrade, cancelDeleteGrade, confirmDeleteGrade, handleSaveReportCardGrade,
                     tasks, upcomingTasks, pastTasks, filteredUpcomingTasks, filteredPastTasks, nextExamCountdown, calendarDays, currentWeekDays, calendarViewMode, calMonth, calYear, monthNames,
                     currentKW, currentWeekWorkloadDays, weeklyWorkloadIntensityLabel, dateFocusRangeStr, displayFocusTasks, getWeekdayAbbr, getDayOfMonth, getDaysUntilStr,
