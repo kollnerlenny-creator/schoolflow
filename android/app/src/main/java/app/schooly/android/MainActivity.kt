@@ -49,6 +49,12 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val effectiveGranted = granted && NotificationHelper.hasPermission(this)
+        if (effectiveGranted) {
+            NotificationHelper.maybeTriggerApkUpdateNotification(
+                applicationContext,
+                WidgetDataStore.loadSummary(applicationContext)
+            )
+        }
         dispatchNativeNotificationPermissionResult(effectiveGranted)
     }
 
@@ -467,6 +473,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun requestNotificationPermissionIfFirstTime(): Boolean {
+            if (NotificationHelper.hasPermission(applicationContext)) return true
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+            if (NotificationHelper.wasPermissionAutoPrompted(applicationContext)) return false
+            NotificationHelper.markPermissionAutoPrompted(applicationContext)
+            runOnUiThread {
+                try {
+                    requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: Exception) {
+                }
+            }
+            return true
+        }
+
+        @JavascriptInterface
         fun showNativeNotification(title: String, body: String, tab: String): Boolean {
             return NotificationHelper.showNotification(
                 applicationContext,
@@ -474,6 +495,27 @@ class MainActivity : AppCompatActivity() {
                 body,
                 tab.ifBlank { "planner" }
             )
+        }
+
+        @JavascriptInterface
+        fun showApkUpdateNotification(
+            announcementId: String,
+            title: String,
+            body: String,
+            versionLabel: String
+        ): Boolean {
+            return NotificationHelper.showApkUpdateNotification(
+                applicationContext,
+                announcementId,
+                title,
+                body,
+                versionLabel
+            )
+        }
+
+        @JavascriptInterface
+        fun markApkAnnouncementNotified(announcementId: String) {
+            NotificationHelper.markApkAnnouncementNotified(applicationContext, announcementId)
         }
 
         @JavascriptInterface
@@ -489,12 +531,20 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun syncWidgetData(payloadJson: String) {
             WidgetDataStore.saveFullBridgePayload(applicationContext, payloadJson)
+            NotificationHelper.maybeTriggerApkUpdateNotification(
+                applicationContext,
+                WidgetDataStore.loadSummary(applicationContext)
+            )
             WidgetSyncWorker.schedulePeriodic(applicationContext)
         }
 
         @JavascriptInterface
         fun updateSummary(summaryJson: String) {
             WidgetDataStore.saveSummaryOnly(applicationContext, summaryJson)
+            NotificationHelper.maybeTriggerApkUpdateNotification(
+                applicationContext,
+                WidgetDataStore.loadSummary(applicationContext)
+            )
         }
 
         @JavascriptInterface

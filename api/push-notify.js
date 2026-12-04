@@ -249,11 +249,14 @@ export default async function handler(req, res) {
       let pushSent = 0;
       let pushFailed = 0;
 
+      const apkOpenLink = safeOriginLink === '/'
+        ? '/'
+        : `${safeOriginLink.replace(/\/+$/, '')}/?tab=home`;
       const pushPayload = {
         title: versionLabel ? `${title} (${versionLabel})` : title,
         body: message,
         tag: `sf-apk-${announcementId}`,
-        link: downloadUrl || safeOriginLink,
+        link: apkOpenLink,
         data: {
           type: 'apk_update',
           announcementId,

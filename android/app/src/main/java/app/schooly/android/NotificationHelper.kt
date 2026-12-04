@@ -17,20 +17,23 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import org.json.JSONArray
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 object NotificationHelper {
     const val CHANNEL_ID = "schooly_reminders"
+    const val UPDATES_CHANNEL_ID = "schooly_updates"
     private const val PREFS_NAME = "schooly_notification_prefs"
     private const val KEY_SENT_REMINDERS = "sent_reminder_keys"
+    private const val KEY_SENT_APK_IDS = "sent_apk_announcement_ids_json"
+    private const val KEY_ASKED_NOTIF_PERM = "asked_post_notifications_once"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val existing = nm.getNotificationChannel(CHANNEL_ID)
-            if (existing == null) {
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
                 val ch = NotificationChannel(
                     CHANNEL_ID,
                     "Klausur- & Aufgaben-Erinnerungen",
@@ -41,6 +44,18 @@ object NotificationHelper {
                     lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
                 }
                 nm.createNotificationChannel(ch)
+            }
+            if (nm.getNotificationChannel(UPDATES_CHANNEL_ID) == null) {
+                val updatesCh = NotificationChannel(
+                    UPDATES_CHANNEL_ID,
+                    "App-Updates & Hinweise",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Hinweise zu neuen Schooly-Android-Updates und wichtigen Mitteilungen"
+                    enableVibration(true)
+                    lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+                }
+                nm.createNotificationChannel(updatesCh)
             }
         }
     }
@@ -59,12 +74,27 @@ object NotificationHelper {
         }
     }
 
+    fun wasPermissionAutoPrompted(context: Context): Boolean {
+        return context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ASKED_NOTIF_PERM, false)
+    }
+
+    fun markPermissionAutoPrompted(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_ASKED_NOTIF_PERM, true)
+            .apply()
+    }
+
     fun showNotification(
         context: Context,
         title: String,
         body: String,
         targetTab: String = "planner",
-        notifId: Int = (System.currentTimeMillis() % Int.MAX_VALUE).toInt()
+        notifId: Int = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+        channelId: String = CHANNEL_ID
     ): Boolean {
         if (!hasPermission(context)) return false
         ensureChannel(context)
@@ -80,7 +110,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_schooly_notif)
             .setColor(Color.parseColor("#2D694C"))
             .setContentTitle(title.ifBlank { "Schooly" })
@@ -209,6 +239,88 @@ object NotificationHelper {
         if (changed) {
             prefs.edit().putStringSet(KEY_SENT_REMINDERS, sentSet).apply()
         }
+    }
+
+    private fun readSentApkIds(context: Context): MutableList<String> {
+        val raw = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_SENT_APK_IDS, "[]") ?: "[]"
+        val out = mutableListOf<String>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val id = arr.optString(i, "").trim()
+                if (id.isNotEmpty() && !out.contains(id)) out.add(id)
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    @Synchronized
+    fun isApkAnnouncementNotified(context: Context, announcementId: String): Boolean {
+        val cleanId = announcementId.trim()
+        if (cleanId.isEmpty()) return false
+        return readSentApkIds(context).contains(cleanId)
+    }
+
+    @Synchronized
+    fun markApkAnnouncementNotified(context: Context, announcementId: String) {
+        val cleanId = announcementId.trim()
+        if (cleanId.isEmpty()) return
+        val ids = readSentApkIds(context)
+        ids.removeAll { it == cleanId }
+        ids.add(cleanId)
+        val trimmed = if (ids.size > 40) ids.takeLast(40) else ids
+        val arr = JSONArray()
+        for (id in trimmed) arr.put(id)
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_SENT_APK_IDS, arr.toString())
+            .apply()
+    }
+
+    @Synchronized
+    fun showApkUpdateNotification(
+        context: Context,
+        announcementId: String,
+        title: String,
+        body: String,
+        versionLabel: String = ""
+    ): Boolean {
+        val cleanId = announcementId.trim()
+        val cleanTitle = title.trim()
+        val cleanBody = body.trim()
+        val cleanVer = versionLabel.trim()
+        if (cleanId.isEmpty() || cleanTitle.isEmpty() || cleanBody.isEmpty()) return false
+        if (isApkAnnouncementNotified(context, cleanId)) return false
+        if (!hasPermission(context)) return false
+
+        val displayTitle = if (cleanVer.isNotEmpty() && !cleanTitle.contains(cleanVer, ignoreCase = true)) {
+            "$cleanTitle ($cleanVer)"
+        } else {
+            cleanTitle
+        }
+        val notifId = ("apk_" + cleanId).hashCode()
+        val shown = showNotification(context, displayTitle, cleanBody, "home", notifId, UPDATES_CHANNEL_ID)
+        if (shown) {
+            markApkAnnouncementNotified(context, cleanId)
+        }
+        return shown
+    }
+
+    fun maybeTriggerApkUpdateNotification(context: Context, summary: SchoolyWidgetSummary): Boolean {
+        if (!summary.isSignedIn) return false
+        val apk = summary.apkUpdate ?: return false
+        if (!apk.active) return false
+        return showApkUpdateNotification(
+            context,
+            apk.announcementId,
+            apk.title,
+            apk.message,
+            apk.versionLabel
+        )
     }
 }
 

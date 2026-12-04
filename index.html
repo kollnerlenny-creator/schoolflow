@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v73';
+        const CURRENT_BUILD = 'schooly-v74';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v73') {
+                        if (k !== 'schooly-cache-v74') {
                             caches.delete(k);
                         }
                     });
@@ -10725,6 +10725,51 @@
                     try { return localStorage.getItem('sf_dismissed_apk_update_id') || ''; } catch (_) { return ''; }
                 })());
 
+                const getNotifiedApkIdsLocal = () => {
+                    try {
+                        const raw = JSON.parse(localStorage.getItem('sf_notified_apk_ids') || '[]');
+                        return Array.isArray(raw) ? raw : [];
+                    } catch (_) { return []; }
+                };
+                const markNotifiedApkIdLocal = (annId) => {
+                    if (!annId) return;
+                    try {
+                        const prev = getNotifiedApkIdsLocal().filter((id) => id !== annId);
+                        prev.push(annId);
+                        localStorage.setItem('sf_notified_apk_ids', JSON.stringify(prev.slice(-40)));
+                    } catch (_) {}
+                };
+                const notifyNativeAndroidApkUpdate = (ann) => {
+                    if (!ann || typeof ann !== 'object') return false;
+                    const annId = String(ann.announcementId || ann.id || '').trim();
+                    const title = String(ann.title || '').trim();
+                    const message = String(ann.message || '').trim();
+                    const versionLabel = String(ann.versionLabel || '').trim();
+                    if (!annId || !title || !message) return false;
+                    if (ann.active === false) return false;
+                    if (apkDismissedId.value === annId) return false;
+                    if (getNotifiedApkIdsLocal().includes(annId)) return false;
+
+                    try {
+                        if (typeof window !== 'undefined' && typeof window.SchoolyAndroidWidget?.showApkUpdateNotification === 'function') {
+                            if (!window.SchoolyAndroidWidget.areNativeNotificationsEnabled?.()) return false;
+                            const shown = window.SchoolyAndroidWidget.showApkUpdateNotification(annId, title, message, versionLabel);
+                            if (shown) markNotifiedApkIdLocal(annId);
+                            return Boolean(shown);
+                        }
+                        if (typeof window !== 'undefined' && typeof window.SchoolyAndroidWidget?.showNativeNotification === 'function') {
+                            if (!window.SchoolyAndroidWidget.areNativeNotificationsEnabled?.()) return false;
+                            const displayTitle = versionLabel && !title.toLowerCase().includes(versionLabel.toLowerCase())
+                                ? `${title} (${versionLabel})`
+                                : title;
+                            const shown = window.SchoolyAndroidWidget.showNativeNotification(displayTitle, message, 'home');
+                            if (shown) markNotifiedApkIdLocal(annId);
+                            return Boolean(shown);
+                        }
+                    } catch (_) {}
+                    return false;
+                };
+
                 const loadApkAnnouncement = async () => {
                     try {
                         const { getDoc: gDoc, doc: docFn } = window.__firestoreModule || {};
@@ -10734,6 +10779,9 @@
                             const data = snap.data() || {};
                             apkAnnouncement.value = data;
                             try { localStorage.setItem('sf_apk_announcement', JSON.stringify(data)); } catch (_) {}
+                            if (data.active === true) {
+                                notifyNativeAndroidApkUpdate(data);
+                            }
                             return data;
                         }
                         apkAnnouncement.value = null;
@@ -11453,6 +11501,17 @@
                                 .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
                             const isInitialLoad = notificationsInitialLoadedUid !== uid;
                             const freshOnes = detectNewFriendNotifications(nextList, seenNotificationIds, isInitialLoad);
+                            const unreadApk = nextList.find(n => n && !n.read && n.type === 'apk_update');
+                            if (unreadApk) {
+                                loadApkAnnouncement().catch(() => {});
+                                notifyNativeAndroidApkUpdate({
+                                    active: true,
+                                    announcementId: unreadApk.announcementId || unreadApk.id,
+                                    title: unreadApk.title,
+                                    message: unreadApk.message,
+                                    versionLabel: unreadApk.versionLabel || ''
+                                });
+                            }
                             if (freshOnes.length > 0) {
                                 const latest = freshOnes[0];
                                 if (latest.type === 'friend_request') {
@@ -12239,6 +12298,8 @@
                     if (annId) {
                         apkDismissedId.value = annId;
                         try { localStorage.setItem('sf_dismissed_apk_update_id', annId); } catch (_) {}
+                        markNotifiedApkIdLocal(annId);
+                        try { window.SchoolyAndroidWidget?.markApkAnnouncementNotified?.(annId); } catch (_) {}
                     }
                     markMatchingApkNotificationsRead(annId);
                 };
@@ -12357,6 +12418,17 @@
                             time: String(examReminderTime.value || '18:00'),
                             rules: rulesNorm,
                         },
+                        apkUpdate: (apkAnnouncement.value && apkAnnouncement.value.active === true && apkAnnouncement.value.announcementId && apkAnnouncement.value.announcementId !== apkDismissedId.value)
+                            ? {
+                                active: true,
+                                announcementId: String(apkAnnouncement.value.announcementId),
+                                title: String(apkAnnouncement.value.title || ''),
+                                message: String(apkAnnouncement.value.message || ''),
+                                versionLabel: String(apkAnnouncement.value.versionLabel || ''),
+                                downloadUrl: String(apkAnnouncement.value.downloadUrl || ''),
+                                targetAudience: apkAnnouncement.value.targetAudience === 'android' ? 'android' : 'all',
+                            }
+                            : null,
                         updatedAt: new Date().toISOString(),
                         updatedHm: nowHm,
                     };
@@ -13557,6 +13629,13 @@
                         }
                         if (isNativeAndroidWidgetApp) {
                             syncAndroidWidgetsNow(false).catch(() => {});
+                            setTimeout(() => {
+                                try {
+                                    if (!isOnboarding.value && !window.SchoolyAndroidWidget?.areNativeNotificationsEnabled?.()) {
+                                        window.SchoolyAndroidWidget?.requestNotificationPermissionIfFirstTime?.();
+                                    }
+                                } catch (_) {}
+                            }, 1800);
                         }
                         if (pendingOpenTaskFromWidget) {
                             pendingOpenTaskFromWidget = false;
@@ -13609,6 +13688,15 @@
                         abiturViewClass.value = onboardingCurrentClass.value >= 11 ? 'oberstufe' : onboardingCurrentClass.value;
 
                         isOnboarding.value = false;
+                        if (isNativeAndroidWidgetApp) {
+                            setTimeout(() => {
+                                try {
+                                    if (!window.SchoolyAndroidWidget?.areNativeNotificationsEnabled?.()) {
+                                        window.SchoolyAndroidWidget?.requestNotificationPermissionIfFirstTime?.();
+                                    }
+                                } catch (_) {}
+                            }, 600);
+                        }
                         
                         listenToSubjects(uid);
                         listenToTasks(uid);
@@ -19294,7 +19382,7 @@
                 watch([plannerSearchQuery, timetableABEnabled, timetableEditWeek, timetableActiveWeekMode], () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, apkAnnouncement], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);

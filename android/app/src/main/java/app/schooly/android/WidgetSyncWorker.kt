@@ -59,10 +59,9 @@ class WidgetSyncWorker(
             val summary = json.optJSONObject("summary")
             if (summary != null) {
                 WidgetDataStore.saveSummaryOnly(applicationContext, summary.toString())
-                NotificationHelper.maybeTriggerDueReminders(
-                    applicationContext,
-                    WidgetDataStore.loadSummary(applicationContext)
-                )
+                val parsedSummary = WidgetDataStore.loadSummary(applicationContext)
+                NotificationHelper.maybeTriggerDueReminders(applicationContext, parsedSummary)
+                NotificationHelper.maybeTriggerApkUpdateNotification(applicationContext, parsedSummary)
             }
             Result.success()
         } catch (_: Exception) {
@@ -81,13 +80,13 @@ class WidgetSyncWorker(
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
 
-            val req = PeriodicWorkRequestBuilder<WidgetSyncWorker>(30, TimeUnit.MINUTES)
+            val req = PeriodicWorkRequestBuilder<WidgetSyncWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .build()
 
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
                 PERIODIC_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 req
             )
         }

@@ -142,9 +142,10 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
   const subjectCol = currentClass >= 11 ? 'subjects' : 'subjects_lower';
   const halfYear = computeCurrentHalfYearBerlin(currentClass, startYear);
 
-  const [subjects, tasks] = await Promise.all([
+  const [subjects, tasks, apkDoc] = await Promise.all([
     firestoreListCollection(projectId, accessToken, `users/${uid}/${subjectCol}`).catch(() => []),
     firestoreListCollection(projectId, accessToken, `users/${uid}/tasks`).catch(() => []),
+    firestoreGetDoc(projectId, accessToken, 'inviteCodes/SYSTEM_APK_UPDATE').catch(() => null),
   ]);
 
   let relevantSemesters = [halfYear];
@@ -234,6 +235,19 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
   });
   const progressRatio = computeAverageProgressRatio(avgValue, gradeSystem, hasGrades);
 
+  const apkUpdate = (apkDoc && apkDoc.active === true && apkDoc.announcementId && apkDoc.title && apkDoc.message)
+    ? {
+        active: true,
+        announcementId: String(apkDoc.announcementId),
+        title: String(apkDoc.title),
+        message: String(apkDoc.message),
+        versionLabel: String(apkDoc.versionLabel || ''),
+        downloadUrl: String(apkDoc.downloadUrl || ''),
+        targetAudience: apkDoc.targetAudience === 'android' ? 'android' : 'all',
+        updatedAt: String(apkDoc.updatedAt || apkDoc.createdAt || ''),
+      }
+    : null;
+
   return {
     colorMode: resolvedColorMode,
     average: {
@@ -288,6 +302,7 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
       time: typeof config.examReminderTime === 'string' && /^\d{2}:\d{2}$/.test(config.examReminderTime) ? config.examReminderTime : '18:00',
       rules: reminderRules,
     },
+    apkUpdate,
     updatedAt: new Date().toISOString(),
     updatedHm: getBerlinTimeHm(),
   };

@@ -87,6 +87,16 @@ data class ReminderSettingsData(
     }
 }
 
+data class ApkUpdateData(
+    val active: Boolean = false,
+    val announcementId: String = "",
+    val title: String = "",
+    val message: String = "",
+    val versionLabel: String = "",
+    val downloadUrl: String = "",
+    val targetAudience: String = "all"
+)
+
 data class SchoolyWidgetSummary(
     val isSignedIn: Boolean = false,
     val colorMode: String? = null,
@@ -95,6 +105,7 @@ data class SchoolyWidgetSummary(
     val tasks: TasksWidgetData = TasksWidgetData(),
     val timetableToday: TimetableTodayData = TimetableTodayData(),
     val reminders: ReminderSettingsData = ReminderSettingsData(),
+    val apkUpdate: ApkUpdateData? = null,
     val updatedHm: String = ""
 )
 
@@ -352,6 +363,28 @@ object WidgetDataStore {
                 ReminderSettingsData()
             }
 
+            val apkObj = root.optJSONObject("apkUpdate")
+            val apkUpdate = if (apkObj != null && !root.isNull("apkUpdate") && apkObj.optBoolean("active", false)) {
+                val annId = apkObj.optString("announcementId", "").trim()
+                val apkTitle = apkObj.optString("title", "").trim()
+                val apkMsg = apkObj.optString("message", "").trim()
+                if (annId.isNotEmpty() && apkTitle.isNotEmpty() && apkMsg.isNotEmpty()) {
+                    ApkUpdateData(
+                        active = true,
+                        announcementId = annId,
+                        title = apkTitle,
+                        message = apkMsg,
+                        versionLabel = apkObj.optString("versionLabel", "").trim(),
+                        downloadUrl = apkObj.optString("downloadUrl", "").trim(),
+                        targetAudience = apkObj.optString("targetAudience", "all").trim().ifBlank { "all" }
+                    )
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+
             SchoolyWidgetSummary(
                 isSignedIn = true,
                 colorMode = resolvedColorMode,
@@ -360,6 +393,7 @@ object WidgetDataStore {
                 tasks = tasks,
                 timetableToday = timetableToday,
                 reminders = reminders,
+                apkUpdate = apkUpdate,
                 updatedHm = root.optString("updatedHm", "")
             )
         } catch (_: Exception) {
