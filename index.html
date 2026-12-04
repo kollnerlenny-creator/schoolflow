@@ -9,8 +9,15 @@
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
     <meta name="theme-color" content="#f2ece1">
     <script>
+        window.__splashStartAt = Date.now();
         (function() {
             try {
+                if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.getSafeTopInsetPx === 'function') {
+                    var safeTopPx = Number(window.SchoolyAndroidWidget.getSafeTopInsetPx()) || 0;
+                    if (safeTopPx > 0) {
+                        document.documentElement.style.setProperty('--schooly-safe-top', safeTopPx + 'px');
+                    }
+                }
                 var savedMode = localStorage.getItem('sf_color_mode');
                 if (!savedMode) {
                     savedMode = localStorage.getItem('sf_dark_mode') === 'true' ? 'dark' : 'light';
@@ -29,6 +36,14 @@
             } catch (_) {}
         })();
     </script>
+    <style>
+        :root { --schooly-safe-top: env(safe-area-inset-top, 0px); }
+        #splash { background-color: #f7f3eb; }
+        html.evening #splash { background-color: #eadcc7; }
+        html.dark #splash { background-color: #111412; }
+        html.dark.dim #splash { background-color: #252b28; }
+        html.dark #splash .splash-status-text { color: rgba(126, 232, 178, 0.85); }
+    </style>
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
     <link rel="icon" type="image/svg+xml" href="/assets/aistudio/schooly_app_icon_7d45ac62.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=50">
@@ -137,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v72';
+        const CURRENT_BUILD = 'schooly-v73';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -163,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v72') {
+                        if (k !== 'schooly-cache-v73') {
                             caches.delete(k);
                         }
                     });
@@ -1772,7 +1787,7 @@
                 opacity: 0;
                 transform: scale(0.98);
             }
-            25% {
+            22% {
                 opacity: 1;
                 transform: scale(1);
             }
@@ -1782,34 +1797,34 @@
             }
         }
         .animate-logo-fade-clean {
-            animation: logoFadeInClean 1.05s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            animation: logoFadeInClean 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
         }
 
         @keyframes logoEyeWink {
-            0%, 22% {
+            0%, 18% {
                 opacity: 0;
                 transform: scale(0.3);
             }
-            34%, 82% {
+            30%, 82% {
                 opacity: 1;
                 transform: scale(1);
             }
-            92%, 100% {
+            94%, 100% {
                 opacity: 0;
                 transform: scale(0.6);
             }
         }
         .animate-logo-wink-eye {
-            animation: logoEyeWink 1.05s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation: logoEyeWink 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
             transform-origin: 63% 31%;
         }
 
         @keyframes logoSparklePop {
-            0%, 40% {
+            0%, 36% {
                 opacity: 0;
                 transform: scale(0.1) rotate(-30deg);
             }
-            56%, 85% {
+            54%, 85% {
                 opacity: 1;
                 transform: scale(1.2) rotate(12deg);
             }
@@ -1819,7 +1834,7 @@
             }
         }
         .animate-logo-sparkle {
-            animation: logoSparklePop 1.05s ease-out forwards;
+            animation: logoSparklePop 0.85s ease-out forwards;
             transform-origin: 66% 21%;
         }
 </style>
@@ -2729,7 +2744,7 @@
 </head>
 <body class="font-sans overflow-x-hidden antialiased pb-44 bg-[#f7f3eb] text-[#1f1b16]">
     <!-- SCHOOLY FADE & WINK LAUNCH SCREEN -->
-    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb] transition-opacity duration-300">
+    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb] transition-opacity duration-200">
         <div class="relative inline-flex items-center justify-center p-2">
             <img src="/assets/schooly_logo_transparent.png" 
                  alt="Schooly Logo"
@@ -2754,7 +2769,7 @@
                  </g>
             </svg>
         </div>
-        <div class="mt-4 flex items-center gap-2 text-xs font-bold text-[#2d694c]/70">
+        <div class="splash-status-text mt-4 flex items-center gap-2 text-xs font-bold text-[#2d694c]/70">
             <span class="w-2 h-2 rounded-full bg-[#2d694c] animate-ping"></span>
             <span>Schooly startet...</span>
         </div>
@@ -2766,7 +2781,7 @@
         </div>
     </div>
     <script>
-        window.__splashStartAt = Date.now();
+        if (!window.__splashStartAt) window.__splashStartAt = Date.now();
         window.clearSchoolyCacheAndReload = function() {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -3323,10 +3338,10 @@
         </div>
 
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
-        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(1.45rem,calc(1.15rem+env(safe-area-inset-top)))] sm:pt-6 md:pt-8">
+        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(0.75rem,calc(0.4rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] sm:pt-5 md:pt-7">
             <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: Schooly Logo + Design/Benachrichtigungen/Einstellungen) -->
             <header v-if="!selectedSubject && currentTab === 'home'"
-                    class="flex justify-between items-center gap-2 mb-4 sm:mb-7 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
+                    class="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
                 <!-- Left: Profile Avatar + Class Subtitle + Schooly Title -->
                 <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <!-- Klickbarer Avatar mit Profilbild-Wechsel -->
@@ -7596,7 +7611,7 @@
         <!-- Klausurtermine im Block eintragen -->
         <div v-if="isBulkImportOpen" data-modal="isBulkImportOpen" @click.self="closeModal('isBulkImportOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-lg md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[90vh] flex flex-col overflow-hidden">
-                <div class="px-4 sm:px-8 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                <div class="px-4 sm:px-8 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
                      @touchstart="modalDragStart($event, 'isBulkImportOpen')"
                      @touchmove="modalDragMove($event)"
                      @touchend="modalDragEnd($event)"
@@ -7857,7 +7872,7 @@
                  @touchend="recapDragEnd($event)">
                 
                 <!-- Fortschritts-Segmente oben -->
-                <div class="px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-2 flex gap-1.5 z-20 shrink-0">
+                <div class="px-6 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-2 flex gap-1.5 z-20 shrink-0">
                     <div v-for="n in 4" :key="n" class="flex-1 h-1.5 rounded-full bg-[#ded5c7] overflow-hidden">
                         <div class="h-full bg-[#2d694c] rounded-full transition-all duration-150" :style="{ width: (n - 1) < weeklyRecapSlideIndex ? '100%' : (n - 1 === weeklyRecapSlideIndex ? recapProgressPercent + '%' : '0%') }"></div>
                     </div>
@@ -7969,7 +7984,7 @@
         <!-- PDF-EXPORT MODAL -->
         <div v-if="isPdfExportModalOpen" data-modal="isPdfExportModalOpen" @click.self="closeModal('isPdfExportModalOpen')" class="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-xl md:rounded-3xl shadow-2xl relative md:max-h-[85vh] flex flex-col overflow-hidden">
-                <div class="px-4 sm:px-8 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                <div class="px-4 sm:px-8 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
                      @touchstart="modalDragStart($event, 'isPdfExportModalOpen')"
                      @touchmove="modalDragMove($event)"
                      @touchend="modalDragEnd($event)"
@@ -8020,7 +8035,7 @@
         <div v-if="isAppSettingsModalOpen" data-modal="isAppSettingsModalOpen" @click.self="closeModal('isAppSettingsModalOpen')" class="fixed inset-0 z-[110] flex items-end md:items-center justify-center bg-[#1f1b16]/60 backdrop-blur-sm p-0 md:p-6 modal-overlay-enter">
             <div data-modal-panel class="modal-enter mobile-fullscreen-sheet bg-[#fbf8f3] md:border border-[#ede3d8] w-full max-w-lg md:max-w-2xl md:rounded-[2.5rem] shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Modal Header -->
-                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-[#ede3d8] flex items-center gap-3 shrink-0"
+                <div class="px-4 sm:px-7 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-4 border-b border-[#ede3d8] flex items-center gap-3 shrink-0"
                      @touchstart="modalDragStart($event, 'isAppSettingsModalOpen')"
                      @touchmove="modalDragMove($event)"
                      @touchend="modalDragEnd($event)"
@@ -8470,7 +8485,7 @@
         <div v-if="isNotificationsOpen" data-modal="isNotificationsOpen" @click.self="closeModal('isNotificationsOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Einheitlicher Modal Header -->
-                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
+                <div class="px-4 sm:px-7 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-4 border-b border-white/10 flex items-center gap-3 shrink-0"
                      @touchstart="modalDragStart($event, 'isNotificationsOpen')"
                      @touchmove="modalDragMove($event)"
                      @touchend="modalDragEnd($event)"
@@ -8680,7 +8695,7 @@
         <div v-if="isFriendsOpen" data-modal="isFriendsOpen" @click.self="closeModal('isFriendsOpen')" class="fixed inset-0 z-[100] flex items-end md:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 md:p-6 modal-overlay-enter">
             <div class="modal-enter liquid-glass-modal mobile-fullscreen-sheet md:border w-full max-w-md md:max-w-2xl md:rounded-3xl shadow-2xl relative md:max-h-[88vh] flex flex-col overflow-hidden">
                 <!-- Header fixiert & einheitlich -->
-                <div class="px-4 sm:px-7 pt-[max(1.35rem,calc(1.05rem+env(safe-area-inset-top)))] pb-4 border-b border-white/10 shrink-0">
+                <div class="px-4 sm:px-7 pt-[max(0.85rem,calc(0.45rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] pb-4 border-b border-white/10 shrink-0">
                     <div class="flex items-center gap-3 mb-4"
                          @touchstart="modalDragStart($event, 'isFriendsOpen')"
                          @touchmove="modalDragMove($event)"
@@ -9543,7 +9558,7 @@
                         resolve();
                     }
                 };
-                const timer = setTimeout(finish, 140);
+                const timer = setTimeout(finish, 75);
                 const openReq = indexedDB.open('firebaseLocalStorageDb');
                 openReq.onerror = () => { clearTimeout(timer); finish(); };
                 openReq.onblocked = () => { clearTimeout(timer); finish(); };
@@ -13172,14 +13187,14 @@
                         if (splashHideTimer) { clearTimeout(splashHideTimer); splashHideTimer = null; }
                         splash.style.opacity = "0";
                         splash.style.pointerEvents = "none";
-                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 280);
+                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 220);
                     };
                     if (immediate) {
                         doFade();
                         return;
                     }
                     const startedAt = window.__splashStartAt || Date.now();
-                    const remainingMs = Math.max(80, 920 - (Date.now() - startedAt));
+                    const remainingMs = Math.max(0, 680 - (Date.now() - startedAt));
                     if (!splashHideTimer) {
                         splashHideTimer = setTimeout(doFade, remainingMs);
                     }

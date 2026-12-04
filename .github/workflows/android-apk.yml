@@ -37,10 +37,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
 
     steps:
       - name: Repository auschecken
         uses: actions/checkout@v4
+
+      - name: Alte Gradle-Caches bereinigen (schützt Keystore-Cache vor 10-GB-Limit)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if command -v gh >/dev/null 2>&1; then
+            for cid in $(gh cache list --limit 100 --json id,key -q '.[] | select(.key | test("^(setup-gradle|gradle)-")) | .id' 2>/dev/null || true); do
+              gh cache delete "$cid" >/dev/null 2>&1 || true
+            done
+          fi
 
       - name: Java 17 einrichten
         uses: actions/setup-java@v5

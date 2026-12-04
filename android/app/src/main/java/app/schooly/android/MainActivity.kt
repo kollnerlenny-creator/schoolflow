@@ -38,6 +38,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var lastAttemptedUrl: String = BuildConfig.SCHOOLY_APP_URL
     private var triedOfflineCacheFallback: Boolean = false
+    private var cutoutTopCssPx: Int = 0
+    private var cutoutLeftCssPx: Int = 0
+    private var cutoutRightCssPx: Int = 0
     private val baseHost: String by lazy {
         Uri.parse(BuildConfig.SCHOOLY_APP_URL).host.orEmpty()
     }
@@ -86,12 +89,19 @@ class MainActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
             val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
-            val statusBars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val cutoutSafeTop = if (cutout.top > 0) cutout.top else 0
-            val safeTop = maxOf(cutoutSafeTop, statusBars.top)
+            val density = resources.displayMetrics.density.coerceAtLeast(1f)
+            val topPx = if (cutout.top > 0) kotlin.math.ceil((cutout.top / density).toDouble()).toInt() else 0
+            val leftPx = if (cutout.left > 0) kotlin.math.ceil((cutout.left / density).toDouble()).toInt() else 0
+            val rightPx = if (cutout.right > 0) kotlin.math.ceil((cutout.right / density).toDouble()).toInt() else 0
+            if (topPx != cutoutTopCssPx || leftPx != cutoutLeftCssPx || rightPx != cutoutRightCssPx) {
+                cutoutTopCssPx = topPx
+                cutoutLeftCssPx = leftPx
+                cutoutRightCssPx = rightPx
+                pushSafeInsetsToWebView()
+            }
             val bottomPad = if (ime.bottom > 0) ime.bottom else 0
-            v.setPadding(cutout.left, safeTop, cutout.right, bottomPad)
+            v.setPadding(0, 0, 0, bottomPad)
             insets
         }
         ViewCompat.requestApplyInsets(rootContainer)
@@ -136,6 +146,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                pushSafeInsetsToWebView()
                 if (url != null && url.startsWith("http", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
                     triedOfflineCacheFallback = false
                 }
@@ -187,8 +198,10 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        WidgetSyncWorker.schedulePeriodic(this)
         loadTargetUrl(intent)
+        webView.postDelayed({
+            WidgetSyncWorker.schedulePeriodic(applicationContext)
+        }, 2500L)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -268,6 +281,16 @@ class MainActivity : AppCompatActivity() {
         controller.isAppearanceLightStatusBars = isLightAppearance
         controller.isAppearanceLightNavigationBars = isLightAppearance
         controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun pushSafeInsetsToWebView() {
+        if (!::webView.isInitialized) return
+        val js = "try{var r=document.documentElement.style;r.setProperty('--schooly-safe-top','${cutoutTopCssPx}px');r.setProperty('--schooly-safe-left','${cutoutLeftCssPx}px');r.setProperty('--schooly-safe-right','${cutoutRightCssPx}px');}catch(_){}"
+        webView.post {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(js, null)
+            }
+        }
     }
 
     private fun applyAppThemeUi(mode: String?) {
@@ -379,6 +402,9 @@ class MainActivity : AppCompatActivity() {
     inner class SchoolyWidgetBridge {
         @JavascriptInterface
         fun isNativeAndroid(): Boolean = true
+
+        @JavascriptInterface
+        fun getSafeTopInsetPx(): Int = cutoutTopCssPx
 
         @JavascriptInterface
         fun getAppVersionCode(): Int = BuildConfig.VERSION_CODE
