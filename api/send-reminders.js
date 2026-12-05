@@ -89,14 +89,21 @@ export default async function handler(req, res) {
     const { todayStr, currentHour } = getBerlinNowParts();
 
     // Collect candidate user IDs from publicProfiles + users (incl. virtual parent docs)
-    const [profilesDocs, usersDocs] = await Promise.all([
+    const [profilesDocs, usersDocs, hiddenDoc] = await Promise.all([
       firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
       firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
+      firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
     ]);
 
+    const adminUidSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids : []);
+    const isAdminDoc = (d) => d?.isAdmin === true || d?.isHiddenFromMembers === true || /^ko(e)?llnerlenny@/i.test(String(d?.email || '').trim());
+    for (const d of [...profilesDocs, ...usersDocs]) {
+      if (d?.id && isAdminDoc(d)) adminUidSet.add(d.id);
+    }
+
     const uidSet = new Set();
-    for (const d of profilesDocs) if (d?.id) uidSet.add(d.id);
-    for (const d of usersDocs) if (d?.id) uidSet.add(d.id);
+    for (const d of profilesDocs) if (d?.id && !adminUidSet.has(d.id)) uidSet.add(d.id);
+    for (const d of usersDocs) if (d?.id && !adminUidSet.has(d.id)) uidSet.add(d.id);
 
     let checkedUsers = 0;
     let notificationsSent = 0;

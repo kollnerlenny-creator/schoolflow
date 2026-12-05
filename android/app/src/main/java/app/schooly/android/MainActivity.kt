@@ -322,8 +322,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadTargetUrl(intent: Intent?) {
         val tab = intent?.getStringExtra(EXTRA_TARGET_TAB)?.trim().orEmpty()
+        val gradeKey = intent?.getStringExtra(EXTRA_PENDING_GRADE_KEY)?.trim().orEmpty()
         val url = if (tab.isNotEmpty() && tab.matches(Regex("^[a-z-]+$"))) {
-            "${BuildConfig.SCHOOLY_APP_URL}/?tab=$tab"
+            if (gradeKey.isNotEmpty() && gradeKey.matches(Regex("^[A-Za-z0-9._:-]{1,120}$"))) {
+                "${BuildConfig.SCHOOLY_APP_URL}/?tab=$tab&gradeKey=${Uri.encode(gradeKey)}"
+            } else {
+                "${BuildConfig.SCHOOLY_APP_URL}/?tab=$tab"
+            }
         } else {
             BuildConfig.SCHOOLY_APP_URL
         }
@@ -560,5 +565,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TARGET_TAB = "schooly_target_tab"
+        const val EXTRA_PENDING_GRADE_KEY = "schooly_pending_grade_key"
     }
 }

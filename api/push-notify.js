@@ -7,6 +7,7 @@ import {
   firestoreListCollection,
   firestoreSetDoc,
   firestorePatchFields,
+  firestoreDeleteDoc,
   extractTokensFromConfig,
   sendFcmWebPush,
   sendPushToUserConfig,
@@ -18,11 +19,19 @@ import {
   stripHeaderControlChars,
 } from './_rate-limit.js';
 
+function isAdminEmailAddress(email) {
+  return /^ko(e)?llnerlenny@/i.test(String(email || '').trim().toLowerCase());
+}
+
+function isAdminDocRecord(docItem) {
+  if (!docItem || typeof docItem !== 'object') return false;
+  return docItem.isAdmin === true || docItem.isHiddenFromMembers === true || isAdminEmailAddress(docItem.email);
+}
+
 async function isCallerAdmin(projectId, accessToken, caller) {
   if (!caller || !caller.uid) return false;
   if (caller.isAdminClaim === true) return true;
-  const email = String(caller.email || '').trim().toLowerCase();
-  if (/^ko(e)?llnerlenny@/i.test(email) && caller.emailVerified === true) {
+  if (isAdminEmailAddress(caller.email) && caller.emailVerified === true) {
     return true;
   }
   const userDoc = await firestoreGetDoc(projectId, accessToken, `users/${caller.uid}`).catch(() => null);
@@ -237,11 +246,19 @@ export default async function handler(req, res) {
         firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
       ]);
 
+      const excludedAdminUids = new Set([caller.uid]);
       const uidSet = new Set();
       for (const docItem of [...profileDocs, ...userDocs]) {
         const uid = String(docItem?.id || '').trim();
         if (!uid || !validUidRe.test(uid) || uid.startsWith('demo_') || docItem?.isDemo) continue;
+        if (isAdminDocRecord(docItem)) {
+          excludedAdminUids.add(uid);
+          continue;
+        }
         uidSet.add(uid);
+      }
+      for (const adminUid of excludedAdminUids) {
+        uidSet.delete(adminUid);
       }
 
       const targetUids = Array.from(uidSet);
@@ -325,6 +342,104 @@ export default async function handler(req, res) {
         updatedAt: new Date().toISOString(),
       });
       return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'admin_purge_admin_student_profile') {
+      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
+      if (!adminOk) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+      }
+
+      const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
+      const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
+        firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
+        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+      ]);
+
+      const adminUidSet = new Set([caller.uid]);
+      for (const docItem of [...profileDocs, ...userDocs]) {
+        const uid = String(docItem?.id || '').trim();
+        if (!uid || !validUidRe.test(uid)) continue;
+        if (isAdminDocRecord(docItem)) {
+          adminUidSet.add(uid);
+        }
+      }
+
+      const existingHidden = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
+      const nextHidden = Array.from(new Set([...existingHidden, ...adminUidSet]));
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
+        uids: nextHidden,
+        updatedAt: new Date().toISOString(),
+      });
+
+      const allUserUidSet = new Set();
+      for (const docItem of [...profileDocs, ...userDocs]) {
+        const uid = String(docItem?.id || '').trim();
+        if (uid && validUidRe.test(uid) && !adminUidSet.has(uid)) {
+          allUserUidSet.add(uid);
+        }
+      }
+
+      let removedPublicProfiles = 0;
+      let removedOwnStudentDocs = 0;
+      let removedOtherUserLinks = 0;
+
+      const ownSubcols = ['friends', 'sentRequests', 'declinedRequests', 'notifications', 'subjects', 'subjects_lower', 'tasks', 'abitur', 'settings'];
+      for (const adminUid of adminUidSet) {
+        const hasPublic = profileDocs.some((p) => p?.id === adminUid);
+        if (hasPublic) {
+          await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${adminUid}`).catch(() => {});
+          removedPublicProfiles += 1;
+        }
+        for (const subcol of ownSubcols) {
+          const docs = await firestoreListCollection(projectId, accessToken, `users/${adminUid}/${subcol}`).catch(() => []);
+          for (const d of docs) {
+            if (!d?.id) continue;
+            await firestoreDeleteDoc(projectId, accessToken, `users/${adminUid}/${subcol}/${d.id}`).catch(() => {});
+            removedOwnStudentDocs += 1;
+          }
+        }
+        await firestoreSetDoc(projectId, accessToken, `users/${adminUid}`, {
+          isAdmin: true,
+          email: adminUid === caller.uid ? (caller.email || '') : undefined,
+          updatedAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
+
+      const otherUids = Array.from(allUserUidSet);
+      const batchSize = 15;
+      for (let i = 0; i < otherUids.length; i += batchSize) {
+        const batch = otherUids.slice(i, i + batchSize);
+        await Promise.allSettled(
+          batch.flatMap((otherUid) =>
+            Array.from(adminUidSet).flatMap((adminUid) => {
+              const paths = [
+                `users/${otherUid}/friends/${adminUid}`,
+                `users/${otherUid}/sentRequests/${adminUid}`,
+                `users/${otherUid}/declinedRequests/${adminUid}`,
+                `users/${otherUid}/notifications/fr_${adminUid}`,
+                `users/${otherUid}/notifications/fa_${adminUid}`,
+              ];
+              return paths.map(async (p) => {
+                const existing = await firestoreGetDoc(projectId, accessToken, p).catch(() => null);
+                if (existing) {
+                  await firestoreDeleteDoc(projectId, accessToken, p).catch(() => {});
+                  removedOtherUserLinks += 1;
+                }
+              });
+            })
+          )
+        );
+      }
+
+      return res.status(200).json({
+        ok: true,
+        cleanedAdminUids: Array.from(adminUidSet),
+        removedPublicProfiles,
+        removedOwnStudentDocs,
+        removedOtherUserLinks,
+      });
     }
 
     return res.status(400).json({ error: 'UNKNOWN_ACTION' });

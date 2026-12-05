@@ -221,6 +221,60 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
     .sort((a, b) => a.date.localeCompare(b.date));
 
   const nextExam = upcomingOpenTasks.find((t) => t.type === 'Klausur' || t.type === 'Test') || null;
+
+  // Offene Noten (vorgemerkte Noten + vergangene/heutige Klausuren/Tests ohne eingetragene Note im aktuellen Halbjahr)
+  const gradedTaskIds = new Set();
+  const pendingGradesItems = [];
+  for (const s of subjects) {
+    const allGrades = Array.isArray(s?.grades) ? s.grades : [];
+    for (const g of allGrades) {
+      if (!g) continue;
+      const gSem = g.semester ? String(g.semester).replace('.', '/') : '';
+      const inCurrentSem = relevantSemesters.includes(gSem) || (!gSem && g.date && determineSemesterFromDate(g.date, halfYear, currentClass, startYear) === halfYear);
+      if (!inCurrentSem) continue;
+      if (g.sourceTaskId) gradedTaskIds.add(String(g.sourceTaskId));
+      if (g.pending) {
+        pendingGradesItems.push({
+          key: `pg-${s.id}-${g.id || g.date || ''}`,
+          isFromPlanner: false,
+          taskId: String(g.sourceTaskId || ''),
+          gradeId: String(g.id || ''),
+          subjectId: String(s.id || ''),
+          subjectName: String(s.name || ''),
+          subjectColor: String(s.color || '#2d694c'),
+          label: String(g.label || g.type || 'Offene Note'),
+          type: String(g.type || 'Klausur'),
+          date: String(g.date || ''),
+          dateFormatted: formatGermanShortDate(g.date),
+        });
+      }
+    }
+  }
+  for (const t of tasks) {
+    if (!t || (t.type !== 'Klausur' && t.type !== 'Test')) continue;
+    const tId = String(t.id || '');
+    if (!tId || gradedTaskIds.has(tId)) continue;
+    const tDate = String(t.date || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tDate) || tDate > todayStr) continue;
+    if (determineSemesterFromDate(tDate, halfYear, currentClass, startYear) !== halfYear) continue;
+    const subj = subjectsById[t.subjectId];
+    if (!subj) continue;
+    pendingGradesItems.push({
+      key: `pt-${tId}`,
+      isFromPlanner: true,
+      taskId: tId,
+      gradeId: '',
+      subjectId: String(subj.id || ''),
+      subjectName: String(subj.name || ''),
+      subjectColor: String(subj.color || '#2d694c'),
+      label: String(t.title || t.type || 'Note'),
+      type: String(t.type || 'Klausur'),
+      date: tDate,
+      dateFormatted: formatGermanShortDate(tDate),
+    });
+  }
+  pendingGradesItems.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
   const resolvedColorMode = (config.colorMode === 'light' || config.colorMode === 'evening' || config.colorMode === 'dim' || config.colorMode === 'dark')
     ? config.colorMode
     : (config.darkMode ? 'dark' : 'light');
@@ -286,6 +340,10 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
         daysUntil: t.daysUntil,
         dueLabel: t.dueLabel,
       })),
+    },
+    pendingGrades: {
+      openCount: pendingGradesItems.length,
+      items: pendingGradesItems.slice(0, 6),
     },
     timetableToday: {
       weekdayKey: weekdayInfo.key,

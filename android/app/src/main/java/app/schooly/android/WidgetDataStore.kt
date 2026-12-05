@@ -45,6 +45,25 @@ data class TasksWidgetData(
     val items: List<TaskRowData> = emptyList()
 )
 
+data class PendingGradeRowData(
+    val key: String = "",
+    val isFromPlanner: Boolean = false,
+    val taskId: String = "",
+    val gradeId: String = "",
+    val subjectId: String = "",
+    val subjectName: String = "",
+    val subjectColor: String = "#2D694C",
+    val label: String = "",
+    val type: String = "Klausur",
+    val date: String = "",
+    val dateFormatted: String = ""
+)
+
+data class PendingGradesWidgetData(
+    val openCount: Int = 0,
+    val items: List<PendingGradeRowData> = emptyList()
+)
+
 data class TimetableLessonData(
     val id: String = "",
     val name: String = "",
@@ -103,6 +122,7 @@ data class SchoolyWidgetSummary(
     val average: AverageWidgetData = AverageWidgetData(),
     val nextExam: ExamWidgetData? = null,
     val tasks: TasksWidgetData = TasksWidgetData(),
+    val pendingGrades: PendingGradesWidgetData = PendingGradesWidgetData(),
     val timetableToday: TimetableTodayData = TimetableTodayData(),
     val reminders: ReminderSettingsData = ReminderSettingsData(),
     val apkUpdate: ApkUpdateData? = null,
@@ -292,6 +312,36 @@ object WidgetDataStore {
                 items = taskItems
             )
 
+            val pgObj = root.optJSONObject("pendingGrades")
+            val pgItems = mutableListOf<PendingGradeRowData>()
+            if (pgObj != null) {
+                val arr = pgObj.optJSONArray("items")
+                if (arr != null) {
+                    for (i in 0 until minOf(arr.length(), 6)) {
+                        val item = arr.optJSONObject(i) ?: continue
+                        pgItems.add(
+                            PendingGradeRowData(
+                                key = item.optString("key", ""),
+                                isFromPlanner = item.optBoolean("isFromPlanner", false),
+                                taskId = item.optString("taskId", ""),
+                                gradeId = item.optString("gradeId", ""),
+                                subjectId = item.optString("subjectId", ""),
+                                subjectName = item.optString("subjectName", ""),
+                                subjectColor = item.optString("subjectColor", "#2D694C").ifBlank { "#2D694C" },
+                                label = item.optString("label", "Offene Note"),
+                                type = item.optString("type", "Klausur"),
+                                date = item.optString("date", ""),
+                                dateFormatted = item.optString("dateFormatted", "")
+                            )
+                        )
+                    }
+                }
+            }
+            val pendingGrades = PendingGradesWidgetData(
+                openCount = pgObj?.optInt("openCount", pgItems.size) ?: 0,
+                items = pgItems
+            )
+
             val ttObj = root.optJSONObject("timetableToday")
             val lessons = mutableListOf<TimetableLessonData>()
             if (ttObj != null) {
@@ -391,6 +441,7 @@ object WidgetDataStore {
                 average = average,
                 nextExam = nextExam,
                 tasks = tasks,
+                pendingGrades = pendingGrades,
                 timetableToday = timetableToday,
                 reminders = reminders,
                 apkUpdate = apkUpdate,
@@ -429,11 +480,29 @@ object WidgetDataStore {
         if (overviewIds.isNotEmpty()) {
             DashboardOverviewWidgetProvider.updateWidgets(appContext, manager, overviewIds)
         }
+
+        val pendingGradesIds = manager.getAppWidgetIds(ComponentName(appContext, PendingGradesWidgetProvider::class.java))
+        if (pendingGradesIds.isNotEmpty()) {
+            PendingGradesWidgetProvider.updateWidgets(appContext, manager, pendingGradesIds)
+        }
+
+        val quickActionsIds = manager.getAppWidgetIds(ComponentName(appContext, QuickActionsWidgetProvider::class.java))
+        if (quickActionsIds.isNotEmpty()) {
+            QuickActionsWidgetProvider.updateWidgets(appContext, manager, quickActionsIds)
+        }
     }
 
-    fun openTabPendingIntent(context: Context, tab: String, requestCode: Int): PendingIntent {
+    fun openTabPendingIntent(
+        context: Context,
+        tab: String,
+        requestCode: Int,
+        pendingGradeKey: String? = null
+    ): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_TARGET_TAB, tab)
+            if (!pendingGradeKey.isNullOrBlank()) {
+                putExtra(MainActivity.EXTRA_PENDING_GRADE_KEY, pendingGradeKey)
+            }
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         return PendingIntent.getActivity(

@@ -209,7 +209,7 @@ jobs:
         shell: bash
         run: |
           TAG="android-latest"
-          NOTES="Aktuelle Schooly Android-APK v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }}) inklusive nativer Homescreen-Widgets (Klausur-Countdown, Offene Aufgaben & Notendurchschnitt). Lädt automatisch die Live-Web-App."
+          NOTES="Aktuelle Schooly Android-APK v${{ steps.meta.outputs.version_name }} (Build ${{ steps.meta.outputs.version_code }}) inklusive aller 7 nativen Homescreen-Widgets (Notendurchschnitt, Klausur-Countdown, Offene Aufgaben, Offene Noten, Schnellzugriff, Stundenplan heute & Schooly Cockpit). Lädt automatisch die Live-Web-App."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" Schooly-Android.apk --clobber
             gh release edit "$TAG" --title "Schooly Android APK (v${{ steps.meta.outputs.version_name }})" --notes "$NOTES" --latest

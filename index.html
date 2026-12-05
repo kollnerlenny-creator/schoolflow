@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v77';
+        const CURRENT_BUILD = 'schooly-v79';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v75') {
+                        if (k !== 'schooly-cache-v79') {
                             caches.delete(k);
                         }
                     });
@@ -2994,8 +2994,8 @@
             </div>
         </div>
 
-        <!-- ONBOARDING SCREEN (Wird nach erfolgreicher Registrierung angezeigt) -->
-        <div v-else-if="user && isOnboarding" class="min-h-screen flex items-center justify-center p-5 font-sans relative overflow-hidden">
+        <!-- ONBOARDING SCREEN (Wird nach erfolgreicher Registrierung angezeigt, niemals für Admins) -->
+        <div v-else-if="user && !isAdmin && isOnboarding" class="min-h-screen flex items-center justify-center p-5 font-sans relative overflow-hidden">
             <div class="w-full max-w-md space-y-8 animate-fade-in relative z-10">
                 <div class="text-center space-y-4">
                     <div class="w-24 h-24 hero-block mx-auto flex items-center justify-center shadow-2xl relative">
@@ -3467,6 +3467,75 @@
                     <p v-if="apkBroadcastStatus" class="text-xs font-bold text-[#2d694c] bg-[#2d694c]/10 border border-[#2d694c]/20 py-2.5 px-3.5 rounded-xl">
                         {{ apkBroadcastStatus }}
                     </p>
+                </section>
+
+                <!-- Admin-Profil & Vergleichs-Bereinigung / Mitgliederverwaltung (Standalone Admin Console) -->
+                <section class="bg-white rounded-[2rem] p-6 sm:p-7 border border-[#e5ded2] shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ede3d8] pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
+                                <i data-lucide="user-cog" class="w-5 h-5 text-[#2d694c]"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-black text-[#1f1b16] font-['Epilogue']">Admin-Konto &amp; Nutzerliste</h2>
+                                <p class="text-xs font-bold text-[#6E665E]">Verhindert, dass dein Admin-Konto bei Schülern im Vergleich oder in der Mitgliederliste auftaucht.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" @click="purgeAdminStudentTrace({ manual: true })" :disabled="adminCleanupRunning"
+                                    class="px-4 py-2.5 rounded-xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs cursor-pointer active:scale-95 transition-all disabled:opacity-50 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                <span>{{ adminCleanupRunning ? 'Bereinige...' : 'Test-Daten & Vergleich jetzt bereinigen' }}</span>
+                            </button>
+                            <button type="button" @click="fetchAdminMembers"
+                                    class="px-3.5 py-2.5 rounded-xl bg-[#f0e6df] hover:bg-[#e6dcd3] text-[#524d44] font-black text-xs cursor-pointer active:scale-95 transition-all flex items-center gap-1.5">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Profile laden ({{ adminMembersList.length }})</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p v-if="adminCleanupMsg" class="text-xs font-bold text-[#2d694c] bg-[#2d694c]/10 border border-[#2d694c]/20 py-2.5 px-3.5 rounded-xl">
+                        {{ adminCleanupMsg }}
+                    </p>
+
+                    <div v-if="adminMembersLoading && adminMembersList.length === 0" class="text-center py-6 text-xs font-bold text-[#6E665E]">
+                        Lade öffentliche Profile...
+                    </div>
+                    <div v-else-if="adminMembersList.length === 0" class="text-center py-6 bg-[#f7f3eb] rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
+                        Keine öffentlichen Profile gefunden.
+                    </div>
+                    <div v-else class="space-y-2 max-h-80 overflow-y-auto pr-1">
+                        <div v-for="m in adminMembersList" :key="m.uid"
+                             class="bg-[#fcfaf7] rounded-2xl p-3.5 border border-[#ede3d8] flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                <div class="w-9 h-9 rounded-full overflow-hidden bg-[#ede4dc] flex items-center justify-center shrink-0 text-xs font-black text-[#2d694c]">
+                                    <img v-if="getMemberAvatar(m) && isImageAvatar(getMemberAvatar(m))" :src="getMemberAvatar(m)" class="w-full h-full object-cover" />
+                                    <span v-else-if="getMemberAvatar(m)">{{ getMemberAvatar(m) }}</span>
+                                    <span v-else>{{ (m.displayName || 'SC').slice(0,2).toUpperCase() }}</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-black text-sm text-[#1f1b16] truncate">{{ m.displayName || 'Ohne Namen' }}</span>
+                                        <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
+                                        <span v-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
+                                    </div>
+                                    <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" @click="toggleHideAdminMember(m)"
+                                        class="px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
+                                        :class="hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'bg-[#2d694c]/15 text-[#2d694c] hover:bg-[#2d694c]/25' : 'bg-amber-100 hover:bg-amber-200 text-amber-900'">
+                                    {{ hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Einblenden' : 'Ausblenden' }}
+                                </button>
+                                <button type="button" @click="deleteAdminMember(m)" title="Öffentliches Profil löschen"
+                                        class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             </div>
         </div>
@@ -7217,7 +7286,7 @@
                             </div>
 
                             <!-- Keine Freunde / Ladezustand -->
-                            <div v-if="!friends || friends.length === 0" class="text-center py-8 bg-[#f4ece4] rounded-2xl border border-[#ede3d8] space-y-2.5 px-4">
+                            <div v-if="!comparableFriends || comparableFriends.length === 0" class="text-center py-8 bg-[#f4ece4] rounded-2xl border border-[#ede3d8] space-y-2.5 px-4">
                                 <p class="text-sm font-bold text-[#1f1b16]">{{ socialLoading ? 'Freunde werden geladen...' : 'Noch keine Freunde verbunden' }}</p>
                                 <p class="text-xs text-[#6E665E]">{{ socialLoading ? 'Einen Moment bitte, wir synchronisieren deine Freundesliste.' : 'Verbinde dich über „Freunde finden“ mit Mitschülern, um eure Schnitte zu vergleichen.' }}</p>
                                 <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
@@ -7235,7 +7304,7 @@
                             <div v-else class="space-y-5">
                                 <!-- Freund-Auswahl Chips -->
                                 <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                                    <button v-for="f in friends" :key="f.uid"
+                                    <button v-for="f in comparableFriends" :key="f.uid"
                                             @click="selectedFriend = f"
                                             type="button"
                                             class="flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition-all shrink-0 cursor-pointer active:scale-95"
@@ -8600,7 +8669,7 @@
                             </div>
                             <span v-if="isNativeAndroidWidgetApp" class="text-[11px] font-bold text-[#2d694c]">Android-App aktiv</span>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 5 Homescreen-Widgets (Notenschnitt, Klausur-Countdown, Offene Aufgaben, Stundenplan heute &amp; Schooly Cockpit) in der kostenlosen Android-App.</p>
+                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 7 Homescreen-Widgets (Notenschnitt, Klausur-Countdown, Offene Aufgaben, Offene Noten, Schnellzugriff, Stundenplan heute &amp; Schooly Cockpit) in der kostenlosen Android-App.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="syncAndroidWidgetsNow(true)" :disabled="widgetSyncBusy"
                                     class="flex-1 min-w-[140px] bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 min-h-[44px]">
@@ -9123,7 +9192,7 @@
                 </div>
 
                 <!-- Suchleiste für Mitglieder & Freunde -->
-                <div v-if="(friendsTab === 'members' && allMembers && allMembers.length > 0) || (friendsTab === 'friends' && friends && friends.length > 0)" class="mb-3.5">
+                <div v-if="(friendsTab === 'members' && allMembers && allMembers.length > 0) || (friendsTab === 'friends' && comparableFriends && comparableFriends.length > 0)" class="mb-3.5">
                     <div class="relative flex items-center">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 text-slate-400 pointer-events-none"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input type="text"
@@ -9219,7 +9288,7 @@
 
                 <!-- FREUNDESLISTE -->
                 <div v-if="friendsTab === 'friends'" class="space-y-2.5">
-                    <div v-if="!friends || friends.length === 0" class="text-center py-10 space-y-3">
+                    <div v-if="!comparableFriends || comparableFriends.length === 0" class="text-center py-10 space-y-3">
                         <div class="w-14 h-14 bg-white/5 rounded-full flex items-center justify-center mx-auto empty-state-icon">
                             <i data-lucide="user-plus" class="w-7 h-7 text-slate-600"></i>
                         </div>
@@ -9274,7 +9343,7 @@
 
                 <!-- VERGLEICHS-ANSICHT (Freunde Modal — sauberer heller Contrast) -->
                 <div v-if="friendsTab === 'compare'">
-                    <div v-if="!friends || friends.length === 0" class="text-center py-10 space-y-3">
+                    <div v-if="!comparableFriends || comparableFriends.length === 0" class="text-center py-10 space-y-3">
                         <div class="w-14 h-14 bg-[#f4ece4] border border-[#ede3d8] rounded-full flex items-center justify-center mx-auto">
                             <i data-lucide="lock" class="w-7 h-7 text-[#857e72]"></i>
                         </div>
@@ -9289,7 +9358,7 @@
                     <div v-else>
                         <!-- Freund auswählen Chips -->
                         <div class="flex gap-2 flex-wrap mb-4">
-                            <button v-for="f in friends" :key="f.uid"
+                            <button v-for="f in comparableFriends" :key="f.uid"
                                     @click="selectedFriend = f"
                                     :class="selectedFriend && selectedFriend.uid === f.uid ? 'bg-[#2d694c] text-white border-[#23533c] shadow-xs' : 'bg-[#f4ece4] hover:bg-[#eae0d5] text-[#1f1b16] border-[#ede3d8]'"
                                     class="px-3.5 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition-all active:scale-95 flex items-center gap-2">
@@ -10067,10 +10136,15 @@
                 const initialUrlTab = (() => {
                     try { return new URLSearchParams(window.location.search).get('tab') || ''; } catch (_) { return ''; }
                 })();
+                const initialUrlGradeKey = (() => {
+                    try { return new URLSearchParams(window.location.search).get('gradeKey') || ''; } catch (_) { return ''; }
+                })();
                 const resolvedInitialTab = ['home', 'subjects', 'planner', 'stats', 'abitur'].includes(initialUrlTab)
                     ? initialUrlTab
                     : (initialUrlTab === 'tasks' || initialUrlTab === 'add-task' ? 'planner' : 'home');
-                let pendingOpenTaskFromWidget = initialUrlTab === 'add-task';
+                let pendingWidgetAction = ['add-task', 'add-grade', 'add-pending-grade', 'quick-add', 'pending-grade'].includes(initialUrlTab)
+                    ? { type: initialUrlTab, gradeKey: initialUrlGradeKey }
+                    : null;
                 const currentTab = ref(resolvedInitialTab);
                 const activeNavIndex = computed(() => {
                     if (currentTab.value === 'home') return 0;
@@ -10163,7 +10237,9 @@
                     if (user.value) {
                         try {
                             await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: preset }, { merge: true });
-                            await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: preset, updatedAt: new Date().toISOString() }, { merge: true });
+                            if (!isAdmin.value && !isAdminAccountUser(user.value)) {
+                                await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: preset, updatedAt: new Date().toISOString() }, { merge: true });
+                            }
                         } catch (e) { console.warn('Avatar preset save error:', e); }
                     }
                 };
@@ -10179,7 +10255,9 @@
                     if (user.value) {
                         try {
                             await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: '' }, { merge: true });
-                            await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: '', updatedAt: new Date().toISOString() }, { merge: true });
+                            if (!isAdmin.value && !isAdminAccountUser(user.value)) {
+                                await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: '', updatedAt: new Date().toISOString() }, { merge: true });
+                            }
                         } catch (e) { console.warn('Avatar remove error:', e); }
                     }
                 };
@@ -10233,7 +10311,9 @@
                                 showToast('Profilbild gespeichert');
                                 if (user.value) {
                                     await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: dataUrl }, { merge: true });
-                                    await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: dataUrl, updatedAt: new Date().toISOString() }, { merge: true });
+                                    if (!isAdmin.value && !isAdminAccountUser(user.value)) {
+                                        await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: dataUrl, updatedAt: new Date().toISOString() }, { merge: true });
+                                    }
                                 }
                             } catch (err) {
                                 console.warn('Avatar upload save error:', err);
@@ -10799,7 +10879,7 @@
                         memberSearchQuery.value = '';
                     } else {
                         refreshIcons();
-                        if (user.value && user.value.uid) {
+                        if (user.value && user.value.uid && !isAdmin.value) {
                             ensurePublicProfile(user.value.uid);
                             loadAllMembers(user.value.uid);
                             loadFriendsData(user.value.uid);
@@ -11018,15 +11098,18 @@
                 const filteredAllMembers = computed(() => {
                     const q = memberSearchQuery.value.trim().toLowerCase();
                     return (allMembers.value || []).filter(m =>
-                        !isDemoProfile(m) && !isAdminProfile(m) && !knownAdminUids.has(m?.uid) && !hiddenMemberUids.value.has(m?.uid) && matchesMemberSearch(m, q)
+                        !isDemoProfile(m) && !isAdminProfile(m) && !knownAdminUids.value.has(m?.uid) && !hiddenMemberUids.value.has(m?.uid) && matchesMemberSearch(m, q)
                     );
+                });
+                const comparableFriends = computed(() => {
+                    return (friends.value || []).filter(f => f && f.uid && !isDemoProfile(f) && !isAdminProfile(f));
                 });
                 const filteredFriends = computed(() => {
                     const q = memberSearchQuery.value.trim().toLowerCase();
-                    return (friends.value || []).filter(f => !isDemoProfile(f) && !isAdminProfile(f) && matchesMemberSearch(f, q));
+                    return comparableFriends.value.filter(f => matchesMemberSearch(f, q));
                 });
 
-                const knownAdminUids = new Set();
+                const knownAdminUids = ref(new Set());
                 const hiddenMemberUids = ref(new Set((() => {
                     try {
                         const raw = localStorage.getItem('sf_hidden_member_uids');
@@ -11034,8 +11117,38 @@
                     } catch (_) { return []; }
                 })()));
 
+                const addKnownAdminUid = (uidStr) => {
+                    if (!uidStr || knownAdminUids.value.has(uidStr)) return;
+                    const next = new Set(knownAdminUids.value);
+                    next.add(uidStr);
+                    knownAdminUids.value = next;
+                };
+
                 const persistHiddenMemberUidsLocal = (uidSet) => {
                     try { localStorage.setItem('sf_hidden_member_uids', JSON.stringify(Array.from(uidSet))); } catch (_) {}
+                };
+
+                const pruneAdminAndHiddenProfiles = () => {
+                    allMembers.value = (allMembers.value || []).filter(m => m && m.uid && !isDemoProfile(m) && !isAdminProfile(m));
+                    const prevFriends = friends.value || [];
+                    const removed = prevFriends.filter(f => f && f.uid && (isDemoProfile(f) || isAdminProfile(f)));
+                    const cleanF = prevFriends.filter(f => f && f.uid && !isDemoProfile(f) && !isAdminProfile(f));
+                    if (cleanF.length !== prevFriends.length) {
+                        friends.value = cleanF;
+                        const uid = user.value?.uid || auth.currentUser?.uid;
+                        if (uid) {
+                            try { localStorage.setItem('sf_cached_friends_' + uid, JSON.stringify(cleanF)); } catch (_) {}
+                            const { deleteDoc: delD, doc: docFn } = window.__firestoreModule || {};
+                            if (delD && docFn) {
+                                removed.forEach((rf) => {
+                                    delD(docFn(db, 'users', uid, 'friends', rf.uid)).catch(() => {});
+                                });
+                            }
+                        }
+                    }
+                    if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isAdminProfile(selectedFriend.value))) {
+                        selectedFriend.value = cleanF[0] || null;
+                    }
                 };
 
                 const loadHiddenMemberUids = async () => {
@@ -11048,6 +11161,7 @@
                             const nextSet = new Set(Array.isArray(data.uids) ? data.uids : []);
                             hiddenMemberUids.value = nextSet;
                             persistHiddenMemberUidsLocal(nextSet);
+                            pruneAdminAndHiddenProfiles();
                         }
                     } catch (_) {}
                 };
@@ -11138,12 +11252,12 @@
 
                 const isAdminProfile = (item) => {
                     if (!item || typeof item !== 'object') return false;
-                    const uidStr = String(item.uid || item.id || '');
-                    const emailStr = String(item.email || '').toLowerCase();
+                    const uidStr = String(item.uid || item.id || '').trim();
+                    const emailStr = String(item.email || '').trim().toLowerCase();
                     const emailLocal = emailStr.split('@')[0];
                     return Boolean(item.isAdmin)
                         || Boolean(item.isHiddenFromMembers)
-                        || (uidStr && (knownAdminUids.has(uidStr) || hiddenMemberUids.value.has(uidStr)))
+                        || (uidStr && (knownAdminUids.value.has(uidStr) || hiddenMemberUids.value.has(uidStr)))
                         || emailLocal === 'kollnerlenny'
                         || emailLocal === 'koellnerlenny';
                 };
@@ -11170,7 +11284,7 @@
                 // Freundesliste & ausgewählten Freund nur aktualisieren, wenn sich Daten wirklich geändert haben
                 const enrichFriendProfiles = () => {
                     if (friends.value && friends.value.length > 0) {
-                        const cleanFriends = friends.value.filter(f => !isDemoProfile(f));
+                        const cleanFriends = friends.value.filter(f => !isDemoProfile(f) && !isAdminProfile(f));
                         let friendsChanged = cleanFriends.length !== friends.value.length;
                         const updatedFriends = cleanFriends.map(f => {
                             const m = (allMembers.value || []).find(x => x.uid === f.uid);
@@ -11254,10 +11368,10 @@
                 const notificationBadgeCount = computed(() => countNotificationBadges(notifications.value));
                 const getIncomingRequestFrom = (fromUid) => (incomingFriendRequests.value || []).find(n => n.fromUid === fromUid) || null;
 
-                const isFriend = (uid) => friends.value.some(f => f.uid === uid && !isDemoProfile(f));
+                const isFriend = (uid) => friends.value.some(f => f.uid === uid && !isDemoProfile(f) && !isAdminProfile(f));
                 const hasSentRequest = (uid) => sentRequests.value.includes(uid);
 
-                // Alle Nutzer, mit denen verglichen werden kann (Freunde zuerst, dann übrige Mitglieder, ohne Demo-Profile)
+                // Alle Nutzer, mit denen verglichen werden kann (Freunde zuerst, dann übrige Mitglieder, ohne Demo-/Admin-Profile)
                 const comparableUsers = computed(() => {
                     const list = [];
                     const addedUids = new Set();
@@ -11294,7 +11408,7 @@
 
                 // Auto-Auswahl bevorzugt echte Freunde; wenn Freunde geladen sind, niemals bei Nicht-Freund hängen bleiben
                 watch([friends, comparableUsers], ([friendsList, newUsers]) => {
-                    if (selectedFriend.value && isDemoProfile(selectedFriend.value)) {
+                    if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isAdminProfile(selectedFriend.value))) {
                         selectedFriend.value = null;
                     }
                     const realFriends = (friendsList || []).filter(f => f && f.uid && !isDemoProfile(f) && !isAdminProfile(f));
@@ -11530,8 +11644,9 @@
 
                     const updateMembersState = (profiles, fromCacheOnly = false) => {
                         (profiles || []).forEach(p => {
-                            if (p && p.uid && isAdminProfile(p)) knownAdminUids.add(p.uid);
+                            if (p && p.uid && isAdminProfile(p)) addKnownAdminUid(p.uid);
                         });
+                        pruneAdminAndHiddenProfiles();
                         let list = (profiles || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m));
                         const existingReal = (allMembers.value || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m));
                         if (list.length === 0 && existingReal.length > 0 && fromCacheOnly) {
@@ -11701,9 +11816,12 @@
                     }
                 };
 
-                // Schreibt/aktualisiert oeffentliches Profil bei jedem Login
+                // Schreibt/aktualisiert oeffentliches Profil bei jedem Login (niemals fuer Admin-Konten)
                 const ensurePublicProfile = async (uid) => {
                     if (!uid || navigator.onLine === false || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                    if (isAdmin.value || isAdminAccountUser(auth.currentUser) || isAdminAccountUser(user.value) || knownAdminUids.value.has(uid) || hiddenMemberUids.value.has(uid)) {
+                        return;
+                    }
                     try {
                         const nameToUse = (displayName.value && displayName.value.trim()) 
                             || (user.value && user.value.displayName ? user.value.displayName : '')
@@ -11742,13 +11860,13 @@
                     if (!uid) return;
                     const epoch = ++friendsLoadEpoch;
 
-                    // Sofort aus lokalem Cache für 0ms Latenz laden (Demo-Profile herausfiltern)
+                    // Sofort aus lokalem Cache für 0ms Latenz laden (Demo- & Admin-Profile herausfiltern)
                     try {
                         const cachedF = localStorage.getItem('sf_cached_friends_' + uid);
                         if (cachedF) {
                             const parsedF = JSON.parse(cachedF);
                             if (Array.isArray(parsedF)) {
-                                const cleanedF = parsedF.filter(f => !isDemoProfile(f));
+                                const cleanedF = parsedF.filter(f => !isDemoProfile(f) && !isAdminProfile(f));
                                 if (cleanedF.length !== parsedF.length) {
                                     localStorage.setItem('sf_cached_friends_' + uid, JSON.stringify(cleanedF));
                                 }
@@ -11766,6 +11884,8 @@
                         if (!auth.currentUser || auth.currentUser.uid !== uid) return;
                         if (firestoreQueueBroken || window.__firestoreQueueBroken) return;
 
+                        loadHiddenMemberUids().catch(() => {});
+
                         const { onSnapshot: onSnap, collection: col, getDocs: getD, getDocsFromServer: getDServer, deleteDoc: delD, doc: docFn2 } = window.__firestoreModule || {};
                         if (!onSnap) return;
 
@@ -11777,9 +11897,9 @@
                             const now = Date.now();
                             const fromServerConfirmed = !snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites;
                             const rawFriends = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
-                            const demoFriends = rawFriends.filter(f => isDemoProfile(f));
+                            const invalidFriends = rawFriends.filter(f => isDemoProfile(f) || isAdminProfile(f));
                             const nextFriends = rawFriends.filter(f => {
-                                if (isDemoProfile(f)) return false;
+                                if (isDemoProfile(f) || isAdminProfile(f)) return false;
                                 const removedUntil = pendingRemovedFriendsMap.get(f.uid);
                                 if (removedUntil && now < removedUntil) return false;
                                 if (fromServerConfirmed) pendingRemovedFriendsMap.delete(f.uid);
@@ -11790,7 +11910,7 @@
                             }
                             friends.value = nextFriends;
                             try { localStorage.setItem('sf_cached_friends_' + uid, JSON.stringify(friends.value)); } catch (_) {}
-                            if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || pendingRemovedFriendsMap.has(selectedFriend.value.uid))) {
+                            if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isAdminProfile(selectedFriend.value) || pendingRemovedFriendsMap.has(selectedFriend.value.uid))) {
                                 selectedFriend.value = null;
                             }
                             if (friends.value.length > 0 && (!selectedFriend.value || !friends.value.some(f => f.uid === selectedFriend.value.uid))) {
@@ -11821,7 +11941,7 @@
                                     fetchFriendProfileDetails(f.uid);
                                 }
                             });
-                            for (const df of demoFriends) {
+                            for (const df of invalidFriends) {
                                 try { localStorage.removeItem('sf_friend_avatar_' + df.uid); } catch (_) {}
                                 try { await delD(docFn2(db, 'users', uid, 'friends', df.uid)); } catch (_) {}
                             }
@@ -11998,7 +12118,7 @@
 
                 // Freundschaftsanfrage senden
                 const sendFriendRequest = async (targetMember) => {
-                    if (!targetMember || !targetMember.uid || isDemoProfile(targetMember)) return;
+                    if (!targetMember || !targetMember.uid || isDemoProfile(targetMember) || isAdminProfile(targetMember)) return;
                     if (navigator.onLine === false) {
                         showToast('Offline – Anfrage kann nur mit Internet gesendet werden');
                         return;
@@ -12136,7 +12256,7 @@
 
                 // Anfrage annehmen
                 const acceptFriendRequest = async (notif) => {
-                    if (!notif || !notif.fromUid) return;
+                    if (!notif || !notif.fromUid || isDemoProfile({ uid: notif.fromUid }) || isAdminProfile({ uid: notif.fromUid })) return;
                     if (navigator.onLine === false) {
                         showToast('Offline – bitte Verbindung prüfen');
                         return;
@@ -12793,6 +12913,25 @@
                                 };
                             }),
                         },
+                        pendingGrades: (() => {
+                            const pgList = Array.isArray(pendingGradesList?.value) ? pendingGradesList.value : [];
+                            return {
+                                openCount: pgList.length,
+                                items: pgList.slice(0, 6).map((item) => ({
+                                    key: String(item.key || ''),
+                                    isFromPlanner: Boolean(item.isFromPlanner),
+                                    taskId: String(item.taskId || ''),
+                                    gradeId: String(item.grade?.id || ''),
+                                    subjectId: String(item.subjectId || ''),
+                                    subjectName: String(item.subjectName || ''),
+                                    subjectColor: String(item.subjectColor || '#2d694c'),
+                                    label: String(item.label || item.type || 'Note'),
+                                    type: String(item.type || 'Klausur'),
+                                    date: String(item.date || ''),
+                                    dateFormatted: fmtShortDate(item.date),
+                                })),
+                            };
+                        })(),
                         timetableToday: {
                             weekdayKey: todayWeekdayKey,
                             weekdayLabel: weekdayLabels[todayWeekdayKey] || 'Montag',
@@ -13039,7 +13178,7 @@
                         return;
                     }
                     const friend = selectedFriend.value;
-                    if (!friend || isDemoProfile(friend)) {
+                    if (!friend || isDemoProfile(friend) || isAdminProfile(friend)) {
                         selectedFriend.value = null;
                         friendSubjectsLoaded.value = [];
                         return;
@@ -13665,6 +13804,7 @@
                 let lastListenerRefreshAt = 0;
                 const ensureLiveListeners = (uid, { force = false } = {}) => {
                     if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                    if (isAdminAccountUser(auth.currentUser)) return;
                     if (firestoreQueueBroken || window.__firestoreQueueBroken) {
                         if (!tryRecoverFirestoreQueue()) return;
                     }
@@ -13711,6 +13851,7 @@
                             window.__checkSchoolySwUpdate(force);
                         }
                         const uid = user.value?.uid || auth.currentUser?.uid;
+                        if (isAdminAccountUser(auth.currentUser || user.value)) return;
                         refreshPendingSyncCount(uid);
                         if (uid && navigator.onLine !== false) {
                             if (firestoreQueueBroken || window.__firestoreQueueBroken) {
@@ -13800,7 +13941,7 @@
                             if (readPendingOps(uid).length > 0) {
                                 flushPendingUserOps(uid);
                             }
-                            if (auth.currentUser?.uid === uid) {
+                            if (auth.currentUser?.uid === uid && !isAdminAccountUser(auth.currentUser)) {
                                 ensureLiveListeners(uid, { force: false });
                                 syncAllUserDataFromServer(uid, { force: false });
                             }
@@ -13924,7 +14065,18 @@
                     });
                 });
 
+                const isAdminEmailAddress = (emailVal) => {
+                    const localPart = String(emailVal || '').trim().toLowerCase().split('@')[0];
+                    return localPart === 'kollnerlenny' || localPart === 'koellnerlenny';
+                };
+
                 const serverAdminVerified = ref(false);
+                const isAdminAccountUser = (u) => {
+                    if (!u) return false;
+                    if (serverAdminVerified.value === true && auth?.currentUser?.uid === u.uid) return true;
+                    return isAdminEmailAddress(u.email);
+                };
+
                 const refreshServerAdminStatus = async (firebaseUser) => {
                     if (!firebaseUser || !firebaseUser.uid) {
                         serverAdminVerified.value = false;
@@ -13966,7 +14118,31 @@
                         const prevActiveUid = user.value?.uid || lastActivatedUid || lastSavedUid || '';
                         user.value = currentUser;
                         lastActivatedUid = uid;
-                        refreshServerAdminStatus(currentUser);
+                        await refreshServerAdminStatus(currentUser);
+
+                        if (isAdminAccountUser(currentUser)) {
+                            isOnboarding.value = false;
+                            unsubscribeAllListeners();
+                            subjects.value = [];
+                            tasks.value = [];
+                            friends.value = [];
+                            allMembers.value = [];
+                            selectedFriend.value = null;
+                            try {
+                                localStorage.setItem('sf_cached_user', JSON.stringify({
+                                    uid,
+                                    email: currentUser.email,
+                                    displayName: currentUser.displayName
+                                }));
+                                localStorage.setItem('sf_last_uid', uid);
+                            } catch (_) {}
+                            purgeAdminStudentTrace({ manual: false }).catch(() => {});
+                            fetchInviteCodes();
+                            fetchAdminMembers();
+                            loadApkAnnouncement().catch(() => {});
+                            return;
+                        }
+
                         refreshPendingSyncCount(uid);
                         try {
                             localStorage.setItem('sf_cached_user', JSON.stringify({
@@ -14027,9 +14203,31 @@
                                 } catch (_) {}
                             }, 1800);
                         }
-                        if (pendingOpenTaskFromWidget) {
-                            pendingOpenTaskFromWidget = false;
-                            setTimeout(() => { try { openTaskModal(); } catch (_) {} }, 250);
+                        if (pendingWidgetAction) {
+                            const widgetAction = pendingWidgetAction;
+                            pendingWidgetAction = null;
+                            const runWidgetAction = () => {
+                                try {
+                                    if (widgetAction.type === 'add-task') {
+                                        openTaskModal();
+                                    } else if (widgetAction.type === 'add-grade') {
+                                        openQuickGradeModal();
+                                    } else if (widgetAction.type === 'add-pending-grade') {
+                                        openAddPendingGradeModal();
+                                    } else if (widgetAction.type === 'quick-add') {
+                                        openQuickAddModal();
+                                    } else if (widgetAction.type === 'pending-grade') {
+                                        const list = pendingGradesList.value || [];
+                                        const match = (widgetAction.gradeKey && list.find((i) => i.key === widgetAction.gradeKey)) || list[0] || null;
+                                        if (match) {
+                                            openPendingGradeEntry(match);
+                                        } else {
+                                            openAddPendingGradeModal();
+                                        }
+                                    }
+                                } catch (_) {}
+                            };
+                            setTimeout(runWidgetAction, 260);
                         }
                         refreshIcons();
                     })();
@@ -14095,18 +14293,20 @@
                         loadAllMembers(uid);
                         loadFriendsData(uid);
 
-                        // Oeffentliches Profil speichern (fuer Mitgliederliste)
-                        try {
-                            await setDoc(doc(db, 'publicProfiles', uid), {
-                                uid: uid,
-                                displayName: onboardingName.value.trim(),
-                                email: user.value?.email || '',
-                                currentClass: onboardingCurrentClass.value,
-                                photoUrl: userAvatar.value || '',
-                                createdAt: new Date().toISOString(),
-                                updatedAt: new Date().toISOString()
-                            }, { merge: true });
-                        } catch (profileErr) { console.warn('publicProfile:', profileErr); }
+                        // Oeffentliches Profil speichern (fuer Mitgliederliste, niemals fuer Admins)
+                        if (!isAdmin.value && !isAdminAccountUser(auth.currentUser)) {
+                            try {
+                                await setDoc(doc(db, 'publicProfiles', uid), {
+                                    uid: uid,
+                                    displayName: onboardingName.value.trim(),
+                                    email: user.value?.email || '',
+                                    currentClass: onboardingCurrentClass.value,
+                                    photoUrl: userAvatar.value || '',
+                                    createdAt: new Date().toISOString(),
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true });
+                            } catch (profileErr) { console.warn('publicProfile:', profileErr); }
+                        }
 
                         // Welcome-Mail mit Gmail SMTP (authentifiziert per Firebase ID Token)
                         try {
@@ -14449,7 +14649,9 @@
 
                     await flushPendingUserOps(uid);
                     try {
-                        await ensurePublicProfile(uid);
+                        if (!isAdmin.value && !isAdminAccountUser(auth.currentUser)) {
+                            await ensurePublicProfile(uid);
+                        }
                     } catch (err) {
                         console.warn('saveAppSettings sync error:', err?.message || err);
                     }
@@ -14946,6 +15148,7 @@
                 let activeServerSyncStartedAt = 0;
                 const syncAllUserDataFromServer = async (uid, { force = false, checkOnboarding = false } = {}) => {
                     if (!uid || navigator.onLine === false) return;
+                    if (isAdminAccountUser(auth.currentUser || user.value)) return;
                     if (firestoreQueueBroken || window.__firestoreQueueBroken) {
                         if (!tryRecoverFirestoreQueue()) return;
                     }
@@ -14953,6 +15156,7 @@
                         await waitForFirebaseAuth(4500);
                     }
                     if (!auth.currentUser || auth.currentUser.uid !== uid) return;
+                    if (isAdminAccountUser(auth.currentUser)) return;
                     const now = Date.now();
                     if (!force && now - lastServerSyncAt < 1500) return;
                     if (activeServerSyncPromise) {
@@ -16276,7 +16480,7 @@
                     if (!user.value) return false;
                     const todayIso = new Date().getDay() === 0 ? 7 : new Date().getDay();
                     const recapDayIso = weeklyRecapWeekday.value === 0 ? 7 : weeklyRecapWeekday.value;
-                    return todayIso >= recapDayIso;
+                    return todayIso === recapDayIso;
                 });
                 const weeklyRecapSeen = computed(() => lastWeeklyRecapViewedWeek.value === currentWeekKey.value);
                 // Beibehalten für Abwärtskompatibilität: "verfügbar UND noch nicht gesehen" (voller Regenbogen-Ring)
@@ -19906,7 +20110,7 @@
                 watch([plannerSearchQuery, timetableABEnabled, timetableEditWeek, timetableActiveWeekMode], () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, apkAnnouncement], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, pendingGradesList, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, apkAnnouncement], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
@@ -19987,9 +20191,7 @@
                 const isAdmin = computed(() => {
                     if (!user.value || !auth?.currentUser || auth.currentUser.uid !== user.value.uid) return false;
                     if (serverAdminVerified.value === true) return true;
-                    const e = String(auth.currentUser.email || '').toLowerCase();
-                    const localPart = e.split('@')[0];
-                    return localPart === 'kollnerlenny' || localPart === 'koellnerlenny';
+                    return isAdminEmailAddress(auth.currentUser.email);
                 });
 
                 const isAdminModalOpen = ref(false);
@@ -20000,6 +20202,153 @@
 
                 const adminMembersList = ref([]);
                 const adminMembersLoading = ref(false);
+                const adminCleanupRunning = ref(false);
+                const adminCleanupMsg = ref('');
+                let autoAdminPurgeDoneUid = '';
+
+                const purgeAdminStudentTrace = async ({ manual = false } = {}) => {
+                    const currentAdmin = auth?.currentUser;
+                    if (!currentAdmin || !currentAdmin.uid || !isAdminAccountUser(currentAdmin)) return;
+                    if (!manual && autoAdminPurgeDoneUid === currentAdmin.uid) return;
+                    if (navigator.onLine === false) {
+                        if (manual) adminCleanupMsg.value = 'Offline – bitte Internetverbindung prüfen.';
+                        return;
+                    }
+
+                    adminCleanupRunning.value = true;
+                    if (manual) adminCleanupMsg.value = '';
+                    const adminUid = currentAdmin.uid;
+
+                    try {
+                        const { collection: col, doc: docFn, getDocs: gd, getDoc: gDoc, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
+                        const adminUidSet = new Set([adminUid]);
+                        const otherUidSet = new Set();
+
+                        if (col && docFn && gd && sd && dd) {
+                            let hiddenSet = new Set(hiddenMemberUids.value);
+                            if (gDoc) {
+                                try {
+                                    const hidSnap = await gDoc(docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__'));
+                                    if (hidSnap && hidSnap.exists() && Array.isArray(hidSnap.data()?.uids)) {
+                                        hidSnap.data().uids.forEach((u) => { if (typeof u === 'string' && u.trim()) hiddenSet.add(u.trim()); });
+                                    }
+                                } catch (_) {}
+                            }
+
+                            try {
+                                const profSnap = await gd(col(db, 'publicProfiles'));
+                                profSnap.forEach((pDoc) => {
+                                    const data = pDoc.data() || {};
+                                    const pUid = pDoc.id;
+                                    if (pUid === adminUid || isAdminEmailAddress(data.email) || data.isAdmin === true) {
+                                        adminUidSet.add(pUid);
+                                    } else if (pUid) {
+                                        otherUidSet.add(pUid);
+                                    }
+                                });
+                            } catch (_) {}
+
+                            try {
+                                const ownFriendsSnap = await gd(col(db, 'users', adminUid, 'friends'));
+                                ownFriendsSnap.forEach((fDoc) => {
+                                    if (fDoc.id) otherUidSet.add(fDoc.id);
+                                });
+                            } catch (_) {}
+
+                            try {
+                                const ownSentSnap = await gd(col(db, 'users', adminUid, 'sentRequests'));
+                                ownSentSnap.forEach((sDoc) => {
+                                    if (sDoc.id) otherUidSet.add(sDoc.id);
+                                });
+                            } catch (_) {}
+
+                            adminUidSet.forEach((aUid) => {
+                                hiddenSet.add(aUid);
+                                addKnownAdminUid(aUid);
+                            });
+                            hiddenMemberUids.value = hiddenSet;
+                            persistHiddenMemberUidsLocal(hiddenSet);
+
+                            try {
+                                await sd(docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
+                                    uids: Array.from(hiddenSet),
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true });
+                            } catch (_) {}
+
+                            for (const aUid of adminUidSet) {
+                                try { await dd(docFn(db, 'publicProfiles', aUid)); } catch (_) {}
+                            }
+
+                            const otherUids = Array.from(otherUidSet).filter((u) => u && !adminUidSet.has(u));
+                            const chunkSize = 15;
+                            for (let i = 0; i < otherUids.length; i += chunkSize) {
+                                const chunk = otherUids.slice(i, i + chunkSize);
+                                await Promise.allSettled(
+                                    chunk.flatMap((oUid) =>
+                                        Array.from(adminUidSet).flatMap((aUid) => [
+                                            dd(docFn(db, 'users', oUid, 'friends', aUid)).catch(() => {}),
+                                            dd(docFn(db, 'users', oUid, 'sentRequests', aUid)).catch(() => {}),
+                                            dd(docFn(db, 'users', oUid, 'declinedRequests', aUid)).catch(() => {}),
+                                        ])
+                                    )
+                                );
+                            }
+
+                            const ownSubcols = ['friends', 'sentRequests', 'declinedRequests', 'notifications', 'subjects', 'subjects_lower', 'tasks', 'abitur', 'settings'];
+                            for (const subcol of ownSubcols) {
+                                try {
+                                    const subSnap = await gd(col(db, 'users', adminUid, subcol));
+                                    for (const dItem of subSnap.docs) {
+                                        await dd(docFn(db, 'users', adminUid, subcol, dItem.id)).catch(() => {});
+                                    }
+                                } catch (_) {}
+                            }
+                        }
+
+                        try {
+                            const storageKeysToClear = [
+                                'sf_subjects_' + adminUid,
+                                'sf_tasks_' + adminUid,
+                                'sf_user_config_' + adminUid,
+                                'sf_cached_friends_' + adminUid,
+                                'sf_pending_ops_' + adminUid,
+                                'sf_exam_scores_' + adminUid,
+                                'sf_user_avatar'
+                            ];
+                            storageKeysToClear.forEach((k) => {
+                                try { localStorage.removeItem(k); } catch (_) {}
+                            });
+                        } catch (_) {}
+
+                        try {
+                            const idToken = await currentAdmin.getIdToken();
+                            await fetch('/api/push-notify', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${idToken}`
+                                },
+                                body: JSON.stringify({ action: 'admin_purge_admin_student_profile' })
+                            }).catch(() => {});
+                        } catch (_) {}
+
+                        autoAdminPurgeDoneUid = adminUid;
+                        await fetchAdminMembers();
+                        if (manual) {
+                            adminCleanupMsg.value = 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
+                            showToast('Admin-Konto bereinigt ✓');
+                        }
+                    } catch (err) {
+                        console.warn('purgeAdminStudentTrace:', err);
+                        if (manual) {
+                            adminCleanupMsg.value = 'Teilweise bereinigt – bitte erneut versuchen.';
+                        }
+                    } finally {
+                        adminCleanupRunning.value = false;
+                        nextTick(refreshIcons);
+                    }
+                };
 
                 const fetchInviteCodes = async () => {
                     adminInviteLoading.value = true;
@@ -20068,14 +20417,16 @@
                     }
 
                     if (!currentlyHidden) {
-                        knownAdminUids.add(member.uid);
+                        addKnownAdminUid(member.uid);
                         allMembers.value = (allMembers.value || []).filter(m => m.uid !== member.uid);
                         friends.value = (friends.value || []).filter(f => f.uid !== member.uid);
                         if (selectedFriend.value && selectedFriend.value.uid === member.uid) selectedFriend.value = null;
                         try { localStorage.setItem('sf_cached_members', JSON.stringify(allMembers.value)); } catch (_) {}
                         showToast(`"${member.displayName || member.uid}" aus Nutzerliste ausgeblendet ✓`);
                     } else {
-                        knownAdminUids.delete(member.uid);
+                        const nextKnown = new Set(knownAdminUids.value);
+                        nextKnown.delete(member.uid);
+                        knownAdminUids.value = nextKnown;
                         showToast(`"${member.displayName || member.uid}" wieder sichtbar ✓`);
                     }
                     await fetchAdminMembers();
@@ -20087,7 +20438,7 @@
                     nextSet.add(member.uid);
                     hiddenMemberUids.value = nextSet;
                     persistHiddenMemberUidsLocal(nextSet);
-                    knownAdminUids.add(member.uid);
+                    addKnownAdminUid(member.uid);
                     allMembers.value = (allMembers.value || []).filter(m => m.uid !== member.uid);
                     friends.value = (friends.value || []).filter(f => f.uid !== member.uid);
                     if (selectedFriend.value && selectedFriend.value.uid === member.uid) selectedFriend.value = null;
@@ -20584,7 +20935,7 @@
 
                 return {
                     isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
-                    adminMembersList, adminMembersLoading, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile,
+                    adminMembersList, adminMembersLoading, adminCleanupRunning, adminCleanupMsg, purgeAdminStudentTrace, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,
                     apkBroadcastForm, apkBroadcastSending, apkBroadcastStatus, apkBroadcastError, apkClearLoading, sendApkUpdateBroadcast, clearApkUpdateBroadcast,
                     getLkCount, getGkCount, pointsToGrade, getSubjectNameById, getSubjectColorById, getTotalGradesCount, getTypeGradesCount, getSubjectGradesCount, getBestGrade, getWorstGrade, getTypePercentage, getTypeAverage, getValidBulkImportCount, getFormattedTimetableDays, subjectDetailGradeTab, filteredSubjectGrades, getPointsTier, getGrade6Tier,
@@ -20625,7 +20976,7 @@
                     handlePlannerTouchStart, handlePlannerTouchMove, handlePlannerTouchEnd,
                     currentClass, tempCurrentClass, gradeSystem, tempGradeSystem, abiturViewClass, lowerSchoolClasses,
                     selectedReportCardKey, reportCardClassOptions, closeModal,
-                    isFriendsOpen, confirmingRemoveFriendUid, memberSearchQuery, filteredAllMembers, filteredFriends,
+                    isFriendsOpen, confirmingRemoveFriendUid, memberSearchQuery, filteredAllMembers, filteredFriends, comparableFriends,
                     isNotificationsOpen, friendsTab, allMembers, friends, socialLoading, sentRequests, notifications,
                     toastState, triggerToastAction, dismissToast,
                     REMINDER_CATEGORIES, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, reminderHour, reminderMinute, stepReminderHour, stepReminderMinute, setReminderTimePreset, toggleReminderCategory, toggleReminderDayForCategory, toggleReminderDayOption, saveReminderSettings, requestPushPermission, pushSetupStatus, sendTestPushNotification, testPushSending,
