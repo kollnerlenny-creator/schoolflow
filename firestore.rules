@@ -13,10 +13,6 @@ service cloud.firestore {
       return isSignedIn() && (
         request.auth.token.admin == true ||
         (
-          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true
-        ) ||
-        (
           request.auth.token.email is string &&
           request.auth.token.email.matches('^ko(e)?llnerlenny@(gmail|googlemail)\\.com$') &&
           request.auth.token.email_verified == true
@@ -29,14 +25,20 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid));
     }
 
-    // User root document: owner can read/write except self-promoting isAdmin
+    // User root document: owner can read/write except self-promoting isAdmin; admin can demote stale isAdmin flags
     match /users/{userId} {
-      allow read: if isOwner(userId);
+      allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId)
         && !('isAdmin' in request.resource.data && request.resource.data.isAdmin == true);
-      allow update: if isOwner(userId)
+      allow update: if (
+        isOwner(userId)
         && (!('isAdmin' in request.resource.data)
-            || request.resource.data.isAdmin == resource.data.isAdmin);
+            || request.resource.data.isAdmin == resource.data.isAdmin)
+      ) || (
+        isAdmin()
+        && request.resource.data.isAdmin == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isAdmin', 'updatedAt'])
+      );
       allow delete: if isOwner(userId);
 
       // Private user configuration (FCM tokens, widget token hashes, timetable, settings)

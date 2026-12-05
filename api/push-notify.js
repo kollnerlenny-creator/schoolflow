@@ -18,25 +18,12 @@ import {
   isSafePublicHttpsUrl,
   stripHeaderControlChars,
 } from './_rate-limit.js';
-
-function isAdminEmailAddress(email) {
-  return /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/i.test(String(email || '').trim().toLowerCase());
-}
-
-function isAdminDocRecord(docItem) {
-  if (!docItem || typeof docItem !== 'object') return false;
-  return docItem.isAdmin === true || docItem.isHiddenFromMembers === true || isAdminEmailAddress(docItem.email);
-}
-
-async function isCallerAdmin(projectId, accessToken, caller) {
-  if (!caller || !caller.uid) return false;
-  if (caller.isAdminClaim === true) return true;
-  if (isAdminEmailAddress(caller.email) && caller.emailVerified === true) {
-    return true;
-  }
-  const userDoc = await firestoreGetDoc(projectId, accessToken, `users/${caller.uid}`).catch(() => null);
-  return userDoc?.isAdmin === true;
-}
+import {
+  isAdminEmailAddress,
+  isAdminDocRecord,
+  isTrueAdminAccountDoc,
+  isCallerAdmin,
+} from './_admin-auth.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -199,8 +186,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'admin_apk_broadcast') {
-      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
-      if (!adminOk) {
+      if (!isCallerAdmin(caller)) {
         return res.status(403).json({ error: 'FORBIDDEN', message: 'Nur Admins dürfen Update-Nachrichten senden.' });
       }
 
@@ -333,8 +319,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'admin_apk_clear') {
-      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
-      if (!adminOk) {
+      if (!isCallerAdmin(caller)) {
         return res.status(403).json({ error: 'FORBIDDEN' });
       }
       await firestorePatchFields(projectId, accessToken, 'inviteCodes/SYSTEM_APK_UPDATE', {
@@ -344,9 +329,140 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === 'admin_list_invite_codes') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
+      }
+      const docs = await firestoreListCollection(projectId, accessToken, 'inviteCodes');
+      const codes = docs
+        .filter((d) => d?.id && !d.id.startsWith('__') && !d.id.startsWith('SYSTEM_'))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      return res.status(200).json({ ok: true, codes });
+    }
+
+    if (action === 'admin_create_invite_code') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
+      }
+      const codeId = String(body.code || '').trim().toUpperCase();
+      if (!/^[A-Z0-9-]{4,64}$/.test(codeId) || codeId.startsWith('__') || codeId.startsWith('SYSTEM_')) {
+        return res.status(400).json({ error: 'INVALID_CODE_FORMAT' });
+      }
+      await firestoreSetDoc(projectId, accessToken, `inviteCodes/${codeId}`, {
+        used: false,
+        usedBy: '',
+        createdAt: new Date().toISOString(),
+      });
+      return res.status(200).json({ ok: true, id: codeId });
+    }
+
+    if (action === 'admin_delete_invite_code') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
+      }
+      const codeId = String(body.codeId || '').trim();
+      if (!/^[A-Za-z0-9_-]{3,64}$/.test(codeId) || codeId.startsWith('__') || codeId.startsWith('SYSTEM_')) {
+        return res.status(400).json({ error: 'INVALID_CODE_ID' });
+      }
+      await firestoreDeleteDoc(projectId, accessToken, `inviteCodes/${codeId}`);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'admin_toggle_invite_code') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
+      }
+      const codeId = String(body.codeId || '').trim();
+      const nextUsed = Boolean(body.used);
+      if (!/^[A-Za-z0-9_-]{3,64}$/.test(codeId) || codeId.startsWith('__') || codeId.startsWith('SYSTEM_')) {
+        return res.status(400).json({ error: 'INVALID_CODE_ID' });
+      }
+      await firestorePatchFields(projectId, accessToken, `inviteCodes/${codeId}`, {
+        used: nextUsed,
+      });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'admin_list_members') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
+      }
+      const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
+        firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
+        firestoreListCollection(projectId, accessToken, 'users').catch(() => []),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+      ]);
+      const staleAdminUserUids = new Set();
+      for (const uDoc of userDocs) {
+        if (uDoc?.id && uDoc.isAdmin === true && !isAdminEmailAddress(uDoc.email)) {
+          staleAdminUserUids.add(uDoc.id);
+        }
+      }
+      const members = profileDocs
+        .map((p) => {
+          const { id, ...rest } = p;
+          return {
+            ...rest,
+            uid: id,
+            hasStaleUserAdminFlag: Boolean(rest.isAdmin === true || staleAdminUserUids.has(id)) && !isAdminEmailAddress(rest.email),
+          };
+        })
+        .sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
+      const hiddenUids = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
+      return res.status(200).json({ ok: true, members, hiddenUids });
+    }
+
+    if (action === 'admin_toggle_hide_member') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+      }
+      const targetUid = String(body.targetUid || '').trim();
+      const hide = Boolean(body.hide);
+      if (!/^[A-Za-z0-9_-]{6,128}$/.test(targetUid)) {
+        return res.status(400).json({ error: 'INVALID_UID' });
+      }
+      const hiddenDoc = await firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null);
+      const nextSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
+      if (hide) nextSet.add(targetUid);
+      else nextSet.delete(targetUid);
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
+        uids: Array.from(nextSet),
+        updatedAt: new Date().toISOString(),
+      });
+      await firestorePatchFields(projectId, accessToken, `publicProfiles/${targetUid}`, {
+        isHiddenFromMembers: hide,
+      }).catch(() => {});
+      return res.status(200).json({ ok: true, hiddenUids: Array.from(nextSet) });
+    }
+
+    if (action === 'admin_delete_member') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN' });
+      }
+      const targetUid = String(body.targetUid || '').trim();
+      if (!/^[A-Za-z0-9_-]{6,128}$/.test(targetUid)) {
+        return res.status(400).json({ error: 'INVALID_UID' });
+      }
+      const hiddenDoc = await firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null);
+      const nextSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
+      nextSet.add(targetUid);
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
+        uids: Array.from(nextSet),
+        updatedAt: new Date().toISOString(),
+      });
+      await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${targetUid}`).catch(() => {});
+      const targetUserDoc = await firestoreGetDoc(projectId, accessToken, `users/${targetUid}`).catch(() => null);
+      if (targetUserDoc && targetUserDoc.isAdmin === true && !isAdminEmailAddress(targetUserDoc.email)) {
+        await firestorePatchFields(projectId, accessToken, `users/${targetUid}`, {
+          isAdmin: false,
+          updatedAt: new Date().toISOString(),
+        }).catch(() => {});
+      }
+      return res.status(200).json({ ok: true, hiddenUids: Array.from(nextSet) });
+    }
+
     if (action === 'admin_purge_admin_student_profile') {
-      const adminOk = await isCallerAdmin(projectId, accessToken, caller);
-      if (!adminOk) {
+      if (!isCallerAdmin(caller)) {
         return res.status(403).json({ error: 'FORBIDDEN' });
       }
 
@@ -358,11 +474,15 @@ export default async function handler(req, res) {
       ]);
 
       const adminUidSet = new Set([caller.uid]);
+      const staleNonLennyAdminUids = new Set();
       for (const docItem of [...profileDocs, ...userDocs]) {
         const uid = String(docItem?.id || '').trim();
         if (!uid || !validUidRe.test(uid)) continue;
-        if (isAdminDocRecord(docItem)) {
+        if (isTrueAdminAccountDoc(docItem)) {
           adminUidSet.add(uid);
+        } else if (docItem?.isAdmin === true && uid !== caller.uid) {
+          // Ehemalige Test-/Schülerkonten (z. B. Jonas), die fälschlich isAdmin: true hatten, konsequent entmachten
+          staleNonLennyAdminUids.add(uid);
         }
       }
 
@@ -372,6 +492,21 @@ export default async function handler(req, res) {
         uids: nextHidden,
         updatedAt: new Date().toISOString(),
       });
+
+      let demotedNonAdminUids = 0;
+      for (const staleUid of staleNonLennyAdminUids) {
+        await firestorePatchFields(projectId, accessToken, `users/${staleUid}`, {
+          isAdmin: false,
+          updatedAt: new Date().toISOString(),
+        }).catch(() => {});
+        const hasStalePublic = profileDocs.some((p) => p?.id === staleUid && (p.isAdmin === true || !p.email));
+        if (hasStalePublic) {
+          await firestorePatchFields(projectId, accessToken, `publicProfiles/${staleUid}`, {
+            isAdmin: false,
+          }).catch(() => {});
+        }
+        demotedNonAdminUids += 1;
+      }
 
       const allUserUidSet = new Set();
       for (const docItem of [...profileDocs, ...userDocs]) {
@@ -436,6 +571,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         cleanedAdminUids: Array.from(adminUidSet),
+        demotedNonAdminUids,
         removedPublicProfiles,
         removedOwnStudentDocs,
         removedOtherUserLinks,

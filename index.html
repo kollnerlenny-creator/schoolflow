@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v80';
+        const CURRENT_BUILD = 'schooly-v81';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v80') {
+                        if (k !== 'schooly-cache-v81') {
                             caches.delete(k);
                         }
                     });
@@ -3388,6 +3388,11 @@
                             Lade Firestore Einladungscodes...
                         </div>
 
+                        <div v-else-if="adminInviteError" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs font-semibold text-rose-800 space-y-2">
+                            <p class="font-black text-rose-900">Einladungscodes konnten nicht geladen werden</p>
+                            <p>{{ adminInviteError }}</p>
+                        </div>
+
                         <div v-else-if="adminInviteCodes.length === 0" class="text-center py-10 bg-[#f7f3eb] rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
                             Keine Einladungscodes in Firestore. Erstelle links deinen ersten Code!
                         </div>
@@ -3560,6 +3565,9 @@
                     <div v-if="adminMembersLoading && adminMembersList.length === 0" class="text-center py-6 text-xs font-bold text-[#6E665E]">
                         Lade öffentliche Profile...
                     </div>
+                    <div v-else-if="adminMembersError" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs font-semibold text-rose-800">
+                        {{ adminMembersError }}
+                    </div>
                     <div v-else-if="adminMembersList.length === 0" class="text-center py-6 bg-[#f7f3eb] rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
                         Keine öffentlichen Profile gefunden.
                     </div>
@@ -3576,7 +3584,9 @@
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="font-black text-sm text-[#1f1b16] truncate">{{ m.displayName || 'Ohne Namen' }}</span>
                                         <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
-                                        <span v-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
+                                        <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Alt-Admin-Flag</span>
+                                        <span v-else-if="isAdminEmailAddress(m.email)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Admin-Altlast</span>
+                                        <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
                                     </div>
                                     <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                 </div>
@@ -14189,12 +14199,9 @@
                                 return;
                             }
                         }
-                        if (navigator.onLine !== false) {
-                            const userSnap = await getDoc(doc(db, 'users', firebaseUser.uid));
-                            if (userSnap && userSnap.exists() && userSnap.data()?.isAdmin === true) {
-                                serverAdminVerified.value = true;
-                                return;
-                            }
+                        if (isAdminEmailAddress(firebaseUser.email) && firebaseUser.emailVerified === true) {
+                            serverAdminVerified.value = true;
+                            return;
                         }
                     } catch (_) {}
                     serverAdminVerified.value = false;
@@ -14234,6 +14241,8 @@
                                     displayName: currentUser.displayName
                                 }));
                                 localStorage.setItem('sf_last_uid', uid);
+                                localStorage.removeItem('sf_cached_members');
+                                localStorage.removeItem('sf_cached_friends_' + uid);
                             } catch (_) {}
                             purgeAdminStudentTrace({ manual: false }).catch(() => {});
                             fetchInviteCodes();
@@ -20509,12 +20518,49 @@
                 const newAdminInviteCode = ref('');
                 const adminInviteLoading = ref(false);
                 const adminInviteMsg = ref('');
+                const adminInviteError = ref('');
 
                 const adminMembersList = ref([]);
                 const adminMembersLoading = ref(false);
+                const adminMembersError = ref('');
                 const adminCleanupRunning = ref(false);
                 const adminCleanupMsg = ref('');
                 let autoAdminPurgeDoneUid = '';
+
+                const callAdminServerApi = async (action, payload = {}) => {
+                    const currentAdmin = auth?.currentUser;
+                    if (!currentAdmin) {
+                        return { ok: false, status: 401, errorCode: 'NO_AUTH', message: 'Nicht angemeldet.' };
+                    }
+                    try {
+                        const idToken = await currentAdmin.getIdToken();
+                        const res = await fetch('/api/push-notify', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${idToken}`
+                            },
+                            body: JSON.stringify({ action, ...payload })
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        return {
+                            ok: res.ok,
+                            status: res.status,
+                            data,
+                            errorCode: data?.error || '',
+                            message: data?.message || ''
+                        };
+                    } catch (err) {
+                        return { ok: false, status: 0, errorCode: 'NETWORK_ERROR', message: err?.message || 'Netzwerkfehler' };
+                    }
+                };
+
+                const buildAdminPermissionHint = (fallbackText) => {
+                    if (auth?.currentUser && !auth.currentUser.emailVerified && !serverAdminVerified.value) {
+                        return 'Deine Admin-E-Mail-Adresse ist noch nicht bestätigt. Klicke oben im Banner auf „Bestätigungsmail senden“ und öffne den Link in Gmail (oder melde dich direkt mit Google an).';
+                    }
+                    return fallbackText || 'Firestore hat den Zugriff abgelehnt (permission-denied). Bitte veröffentliche die aktualisierte firestore.rules in der Firebase Console.';
+                };
 
                 const purgeAdminStudentTrace = async ({ manual = false } = {}) => {
                     const currentAdmin = auth?.currentUser;
@@ -20530,8 +20576,9 @@
                     const adminUid = currentAdmin.uid;
 
                     try {
-                        const { collection: col, doc: docFn, getDocs: gd, getDoc: gDoc, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
+                        const { collection: col, doc: docFn, getDocs: gd, getDoc: gDoc, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
                         const adminUidSet = new Set([adminUid]);
+                        const staleNonLennyAdminUids = new Set();
                         const otherUidSet = new Set();
 
                         if (col && docFn && gd && sd && dd) {
@@ -20550,8 +20597,11 @@
                                 profSnap.forEach((pDoc) => {
                                     const data = pDoc.data() || {};
                                     const pUid = pDoc.id;
-                                    if (pUid === adminUid || isAdminEmailAddress(data.email) || data.isAdmin === true) {
+                                    if (pUid === adminUid || isAdminEmailAddress(data.email)) {
                                         adminUidSet.add(pUid);
+                                    } else if (data.isAdmin === true) {
+                                        staleNonLennyAdminUids.add(pUid);
+                                        otherUidSet.add(pUid);
                                     } else if (pUid) {
                                         otherUidSet.add(pUid);
                                     }
@@ -20593,6 +20643,15 @@
                                 try { await dd(docFn(db, 'publicProfiles', aUid)); } catch (_) { profileDeleteOk = false; }
                             }
 
+                            for (const staleUid of staleNonLennyAdminUids) {
+                                try {
+                                    if (ud) await ud(docFn(db, 'publicProfiles', staleUid), { isAdmin: false });
+                                } catch (_) {}
+                                try {
+                                    if (ud) await ud(docFn(db, 'users', staleUid), { isAdmin: false, updatedAt: new Date().toISOString() });
+                                } catch (_) {}
+                            }
+
                             const otherUids = Array.from(otherUidSet).filter((u) => u && !adminUidSet.has(u));
                             const chunkSize = 15;
                             for (let i = 0; i < otherUids.length; i += chunkSize) {
@@ -20628,6 +20687,7 @@
                                 'sf_tasks_' + adminUid,
                                 'sf_user_config_' + adminUid,
                                 'sf_cached_friends_' + adminUid,
+                                'sf_cached_members',
                                 'sf_pending_ops_' + adminUid,
                                 'sf_exam_scores_' + adminUid,
                                 'sf_user_avatar'
@@ -20637,28 +20697,21 @@
                             });
                         } catch (_) {}
 
-                        try {
-                            const idToken = await currentAdmin.getIdToken();
-                            const apiRes = await fetch('/api/push-notify', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Authorization': `Bearer ${idToken}`
-                                },
-                                body: JSON.stringify({ action: 'admin_purge_admin_student_profile' })
-                            }).catch(() => null);
-                            if (apiRes && apiRes.ok) {
-                                autoAdminPurgeDoneUid = adminUid;
-                            }
-                        } catch (_) {}
+                        const apiRes = await callAdminServerApi('admin_purge_admin_student_profile');
+                        if (apiRes.ok) {
+                            autoAdminPurgeDoneUid = adminUid;
+                        }
 
                         await fetchAdminMembers();
                         if (manual) {
-                            if (currentAdmin.emailVerified || serverAdminVerified.value || autoAdminPurgeDoneUid === adminUid) {
-                                adminCleanupMsg.value = 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
+                            if (apiRes.ok || autoAdminPurgeDoneUid === adminUid) {
+                                const demotedCount = Number(apiRes.data?.demotedNonAdminUids || 0);
+                                adminCleanupMsg.value = demotedCount > 0
+                                    ? `Bereinigt ✓ Altlasten entfernt & ${demotedCount} fremdes Admin-Flag zurückgesetzt.`
+                                    : 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
                                 showToast('Admin-Konto bereinigt ✓');
                             } else {
-                                adminCleanupMsg.value = 'Bitte zuerst deine Admin-E-Mail-Adresse bestätigen (oben im Banner), damit Firestore die Bereinigung zulässt.';
+                                adminCleanupMsg.value = buildAdminPermissionHint('Bereinigung von Firestore abgelehnt – bitte aktualisierte firestore.rules in Firebase Console veröffentlichen.');
                             }
                         }
                     } catch (err) {
@@ -20703,41 +20756,80 @@
 
                 const fetchInviteCodes = async () => {
                     adminInviteLoading.value = true;
+                    adminInviteError.value = '';
                     try {
                         const { collection: col, getDocs: gd } = window.__firestoreModule || {};
-                        if (gd && col) {
-                            const snap = await gd(col(db, 'inviteCodes'));
-                            const list = [];
-                            snap.forEach(docSnap => {
-                                if (docSnap.id.startsWith('__') || docSnap.id.startsWith('SYSTEM_')) return;
-                                list.push({ id: docSnap.id, ...docSnap.data() });
-                            });
-                            adminInviteCodes.value = list.sort((a,b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                        let loaded = false;
+                        let fsErr = null;
+                        if (gd && col && auth?.currentUser) {
+                            try {
+                                const snap = await gd(col(db, 'inviteCodes'));
+                                const list = [];
+                                snap.forEach(docSnap => {
+                                    if (docSnap.id.startsWith('__') || docSnap.id.startsWith('SYSTEM_')) return;
+                                    list.push({ id: docSnap.id, ...docSnap.data() });
+                                });
+                                adminInviteCodes.value = list.sort((a,b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                                loaded = true;
+                            } catch (err) {
+                                fsErr = err;
+                            }
                         }
-                    } catch(err) {
-                        console.error('Fetch invite codes error:', err);
+
+                        if (!loaded) {
+                            const apiRes = await callAdminServerApi('admin_list_invite_codes');
+                            if (apiRes.ok && Array.isArray(apiRes.data?.codes)) {
+                                adminInviteCodes.value = apiRes.data.codes.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+                                loaded = true;
+                            } else {
+                                console.error('Fetch invite codes error:', fsErr || apiRes);
+                                adminInviteError.value = buildAdminPermissionHint(
+                                    apiRes.status === 403
+                                        ? 'Deine Admin-E-Mail ist noch nicht verifiziert. Bitte oben bestätigen oder mit Google anmelden.'
+                                        : 'Direkter Firestore-Zugriff wurde blockiert (vermutlich alte firestore.rules in der Firebase Console aktiv oder E-Mail nicht verifiziert).'
+                                );
+                            }
+                        }
                     } finally {
                         adminInviteLoading.value = false;
+                        nextTick(refreshIcons);
                     }
                 };
 
                 const fetchAdminMembers = async () => {
                     adminMembersLoading.value = true;
+                    adminMembersError.value = '';
                     try {
+                        const apiRes = await callAdminServerApi('admin_list_members');
+                        if (apiRes.ok && Array.isArray(apiRes.data?.members)) {
+                            const nextHidden = new Set(Array.isArray(apiRes.data.hiddenUids) ? apiRes.data.hiddenUids : []);
+                            hiddenMemberUids.value = nextHidden;
+                            persistHiddenMemberUidsLocal(nextHidden);
+                            adminMembersList.value = apiRes.data.members;
+                            return;
+                        }
+
                         await loadHiddenMemberUids();
                         const { collection: col, getDocs: gd } = window.__firestoreModule || {};
                         if (gd && col) {
                             const snap = await gd(col(db, 'publicProfiles'));
                             const list = [];
                             snap.forEach(docSnap => {
-                                list.push({ ...docSnap.data(), uid: docSnap.id });
+                                const data = docSnap.data() || {};
+                                list.push({
+                                    ...data,
+                                    uid: docSnap.id,
+                                    hasStaleUserAdminFlag: Boolean(data.isAdmin === true) && !isAdminEmailAddress(data.email)
+                                });
                             });
                             adminMembersList.value = list.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
                         }
                     } catch (err) {
                         console.error('Fetch admin members error:', err);
+                        adminMembersError.value = 'Öffentliche Profile konnten nicht geladen werden.';
                     } finally {
                         adminMembersLoading.value = false;
+                        nextTick(refreshIcons);
                     }
                 };
 
@@ -20745,11 +20837,13 @@
                     if (!member || !member.uid) return;
                     const nextSet = new Set(hiddenMemberUids.value);
                     const currentlyHidden = nextSet.has(member.uid) || Boolean(member.isHiddenFromMembers);
-                    if (currentlyHidden) nextSet.delete(member.uid);
-                    else nextSet.add(member.uid);
+                    const wantHide = !currentlyHidden;
+                    if (wantHide) nextSet.add(member.uid);
+                    else nextSet.delete(member.uid);
                     hiddenMemberUids.value = nextSet;
                     persistHiddenMemberUidsLocal(nextSet);
 
+                    let saved = false;
                     try {
                         const { doc: d, setDoc: sd } = window.__firestoreModule || {};
                         if (sd && d) {
@@ -20759,15 +20853,25 @@
                             }, { merge: true });
                             try {
                                 await sd(d(db, 'publicProfiles', member.uid), {
-                                    isHiddenFromMembers: !currentlyHidden
+                                    isHiddenFromMembers: wantHide
                                 }, { merge: true });
                             } catch (_) {}
+                            saved = true;
                         }
-                    } catch (err) {
-                        console.warn('toggleHideAdminMember error:', err);
+                    } catch (_) {}
+
+                    if (!saved) {
+                        const apiRes = await callAdminServerApi('admin_toggle_hide_member', { targetUid: member.uid, hide: wantHide });
+                        if (apiRes.ok) saved = true;
                     }
 
-                    if (!currentlyHidden) {
+                    if (!saved) {
+                        showToast('Konnte nicht gespeichert werden (Berechtigung fehlt)');
+                        await fetchAdminMembers();
+                        return;
+                    }
+
+                    if (wantHide) {
                         addKnownAdminUid(member.uid);
                         allMembers.value = (allMembers.value || []).filter(m => m.uid !== member.uid);
                         friends.value = (friends.value || []).filter(f => f.uid !== member.uid);
@@ -20795,22 +20899,31 @@
                     if (selectedFriend.value && selectedFriend.value.uid === member.uid) selectedFriend.value = null;
                     try { localStorage.setItem('sf_cached_members', JSON.stringify(allMembers.value)); } catch (_) {}
 
+                    let deletedOk = false;
                     try {
                         const { doc: d, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
-                        if (sd && d) {
+                        if (sd && d && dd) {
                             await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
                                 uids: Array.from(nextSet),
                                 updatedAt: new Date().toISOString()
                             }, { merge: true });
+                            await dd(d(db, 'publicProfiles', member.uid));
+                            deletedOk = true;
                         }
-                        if (dd && d) {
-                            try { await dd(d(db, 'publicProfiles', member.uid)); } catch (_) {}
-                        }
-                    } catch (err) {
-                        console.warn('deleteAdminMember error:', err);
+                    } catch (_) {}
+
+                    if (!deletedOk) {
+                        const apiRes = await callAdminServerApi('admin_delete_member', { targetUid: member.uid });
+                        if (apiRes.ok) deletedOk = true;
+                    }
+
+                    if (!deletedOk) {
+                        showToast('Löschen blockiert – bitte E-Mail bestätigen oder firestore.rules aktualisieren.');
+                        await fetchAdminMembers();
+                        return;
                     }
                     adminMembersList.value = adminMembersList.value.filter(m => m.uid !== member.uid);
-                    showToast(`"${member.displayName || member.uid}" aus Nutzerliste entfernt ✓`);
+                    showToast(`"${member.displayName || member.uid}" dauerhaft entfernt ✓`);
                 };
 
                 const apkBroadcastForm = ref({
@@ -20991,18 +21104,31 @@
                     const codeStr = newAdminInviteCode.value.trim().toUpperCase();
                     if (!codeStr) return;
                     adminInviteLoading.value = true;
+                    adminInviteError.value = '';
                     try {
+                        let created = false;
                         const { doc: d, setDoc: sd } = window.__firestoreModule || {};
                         if (sd && d) {
-                            await sd(d(db, 'inviteCodes', codeStr), {
-                                used: false,
-                                usedBy: '',
-                                createdAt: new Date().toISOString()
-                            });
+                            try {
+                                await sd(d(db, 'inviteCodes', codeStr), {
+                                    used: false,
+                                    usedBy: '',
+                                    createdAt: new Date().toISOString()
+                                });
+                                created = true;
+                            } catch (_) {}
+                        }
+                        if (!created) {
+                            const apiRes = await callAdminServerApi('admin_create_invite_code', { code: codeStr });
+                            if (apiRes.ok) created = true;
+                        }
+                        if (created) {
                             adminInviteMsg.value = `Code "${codeStr}" erfolgreich erstellt! 🚀`;
                             setTimeout(() => { adminInviteMsg.value = ''; }, 3000);
                             newAdminInviteCode.value = generateInviteCode();
                             await fetchInviteCodes();
+                        } else {
+                            adminInviteMsg.value = buildAdminPermissionHint('Fehler beim Erstellen des Codes.');
                         }
                     } catch(err) {
                         console.error('Create invite code error:', err);
@@ -21016,10 +21142,22 @@
                     if (!confirm(`Möchtest du den Einladungscode "${codeId}" wirklich löschen?`)) return;
                     adminInviteLoading.value = true;
                     try {
+                        let deleted = false;
                         const { doc: d, deleteDoc: dd } = window.__firestoreModule || {};
                         if (dd && d) {
-                            await dd(d(db, 'inviteCodes', codeId));
+                            try {
+                                await dd(d(db, 'inviteCodes', codeId));
+                                deleted = true;
+                            } catch (_) {}
+                        }
+                        if (!deleted) {
+                            const apiRes = await callAdminServerApi('admin_delete_invite_code', { codeId });
+                            if (apiRes.ok) deleted = true;
+                        }
+                        if (deleted) {
                             await fetchInviteCodes();
+                        } else {
+                            showToast('Löschen blockiert – E-Mail bestätigen oder firestore.rules prüfen');
                         }
                     } catch(err) {
                         console.error('Delete invite code error:', err);
@@ -21031,12 +21169,23 @@
                 const toggleInviteCodeStatus = async (item) => {
                     adminInviteLoading.value = true;
                     try {
+                        let toggled = false;
+                        const nextUsed = !item.used;
                         const { doc: d, updateDoc: ud } = window.__firestoreModule || {};
                         if (ud && d) {
-                            await ud(d(db, 'inviteCodes', item.id), {
-                                used: !item.used
-                            });
+                            try {
+                                await ud(d(db, 'inviteCodes', item.id), { used: nextUsed });
+                                toggled = true;
+                            } catch (_) {}
+                        }
+                        if (!toggled) {
+                            const apiRes = await callAdminServerApi('admin_toggle_invite_code', { codeId: item.id, used: nextUsed });
+                            if (apiRes.ok) toggled = true;
+                        }
+                        if (toggled) {
                             await fetchInviteCodes();
+                        } else {
+                            showToast('Status-Änderung blockiert – E-Mail bestätigen oder firestore.rules prüfen');
                         }
                     } catch(err) {
                         console.error('Toggle invite code status error:', err);
@@ -21285,8 +21434,8 @@
                 }
 
                 return {
-                    isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
-                    adminMembersList, adminMembersLoading, adminCleanupRunning, adminCleanupMsg, purgeAdminStudentTrace, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile,
+                    isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, adminInviteError, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
+                    adminMembersList, adminMembersLoading, adminMembersError, adminCleanupRunning, adminCleanupMsg, purgeAdminStudentTrace, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile, isAdminEmailAddress,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,
                     apkBroadcastForm, apkBroadcastSending, apkBroadcastStatus, apkBroadcastError, apkClearLoading, sendApkUpdateBroadcast, clearApkUpdateBroadcast,
                     getLkCount, getGkCount, pointsToGrade, getSubjectNameById, getSubjectColorById, getTotalGradesCount, getTypeGradesCount, getSubjectGradesCount, getBestGrade, getWorstGrade, getTypePercentage, getTypeAverage, getValidBulkImportCount, getFormattedTimetableDays, subjectDetailGradeTab, filteredSubjectGrades, getPointsTier, getGrade6Tier,

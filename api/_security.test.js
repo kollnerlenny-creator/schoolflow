@@ -9,6 +9,11 @@ import {
   hasValidImageMagicBytes,
   isValidWebmBuffer,
 } from './_rate-limit.js';
+import {
+  isAdminEmailAddress,
+  isTrueAdminAccountDoc,
+  isCallerAdmin,
+} from './_admin-auth.js';
 
 test('escapeHtml neutralizes XSS payloads in user-supplied display names', () => {
   const input = '<script>alert("xss")</script> & <img src=x onerror=alert(1)>';
@@ -85,4 +90,17 @@ test('checkRateLimit enforces maxAttempts within window', () => {
 test('getClientIp extracts first x-forwarded-for IP', () => {
   const ip = getClientIp({ headers: { 'x-forwarded-for': '203.0.113.5, 10.0.0.1' } });
   assert.equal(ip, '203.0.113.5');
+});
+
+test('isAdminEmailAddress and isCallerAdmin strictly allow verified admin gmail and block spoofed/stale accounts', () => {
+  assert.equal(isAdminEmailAddress('kollnerlenny@gmail.com'), true);
+  assert.equal(isAdminEmailAddress('koellnerlenny@googlemail.com'), true);
+  assert.equal(isAdminEmailAddress('kollnerlenny@evil.com'), false);
+  assert.equal(isAdminEmailAddress('jonas@gmail.com'), false);
+
+  assert.equal(isCallerAdmin({ uid: 'u1', email: 'kollnerlenny@gmail.com', emailVerified: true }), true);
+  assert.equal(isCallerAdmin({ uid: 'u2', email: 'kollnerlenny@gmail.com', emailVerified: false }), false);
+  assert.equal(isCallerAdmin({ uid: 'u3', email: 'jonas@gmail.com', emailVerified: true, isAdminClaim: false }), false);
+  assert.equal(isTrueAdminAccountDoc({ id: 'jonasUid', email: 'jonas@gmail.com', isAdmin: true }), false);
+  assert.equal(isTrueAdminAccountDoc({ id: 'lennyUid', email: 'kollnerlenny@gmail.com' }), true);
 });
