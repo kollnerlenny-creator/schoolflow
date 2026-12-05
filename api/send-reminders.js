@@ -96,7 +96,7 @@ export default async function handler(req, res) {
     ]);
 
     const adminUidSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids : []);
-    const isAdminDoc = (d) => d?.isAdmin === true || d?.isHiddenFromMembers === true || /^ko(e)?llnerlenny@/i.test(String(d?.email || '').trim());
+    const isAdminDoc = (d) => d?.isAdmin === true || d?.isHiddenFromMembers === true || /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/i.test(String(d?.email || '').trim());
     for (const d of [...profilesDocs, ...usersDocs]) {
       if (d?.id && isAdminDoc(d)) adminUidSet.add(d.id);
     }

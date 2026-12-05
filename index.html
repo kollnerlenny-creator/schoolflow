@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v79';
+        const CURRENT_BUILD = 'schooly-v80';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v79') {
+                        if (k !== 'schooly-cache-v80') {
                             caches.delete(k);
                         }
                     });
@@ -3089,7 +3089,7 @@
                             {{ isRegistering ? 'Konto erstellen.' : 'Willkommen zurück.' }}
                         </h1>
                         <p class="text-[13.5px] text-[#f7f2e8]/68 font-medium">
-                            {{ isRegistering ? 'Starte kostenlos mit deinem Einladungscode.' : 'Deine Noten, Aufgaben & Termine an einem Ort.' }}
+                            {{ isRegistering ? (isAdminRegisterMode ? 'Admin-Konto ohne Einladungscode anlegen.' : 'Starte kostenlos mit deinem Einladungscode.') : 'Deine Noten, Aufgaben & Termine an einem Ort.' }}
                         </p>
                     </div>
 
@@ -3100,7 +3100,7 @@
                                 type="button"
                                 role="tab"
                                 :aria-selected="!isRegistering"
-                                @click="isRegistering = false; authError = ''"
+                                @click="isRegistering = false; isAdminRegisterMode = false; authError = ''"
                                 :class="!isRegistering ? 'auth-tab-active' : 'auth-tab-inactive'"
                                 class="flex-1 min-h-[42px] rounded-[9px] text-[13px] tracking-[0.01em] whitespace-nowrap transition-all cursor-pointer">
                                 Anmelden
@@ -3118,7 +3118,17 @@
 
                         <form @submit.prevent="handleAuth" class="space-y-4">
                             <div class="auth-field-group space-y-1.5">
-                                <label for="auth-email" class="block text-xs font-semibold text-[#f7f2e8]/75">E-Mail</label>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="auth-email" class="block text-xs font-semibold text-[#f7f2e8]/75">E-Mail</label>
+                                    <button
+                                        v-if="isRegistering"
+                                        type="button"
+                                        @click="toggleAdminRegisterMode"
+                                        :class="isAdminRegisterMode ? 'bg-[#ff9e2c] text-[#0d2419] border-[#ff9e2c]' : 'bg-white/[0.06] text-[#f7f2e8]/70 border-white/15 hover:text-[#f7f2e8] hover:border-white/30'"
+                                        class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold tracking-wide transition-all cursor-pointer">
+                                        {{ isAdminRegisterMode ? 'Admin ✓' : 'Admin' }}
+                                    </button>
+                                </div>
                                 <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
                                     <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <rect width="20" height="16" x="2" y="4" rx="2"></rect>
@@ -3171,7 +3181,12 @@
                                 </div>
                             </div>
 
-                            <div v-if="isRegistering" class="auth-field-group space-y-1.5">
+                            <div v-if="isRegistering && isAdminRegisterMode" class="rounded-xl px-3.5 py-2.5 bg-[#ff9e2c]/12 border border-[#ff9e2c]/35 text-[12px] font-semibold text-[#ffcf87] flex items-center justify-between gap-2">
+                                <span>Admin-Registrierung ohne Einladungscode (nur für Admin-E-Mail).</span>
+                                <button type="button" @click="isAdminRegisterMode = false" class="text-[11px] font-extrabold underline shrink-0 cursor-pointer">Code nutzen</button>
+                            </div>
+
+                            <div v-else-if="isRegistering" class="auth-field-group space-y-1.5">
                                 <label for="auth-invite" class="block text-xs font-semibold text-[#f7f2e8]/75">Einladungscode</label>
                                 <div class="auth-field-wrap rounded-xl flex items-center gap-3 px-4 min-h-[50px]">
                                     <svg class="auth-field-icon w-[18px] h-[18px] text-[#ff9e2c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3202,14 +3217,39 @@
 
                             <button
                                 type="submit"
-                                :disabled="loading"
+                                :disabled="loading || googleAuthLoading"
                                 class="auth-submit-btn w-full min-h-[50px] rounded-xl font-extrabold text-[15px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-1">
                                 <svg v-if="loading" class="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
                                     <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
                                 </svg>
-                                <span>{{ isRegistering ? 'Konto erstellen' : 'Einloggen' }}</span>
+                                <span>{{ isRegistering ? (isAdminRegisterMode ? 'Admin-Konto erstellen' : 'Konto erstellen') : 'Einloggen' }}</span>
                                 <span v-if="!loading" aria-hidden="true">→</span>
+                            </button>
+
+                            <div class="flex items-center gap-3 pt-1">
+                                <div class="h-px flex-1 bg-[#f7f2e8]/12"></div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-[#f7f2e8]/45">oder</span>
+                                <div class="h-px flex-1 bg-[#f7f2e8]/12"></div>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="handleGoogleAuth"
+                                :disabled="loading || googleAuthLoading"
+                                class="w-full min-h-[48px] rounded-xl bg-[#0b1f15] hover:bg-[#193e2b] border border-[#f7f2e8]/18 text-[#f7f2e8] font-bold text-sm flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 active:scale-[0.985] transition-all">
+                                <svg v-if="googleAuthLoading" class="animate-spin w-4 h-4 text-[#ff9e2c]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                    <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                                </svg>
+                                <svg v-else class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.3 0-5.9-2.7-5.9-6s2.6-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12S6.6 21.7 12 21.7c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12z"/>
+                                    <path fill="#4285F4" d="M21.5 13.1c.1.4.1.8.1 1.3 0 2.5-2.7 7.3-9.6 7.3v-4c3.9 0 5.2-2.4 5.4-3.6H12v-3.9h9.5z"/>
+                                    <path fill="#FBBC05" d="M6.1 14c-.2-.6-.4-1.3-.4-2s.1-1.4.4-2V6.7H2.9C2.5 8.3 2.3 10.1 2.3 12s.2 3.7.6 5.3l3.2-3.3z"/>
+                                    <path fill="#34A853" d="M12 21.7c3 0 5.5-1 7.3-2.7l-3.4-2.6c-.9.6-2.1 1-3.9 1-2.6 0-4.9-1.7-5.7-4.1l-3.4 2.6c1.7 3.4 5.1 5.8 9.1 5.8z"/>
+                                    <path fill="#EA4335" d="M12 6.3c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.2 14.6 2.3 12 2.3c-4 0-7.4 2.4-9.1 5.8l3.4 2.6c.8-2.4 3.1-4.4 5.7-4.4z"/>
+                                </svg>
+                                <span>{{ isRegistering ? 'Mit Google registrieren' : 'Mit Google anmelden' }}</span>
                             </button>
 
                             <button
@@ -3260,6 +3300,24 @@
                         </button>
                     </div>
                 </header>
+
+                <!-- Hinweis falls E-Mail bei neu angelegtem Admin-Konto noch nicht verifiziert wurde -->
+                <div v-if="user && !user.emailVerified && !serverAdminVerified" class="bg-amber-50 border border-amber-300 rounded-[1.75rem] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                    <div class="space-y-1">
+                        <p class="text-sm font-black text-amber-950">E-Mail-Adresse noch nicht bestätigt</p>
+                        <p class="text-xs font-semibold text-amber-900">
+                            Bitte bestätige deine E-Mail über den Link in deinem Gmail-Postfach (oder melde dich direkt über Google an), damit Firestore-Admin-Rechte wie Einladungscodes und Bereinigung freigeschaltet werden.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <button type="button" @click="resendAdminVerificationEmail" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs cursor-pointer active:scale-95 transition-all">
+                            Bestätigungsmail senden
+                        </button>
+                        <button type="button" @click="recheckAdminVerification" class="px-4 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-black text-xs cursor-pointer active:scale-95 transition-all">
+                            Status prüfen
+                        </button>
+                    </div>
+                </div>
 
                 <!-- KPI Cards Grid -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -9825,7 +9883,7 @@
     </div><!-- /#app -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-        import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+        import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, getAdditionalUserInfo, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
         import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
         import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications } from "/src/sync-engine.js";
@@ -10016,7 +10074,8 @@
             .finally(() => {
                 try {
                     auth = initializeAuth(app, {
-                        persistence: [browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence, inMemoryPersistence]
+                        persistence: [browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence, inMemoryPersistence],
+                        popupRedirectResolver: browserPopupRedirectResolver
                     });
                 } catch (_) {
                     auth = getAuth(app);
@@ -10117,12 +10176,15 @@
                 };
                 const authLoading = ref(false);
                 const isRegistering = ref(false);
+                const isAdminRegisterMode = ref(false);
                 const email = ref('');
                 const password = ref('');
                 const inviteCode = ref('');
                 const authError = ref('');
                 const loading = ref(false);
+                const googleAuthLoading = ref(false);
                 const showPassword = ref(false);
+                let authFlowValidationPending = false;
 
                 // ONBOARDING STATE
                 const isOnboarding = ref(false);
@@ -11255,11 +11317,11 @@
                     const uidStr = String(item.uid || item.id || '').trim();
                     const emailStr = String(item.email || '').trim().toLowerCase();
                     const emailLocal = emailStr.split('@')[0];
+                    const isAdminGmail = /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/i.test(emailStr);
                     return Boolean(item.isAdmin)
                         || Boolean(item.isHiddenFromMembers)
                         || (uidStr && (knownAdminUids.value.has(uidStr) || hiddenMemberUids.value.has(uidStr)))
-                        || emailLocal === 'kollnerlenny'
-                        || emailLocal === 'koellnerlenny';
+                        || isAdminGmail;
                 };
 
                 // Avatar-Ermittlung delegiert an globale, fehlertolerante Funktion
@@ -14038,9 +14100,46 @@
                         isOnline.value = false;
                     });
 
+                    // Falls vorher per signInWithRedirect zu Google weitergeleitet wurde, Redirect-Ergebnis zuerst abschließen
+                    let hasPendingGoogleRedirect = false;
+                    try {
+                        hasPendingGoogleRedirect = Boolean(sessionStorage.getItem('sf_pending_google_auth'));
+                    } catch (_) {}
+                    if (hasPendingGoogleRedirect) {
+                        authFlowValidationPending = true;
+                    }
+                    getRedirectResult(auth).then(async (redirectRes) => {
+                        if (redirectRes && redirectRes.user) {
+                            let pendingMeta = null;
+                            try {
+                                const raw = sessionStorage.getItem('sf_pending_google_auth');
+                                if (raw) pendingMeta = JSON.parse(raw);
+                                sessionStorage.removeItem('sf_pending_google_auth');
+                            } catch (_) {}
+                            await completeGoogleAuthResult(redirectRes, pendingMeta || { mode: 'login', enteredCode: '', adminMode: false });
+                        } else if (hasPendingGoogleRedirect) {
+                            try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
+                            authFlowValidationPending = false;
+                            if (auth.currentUser) {
+                                await activateAuthenticatedUser(auth.currentUser);
+                            }
+                        }
+                    }).catch((err) => {
+                        try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
+                        authFlowValidationPending = false;
+                        if (err && err.code && err.code !== 'auth/no-auth-event') {
+                            authError.value = mapFirebaseAuthError(err);
+                        }
+                    });
+
                     onAuthStateChanged(auth, async (currentUser) => {
                         authLoading.value = false;
                         hideSplash();
+
+                        if (authFlowValidationPending) {
+                            refreshIcons();
+                            return;
+                        }
 
                         if (currentUser) {
                             await activateAuthenticatedUser(currentUser);
@@ -14066,8 +14165,8 @@
                 });
 
                 const isAdminEmailAddress = (emailVal) => {
-                    const localPart = String(emailVal || '').trim().toLowerCase().split('@')[0];
-                    return localPart === 'kollnerlenny' || localPart === 'koellnerlenny';
+                    const clean = String(emailVal || '').trim().toLowerCase();
+                    return /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/.test(clean);
                 };
 
                 const serverAdminVerified = ref(false);
@@ -15901,6 +16000,198 @@
                 let inviteFailCount = 0;
                 let inviteCooldownUntil = 0;
 
+                const mapFirebaseAuthError = (err) => {
+                    const code = String(err?.code || '');
+                    if (code === 'auth/email-already-in-use') return 'Diese E-Mail ist bereits registriert. Bitte oben auf „Anmelden“ wechseln.';
+                    if (code === 'auth/weak-password') return 'Passwort muss mindestens 6 Zeichen haben.';
+                    if (code === 'auth/invalid-email') return 'Ungültige E-Mail-Adresse.';
+                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'E-Mail-Adresse oder Passwort ist falsch.';
+                    if (code === 'auth/too-many-requests') return 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.';
+                    if (code === 'auth/network-request-failed' || code === 'deadline-exceeded') return 'Keine stabile Internetverbindung. Bitte Verbindung prüfen und erneut versuchen.';
+                    if (code === 'auth/user-disabled') return 'Dieses Konto wurde deaktiviert.';
+                    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google-Anmeldung wurde abgebrochen.';
+                    if (code === 'auth/popup-blocked') return 'Pop-up wurde vom Browser blockiert. Bitte Pop-ups erlauben oder erneut versuchen.';
+                    if (code === 'auth/unauthorized-domain') return 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.';
+                    if (code === 'auth/operation-not-allowed') return 'Google-Anmeldung muss in der Firebase-Konsole unter Authentication aktiviert werden.';
+                    if (code === 'auth/account-exists-with-different-credential') return 'Für diese E-Mail existiert bereits ein Konto mit einer anderen Anmeldeart.';
+                    return code ? `Fehler bei der Anmeldung (${code}).` : 'Fehler bei der Anmeldung.';
+                };
+
+                const toggleAdminRegisterMode = () => {
+                    isAdminRegisterMode.value = !isAdminRegisterMode.value;
+                    authError.value = '';
+                    if (isAdminRegisterMode.value && !String(email.value || '').trim()) {
+                        email.value = 'kollnerlenny@gmail.com';
+                    }
+                };
+
+                const validateInviteCodeFormat = (enteredCode) => {
+                    if (!enteredCode) return 'Bitte gib deinen persönlichen Einladungscode ein.';
+                    if (!/^[A-Z0-9-]{6,64}$/.test(enteredCode) || enteredCode === '__HIDDEN_PROFILES__' || enteredCode === 'SYSTEM_APK_UPDATE') {
+                        return 'Ungültiges Format für den Einladungscode.';
+                    }
+                    return '';
+                };
+
+                const completeGoogleAuthResult = async (userCredential, { mode = 'login', enteredCode = '', adminMode = false } = {}) => {
+                    const gUser = userCredential?.user;
+                    if (!gUser) return;
+                    const gEmail = String(gUser.email || '').trim();
+                    const additional = getAdditionalUserInfo(userCredential);
+                    const isNewUser = Boolean(additional?.isNewUser);
+
+                    if (isAdminEmailAddress(gEmail)) {
+                        authFlowValidationPending = false;
+                        googleAuthLoading.value = false;
+                        await activateAuthenticatedUser(gUser);
+                        return;
+                    }
+
+                    if (adminMode) {
+                        if (isNewUser) {
+                            await deleteUser(gUser).catch(async () => { await signOut(auth).catch(() => {}); });
+                        } else {
+                            await signOut(auth).catch(() => {});
+                        }
+                        authFlowValidationPending = false;
+                        authError.value = 'Admin-Registrierung ist nur für kollnerlenny@gmail.com zulässig.';
+                        return;
+                    }
+
+                    if (mode === 'login') {
+                        let hasExistingProfile = !isNewUser;
+                        if (isNewUser) {
+                            try {
+                                const cfgSnap = await getDoc(doc(db, 'users', gUser.uid, 'settings', 'config'));
+                                if (cfgSnap && cfgSnap.exists()) hasExistingProfile = true;
+                            } catch (_) {}
+                        }
+                        if (!hasExistingProfile) {
+                            await deleteUser(gUser).catch(async () => { await signOut(auth).catch(() => {}); });
+                            authFlowValidationPending = false;
+                            isRegistering.value = true;
+                            authError.value = 'Für dieses Google-Konto existiert noch kein Schooly-Account. Bitte gib deinen Einladungscode ein und tippe auf „Mit Google registrieren“.';
+                            return;
+                        }
+                        authFlowValidationPending = false;
+                        googleAuthLoading.value = false;
+                        await activateAuthenticatedUser(gUser);
+                        return;
+                    }
+
+                    // mode === 'register'
+                    let hasExistingAccount = !isNewUser;
+                    if (isNewUser) {
+                        try {
+                            const cfgSnap = await getDoc(doc(db, 'users', gUser.uid, 'settings', 'config'));
+                            if (cfgSnap && cfgSnap.exists()) hasExistingAccount = true;
+                        } catch (_) {}
+                    }
+                    if (hasExistingAccount) {
+                        authFlowValidationPending = false;
+                        googleAuthLoading.value = false;
+                        await activateAuthenticatedUser(gUser);
+                        return;
+                    }
+
+                    const codeRef = doc(db, 'inviteCodes', enteredCode);
+                    const codeSnap = await getDoc(codeRef);
+                    if (!codeSnap.exists() || codeSnap.data().used === true) {
+                        inviteFailCount += 1;
+                        if (inviteFailCount >= 4) {
+                            inviteCooldownUntil = Date.now() + Math.min(300_000, 15_000 * Math.pow(2, inviteFailCount - 4));
+                        }
+                        await deleteUser(gUser).catch(async () => { await signOut(auth).catch(() => {}); });
+                        authFlowValidationPending = false;
+                        authError.value = !codeSnap.exists() ? 'Ungültiger Einladungscode.' : 'Dieser Code wurde bereits verwendet.';
+                        return;
+                    }
+                    inviteFailCount = 0;
+                    inviteCooldownUntil = 0;
+
+                    await updateDoc(codeRef, {
+                        used: true,
+                        usedBy: gEmail,
+                        usedAt: new Date().toISOString()
+                    });
+
+                    try {
+                        const regToken = await gUser.getIdToken();
+                        if (regToken) {
+                            await fetch('/api/send-welcome', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Authorization': `Bearer ${regToken}`
+                                },
+                                body: JSON.stringify({
+                                    email: gEmail,
+                                    name: gUser.displayName || gEmail.split('@')[0]
+                                })
+                            });
+                        }
+                    } catch (_) {}
+
+                    authFlowValidationPending = false;
+                    googleAuthLoading.value = false;
+                    await activateAuthenticatedUser(gUser);
+                };
+
+                const handleGoogleAuth = async () => {
+                    await authBootstrapPromise;
+                    if (!auth) {
+                        authError.value = 'Authentifizierung wird noch geladen. Bitte kurz warten.';
+                        return;
+                    }
+                    const mode = isRegistering.value ? 'register' : 'login';
+                    const adminMode = isRegistering.value && isAdminRegisterMode.value;
+                    const enteredCode = inviteCode.value.trim().toUpperCase();
+
+                    if (mode === 'register' && !adminMode) {
+                        if (Date.now() < inviteCooldownUntil) {
+                            const waitSec = Math.max(1, Math.ceil((inviteCooldownUntil - Date.now()) / 1000));
+                            authError.value = `Zu viele Fehlversuche. Bitte ${waitSec} Sekunden warten.`;
+                            return;
+                        }
+                        const codeErr = validateInviteCodeFormat(enteredCode);
+                        if (codeErr) {
+                            authError.value = codeErr;
+                            return;
+                        }
+                    }
+
+                    authError.value = '';
+                    googleAuthLoading.value = true;
+                    authFlowValidationPending = true;
+
+                    try {
+                        const provider = new GoogleAuthProvider();
+                        provider.setCustomParameters({ prompt: 'select_account' });
+                        const res = await signInWithPopup(auth, provider);
+                        await completeGoogleAuthResult(res, { mode, enteredCode, adminMode });
+                    } catch (err) {
+                        const code = String(err?.code || '');
+                        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+                            try {
+                                sessionStorage.setItem('sf_pending_google_auth', JSON.stringify({ mode, enteredCode, adminMode, ts: Date.now() }));
+                                const redirectProvider = new GoogleAuthProvider();
+                                redirectProvider.setCustomParameters({ prompt: 'select_account' });
+                                await signInWithRedirect(auth, redirectProvider);
+                                return;
+                            } catch (redErr) {
+                                authFlowValidationPending = false;
+                                authError.value = mapFirebaseAuthError(redErr);
+                            }
+                        } else {
+                            authFlowValidationPending = false;
+                            authError.value = mapFirebaseAuthError(err);
+                        }
+                    } finally {
+                        authFlowValidationPending = false;
+                        googleAuthLoading.value = false;
+                    }
+                };
+
                 const handleAuth = async () => {
                     const domEmail = typeof document !== 'undefined' ? (document.getElementById('auth-email')?.value || '') : '';
                     const domPassword = typeof document !== 'undefined' ? (document.getElementById('auth-password')?.value || '') : '';
@@ -15915,6 +16206,30 @@
                     authError.value = ''; loading.value = true;
                     try {
                         if (isRegistering.value) {
+                            const adminBypass = isAdminRegisterMode.value;
+                            if (adminBypass) {
+                                if (!isAdminEmailAddress(cleanEmail)) {
+                                    authError.value = 'Admin-Registrierung ist nur für kollnerlenny@gmail.com zulässig.';
+                                    loading.value = false;
+                                    return;
+                                }
+                                authFlowValidationPending = true;
+                                const userCredential = await performAuthWithPersistenceFallback(() =>
+                                    createUserWithEmailAndPassword(auth, cleanEmail, activePassword)
+                                );
+                                try {
+                                    await sendEmailVerification(auth.currentUser || userCredential.user);
+                                } catch (_) {}
+                                authFlowValidationPending = false;
+                                if (userCredential?.user) {
+                                    isAdminRegisterMode.value = false;
+                                    loading.value = false;
+                                    await activateAuthenticatedUser(userCredential.user);
+                                    showToast('Admin-Konto erstellt – bitte Bestätigungsmail in Gmail klicken ✓');
+                                }
+                                return;
+                            }
+
                             if (Date.now() < inviteCooldownUntil) {
                                 const waitSec = Math.max(1, Math.ceil((inviteCooldownUntil - Date.now()) / 1000));
                                 authError.value = `Zu viele Fehlversuche. Bitte ${waitSec} Sekunden warten.`;
@@ -15922,20 +16237,17 @@
                                 return;
                             }
                             const enteredCode = inviteCode.value.trim().toUpperCase();
-                            if (!enteredCode) {
-                                authError.value = 'Bitte gib deinen persönlichen Einladungscode ein.';
-                                loading.value = false;
-                                return;
-                            }
-                            if (!/^[A-Z0-9-]{6,64}$/.test(enteredCode) || enteredCode === '__HIDDEN_PROFILES__' || enteredCode === 'SYSTEM_APK_UPDATE') {
-                                authError.value = 'Ungültiges Format für den Einladungscode.';
+                            const codeErr = validateInviteCodeFormat(enteredCode);
+                            if (codeErr) {
+                                authError.value = codeErr;
                                 loading.value = false;
                                 return;
                             }
 
                             // Erst Nutzer erstellen (einloggen), dann Einladungscode gegen Firestore prüfen
+                            authFlowValidationPending = true;
                             const userCredential = await performAuthWithPersistenceFallback(() =>
-                                createUserWithEmailAndPassword(auth, cleanEmail, password.value)
+                                createUserWithEmailAndPassword(auth, cleanEmail, activePassword)
                             );
 
                             const codeRef = doc(db, 'inviteCodes', enteredCode);
@@ -15947,7 +16259,8 @@
                                     inviteCooldownUntil = Date.now() + Math.min(300_000, 15_000 * Math.pow(2, inviteFailCount - 4));
                                 }
                                 // Ungültiger Code - Nutzer wieder löschen
-                                await deleteUser(userCredential.user);
+                                await deleteUser(userCredential.user).catch(() => {});
+                                authFlowValidationPending = false;
                                 authError.value = !codeSnap.exists() ? 'Ungültiger Einladungscode.' : 'Dieser Code wurde bereits verwendet.';
                                 loading.value = false;
                                 return;
@@ -15989,6 +16302,7 @@
                                 console.warn('Welcome-Mail konnte nicht gesendet werden:', mailErr);
                             }
 
+                            authFlowValidationPending = false;
                             if (userCredential?.user) {
                                 loading.value = false;
                                 activateAuthenticatedUser(userCredential.user);
@@ -16003,17 +16317,13 @@
                             }
                         }
                     } catch (err) {
-                        const code = String(err?.code || '');
-                        if (code === 'auth/email-already-in-use') authError.value = 'Diese E-Mail ist bereits registriert.';
-                        else if (code === 'auth/weak-password') authError.value = 'Passwort muss mindestens 6 Zeichen haben.';
-                        else if (code === 'auth/invalid-email') authError.value = 'Ungültige E-Mail-Adresse.';
-                        else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') authError.value = 'E-Mail-Adresse oder Passwort ist falsch.';
-                        else if (code === 'auth/too-many-requests') authError.value = 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.';
-                        else if (code === 'auth/network-request-failed' || code === 'deadline-exceeded') authError.value = 'Keine stabile Internetverbindung. Bitte Verbindung prüfen und erneut versuchen.';
-                        else if (code === 'auth/user-disabled') authError.value = 'Dieses Konto wurde deaktiviert.';
-                        else authError.value = code ? `Fehler bei der Anmeldung (${code}).` : 'Fehler bei der Anmeldung.';
-                    } 
-                    finally { loading.value = false; }
+                        authFlowValidationPending = false;
+                        authError.value = mapFirebaseAuthError(err);
+                    }
+                    finally {
+                        authFlowValidationPending = false;
+                        loading.value = false;
+                    }
                 };
 
                 const handleLogout = async () => {
@@ -20269,15 +20579,18 @@
                             hiddenMemberUids.value = hiddenSet;
                             persistHiddenMemberUidsLocal(hiddenSet);
 
+                            let hiddenWriteOk = false;
                             try {
                                 await sd(docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
                                     uids: Array.from(hiddenSet),
                                     updatedAt: new Date().toISOString()
                                 }, { merge: true });
+                                hiddenWriteOk = true;
                             } catch (_) {}
 
+                            let profileDeleteOk = true;
                             for (const aUid of adminUidSet) {
-                                try { await dd(docFn(db, 'publicProfiles', aUid)); } catch (_) {}
+                                try { await dd(docFn(db, 'publicProfiles', aUid)); } catch (_) { profileDeleteOk = false; }
                             }
 
                             const otherUids = Array.from(otherUidSet).filter((u) => u && !adminUidSet.has(u));
@@ -20304,6 +20617,9 @@
                                     }
                                 } catch (_) {}
                             }
+                            if (hiddenWriteOk && profileDeleteOk) {
+                                autoAdminPurgeDoneUid = adminUid;
+                            }
                         }
 
                         try {
@@ -20323,21 +20639,27 @@
 
                         try {
                             const idToken = await currentAdmin.getIdToken();
-                            await fetch('/api/push-notify', {
+                            const apiRes = await fetch('/api/push-notify', {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
                                     'Authorization': `Bearer ${idToken}`
                                 },
                                 body: JSON.stringify({ action: 'admin_purge_admin_student_profile' })
-                            }).catch(() => {});
+                            }).catch(() => null);
+                            if (apiRes && apiRes.ok) {
+                                autoAdminPurgeDoneUid = adminUid;
+                            }
                         } catch (_) {}
 
-                        autoAdminPurgeDoneUid = adminUid;
                         await fetchAdminMembers();
                         if (manual) {
-                            adminCleanupMsg.value = 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
-                            showToast('Admin-Konto bereinigt ✓');
+                            if (currentAdmin.emailVerified || serverAdminVerified.value || autoAdminPurgeDoneUid === adminUid) {
+                                adminCleanupMsg.value = 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
+                                showToast('Admin-Konto bereinigt ✓');
+                            } else {
+                                adminCleanupMsg.value = 'Bitte zuerst deine Admin-E-Mail-Adresse bestätigen (oben im Banner), damit Firestore die Bereinigung zulässt.';
+                            }
                         }
                     } catch (err) {
                         console.warn('purgeAdminStudentTrace:', err);
@@ -20347,6 +20669,35 @@
                     } finally {
                         adminCleanupRunning.value = false;
                         nextTick(refreshIcons);
+                    }
+                };
+
+                const resendAdminVerificationEmail = async () => {
+                    if (!auth?.currentUser) return;
+                    try {
+                        await sendEmailVerification(auth.currentUser);
+                        showToast('Bestätigungsmail an ' + auth.currentUser.email + ' gesendet ✓');
+                    } catch (err) {
+                        showToast('E-Mail konnte nicht gesendet werden (' + (err?.code || 'Fehler') + ')');
+                    }
+                };
+
+                const recheckAdminVerification = async () => {
+                    if (!auth?.currentUser) return;
+                    try {
+                        await auth.currentUser.reload();
+                        await auth.currentUser.getIdToken(true);
+                        user.value = auth.currentUser;
+                        await refreshServerAdminStatus(auth.currentUser);
+                        if (auth.currentUser.emailVerified || serverAdminVerified.value) {
+                            showToast('Admin-E-Mail bestätigt ✓ Rechte freigeschaltet');
+                            await purgeAdminStudentTrace({ manual: true });
+                            await fetchInviteCodes();
+                        } else {
+                            showToast('Noch nicht bestätigt – bitte Link in Gmail öffnen');
+                        }
+                    } catch (err) {
+                        showToast('Prüfung fehlgeschlagen');
                     }
                 };
 
@@ -20935,7 +21286,7 @@
 
                 return {
                     isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
-                    adminMembersList, adminMembersLoading, adminCleanupRunning, adminCleanupMsg, purgeAdminStudentTrace, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile,
+                    adminMembersList, adminMembersLoading, adminCleanupRunning, adminCleanupMsg, purgeAdminStudentTrace, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,
                     apkBroadcastForm, apkBroadcastSending, apkBroadcastStatus, apkBroadcastError, apkClearLoading, sendApkUpdateBroadcast, clearApkUpdateBroadcast,
                     getLkCount, getGkCount, pointsToGrade, getSubjectNameById, getSubjectColorById, getTotalGradesCount, getTypeGradesCount, getSubjectGradesCount, getBestGrade, getWorstGrade, getTypePercentage, getTypeAverage, getValidBulkImportCount, getFormattedTimetableDays, subjectDetailGradeTab, filteredSubjectGrades, getPointsTier, getGrade6Tier,
@@ -20943,12 +21294,12 @@
                     getSimulatedExamScore, autoProjectExamScores, setExamScoreToSimulation,
                     statsTab, activeStatsTabNavIndex, insightsSubTab, activeInsightsSubNavIndex, statsStreichungenFilter, statsMobileViewMode, isCoursePrognose, getCourseSubjectColor, allAnalyzedCourses, filteredAnalyzedCourses, coursesGroupedBySubject, getSubjectFourSemesterAverage, getSemesterOverallAverage, getFourSemesterGrandAverage,
 
-                    halfYears, colorOptions, subjectIcons, user, isOnline, pendingSyncCount, syncingNow, syncNeedsRelogin, manualSyncNow, handleReloginPrompt, authLoading, isRegistering, email, password, inviteCode, authError, loading, showPassword, togglePasswordVisibility,
+                    halfYears, colorOptions, subjectIcons, user, isOnline, pendingSyncCount, syncingNow, syncNeedsRelogin, manualSyncNow, handleReloginPrompt, authLoading, isRegistering, isAdminRegisterMode, toggleAdminRegisterMode, email, password, inviteCode, authError, loading, googleAuthLoading, showPassword, togglePasswordVisibility,
                     isOnboarding, onboardingName, onboardingStartYear, onboardingCurrentClass, onboardingGradeSystem, onboardingError, submitOnboarding,
                     currentTab, plannerTab, plannerFilter, plannerSearchQuery, subjectSearchQuery, toggleFilterType, selectedHalfYear, setHalfYear, selectedSubject, openSubject, closeSubject, onSubjectMorphEnter, onSubjectMorphLeave, lkBonusActive, subjectFilter, activeSubjectFilterIndex, activePlannerSubNavIndex, activeFriendsSubNavIndex, isLKSubject,
                     isSubjectModalOpen, isSettingsModalOpen, isGradeModalOpen, isReportCardModalOpen, isTaskModalOpen, isQuickAddModalOpen,
                     subjectForm, gradeForm, gradeFormSubjectId, taskForm, tempReportCardPoints, processedData, activeSubjectData, sortedGrades, yearTrendData, goalTargetPoints, goalCategory, goalUpcomingCount, goalCalculation,
-                    sortedSubjectsList, subjects, formatNumber, formatDate, progressColor, taskTypeBadge, taskDotClass, isToday, handleAuth, handleLogout, adjustColor, getSubjectIconSvg,
+                    sortedSubjectsList, subjects, formatNumber, formatDate, progressColor, taskTypeBadge, taskDotClass, isToday, handleAuth, handleGoogleAuth, handleLogout, adjustColor, getSubjectIconSvg,
                     openAddSubjectModal, openSettingsModal, closeSubjectModal, openAddGradeModal, openQuickAddModal, openQuickGradeModal, openEditGradeModal, openReportCardModal, openGradeFromPlannerTask, pendingGradesList, openAddPendingGradeModal, openPendingGradeEntry,
                     handleSaveSubject, handleDeleteSubject, handleSaveGrade, handleDeleteGrade, pendingDeleteGrade, requestDeleteGrade, cancelDeleteGrade, confirmDeleteGrade, handleSaveReportCardGrade,
                     tasks, upcomingTasks, pastTasks, filteredUpcomingTasks, filteredPastTasks, nextExamCountdown, calendarDays, currentWeekDays, calendarViewMode, calMonth, calYear, monthNames,

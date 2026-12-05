@@ -20,7 +20,7 @@ import {
 } from './_rate-limit.js';
 
 function isAdminEmailAddress(email) {
-  return /^ko(e)?llnerlenny@/i.test(String(email || '').trim().toLowerCase());
+  return /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/i.test(String(email || '').trim().toLowerCase());
 }
 
 function isAdminDocRecord(docItem) {

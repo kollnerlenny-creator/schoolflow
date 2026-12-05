@@ -18,7 +18,7 @@ service cloud.firestore {
         ) ||
         (
           request.auth.token.email is string &&
-          request.auth.token.email.matches('^ko(e)?llnerlenny@.*') &&
+          request.auth.token.email.matches('^ko(e)?llnerlenny@(gmail|googlemail)\\.com$') &&
           request.auth.token.email_verified == true
         )
       );
@@ -62,9 +62,9 @@ service cloud.firestore {
         allow write: if isOwner(userId);
       }
 
-      // Friends list: owner or the specific friend when a pending request exists
+      // Friends list: owner, the specific friend, or admin (for stale cleanup)
       match /friends/{friendId} {
-        allow read, delete: if isOwner(userId) || isOwner(friendId);
+        allow read, delete: if isOwner(userId) || isOwner(friendId) || isAdmin();
         allow create, update: if isOwner(userId) || (
           isOwner(friendId) && (
             exists(/databases/$(database)/documents/users/$(friendId)/notifications/$(('fr_' + userId))) ||
@@ -76,16 +76,17 @@ service cloud.firestore {
 
       // Notifications: owner manages own inbox; sender can only write their own fr_/fa_ doc
       match /notifications/{notifId} {
-        allow read, update, delete: if isOwner(userId);
+        allow read, update: if isOwner(userId);
+        allow delete: if isOwner(userId) || isAdmin();
         allow create, update: if isSignedIn()
           && (notifId == ('fr_' + request.auth.uid) || notifId == ('fa_' + request.auth.uid))
           && request.resource.data.fromUid == request.auth.uid;
       }
 
-      // Outgoing friend requests: owner manages; target friend may delete on accept/decline
+      // Outgoing friend requests: owner manages; target friend or admin may delete
       match /sentRequests/{targetId} {
         allow read, write: if isOwner(userId);
-        allow delete: if isOwner(targetId);
+        allow delete: if isOwner(targetId) || isAdmin();
       }
 
       // Declined notifications: owner reads/deletes; decliner may write their own uid doc
