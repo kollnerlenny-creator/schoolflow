@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v81';
+        const CURRENT_BUILD = 'schooly-v82';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v81') {
+                        if (k !== 'schooly-cache-v82') {
                             caches.delete(k);
                         }
                     });
@@ -3584,7 +3584,7 @@
                                     <div class="flex items-center gap-1.5 flex-wrap">
                                         <span class="font-black text-sm text-[#1f1b16] truncate">{{ m.displayName || 'Ohne Namen' }}</span>
                                         <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
-                                        <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Alt-Admin-Flag</span>
+                                        <span v-if="m.hasStaleUserAdminFlag || (Object.prototype.hasOwnProperty.call(m, 'isAdmin') && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
                                         <span v-else-if="isAdminEmailAddress(m.email)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Admin-Altlast</span>
                                         <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
                                     </div>
@@ -3593,13 +3593,17 @@
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 <button type="button" @click="toggleHideAdminMember(m)"
+                                        :aria-label="(hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Profil einblenden: ' : 'Profil ausblenden: ') + (m.displayName || m.uid)"
                                         class="px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
                                         :class="hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'bg-[#2d694c]/15 text-[#2d694c] hover:bg-[#2d694c]/25' : 'bg-amber-100 hover:bg-amber-200 text-amber-900'">
                                     {{ hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Einblenden' : 'Ausblenden' }}
                                 </button>
-                                <button type="button" @click="deleteAdminMember(m)" title="Öffentliches Profil löschen"
-                                        class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <button type="button" @click="deleteAdminMember(m)"
+                                        :aria-label="'Profil von ' + (m.displayName || m.uid) + ' dauerhaft löschen'"
+                                        title="Öffentliches Profil dauerhaft entfernen"
+                                        class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95 transition-all">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    <span>Löschen</span>
                                 </button>
                             </div>
                         </div>
@@ -9712,6 +9716,9 @@
                         <div v-if="adminMembersLoading && adminMembersList.length === 0" class="text-center py-4 text-xs font-bold text-[#6E665E]">
                             Lade Profile...
                         </div>
+                        <div v-else-if="adminMembersError" class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs font-semibold text-rose-800">
+                            {{ adminMembersError }}
+                        </div>
                         <div v-else-if="adminMembersList.length === 0" class="text-center py-4 bg-white/70 rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
                             Keine Profile gefunden.
                         </div>
@@ -9728,21 +9735,26 @@
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             <span class="font-black text-sm text-[#1f1b16] truncate">{{ m.displayName || 'Ohne Namen' }}</span>
                                             <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
-                                            <span v-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
+                                            <span v-if="m.hasStaleUserAdminFlag || (Object.prototype.hasOwnProperty.call(m, 'isAdmin') && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
+                                            <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
                                         </div>
                                         <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
                                     <button type="button" @click="toggleHideAdminMember(m)"
+                                            :aria-label="(hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Profil einblenden: ' : 'Profil ausblenden: ') + (m.displayName || m.uid)"
                                             :title="hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Wieder einblenden' : 'Aus Nutzerliste ausblenden'"
                                             class="px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
                                             :class="hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'bg-[#2d694c]/15 text-[#2d694c] hover:bg-[#2d694c]/25' : 'bg-amber-100 hover:bg-amber-200 text-amber-900'">
                                         {{ hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Einblenden' : 'Ausblenden' }}
                                     </button>
-                                    <button type="button" @click="deleteAdminMember(m)" title="Profil löschen"
-                                            class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                                    <button type="button" @click="deleteAdminMember(m)"
+                                            :aria-label="'Profil von ' + (m.displayName || m.uid) + ' dauerhaft löschen'"
+                                            title="Profil löschen"
+                                            class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-[11px] font-black flex items-center gap-1 cursor-pointer active:scale-95">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                                        <span>Löschen</span>
                                     </button>
                                 </div>
                             </div>
@@ -11201,7 +11213,12 @@
                 };
 
                 const pruneAdminAndHiddenProfiles = () => {
-                    allMembers.value = (allMembers.value || []).filter(m => m && m.uid && !isDemoProfile(m) && !isAdminProfile(m));
+                    const prevMembers = allMembers.value || [];
+                    const cleanMembers = prevMembers.filter(m => m && m.uid && !isDemoProfile(m) && !isAdminProfile(m));
+                    if (cleanMembers.length !== prevMembers.length) {
+                        allMembers.value = cleanMembers;
+                        try { localStorage.setItem('sf_cached_members', JSON.stringify(cleanMembers)); } catch (_) {}
+                    }
                     const prevFriends = friends.value || [];
                     const removed = prevFriends.filter(f => f && f.uid && (isDemoProfile(f) || isAdminProfile(f)));
                     const cleanF = prevFriends.filter(f => f && f.uid && !isDemoProfile(f) && !isAdminProfile(f));
@@ -11223,19 +11240,31 @@
                     }
                 };
 
-                const loadHiddenMemberUids = async () => {
+                let hiddenMemberUidsPromise = null;
+                const loadHiddenMemberUids = async ({ force = false } = {}) => {
+                    if (hiddenMemberUidsPromise && !force) return hiddenMemberUidsPromise;
+                    hiddenMemberUidsPromise = (async () => {
+                        try {
+                            const { getDoc: gDoc, getDocFromServer: gDocServer, doc: docFn } = window.__firestoreModule || {};
+                            if (!gDoc || !docFn || !auth.currentUser) return;
+                            const hidRef = docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__');
+                            const snap = (gDocServer && navigator.onLine !== false)
+                                ? await gDocServer(hidRef).catch(() => gDoc(hidRef))
+                                : await gDoc(hidRef);
+                            if (snap && snap.exists()) {
+                                const data = snap.data() || {};
+                                const nextSet = new Set(Array.isArray(data.uids) ? data.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
+                                hiddenMemberUids.value = nextSet;
+                                persistHiddenMemberUidsLocal(nextSet);
+                                pruneAdminAndHiddenProfiles();
+                            }
+                        } catch (_) {}
+                    })();
                     try {
-                        const { getDoc: gDoc, doc: docFn } = window.__firestoreModule || {};
-                        if (!gDoc || !docFn) return;
-                        const snap = await gDoc(docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__'));
-                        if (snap && snap.exists()) {
-                            const data = snap.data() || {};
-                            const nextSet = new Set(Array.isArray(data.uids) ? data.uids : []);
-                            hiddenMemberUids.value = nextSet;
-                            persistHiddenMemberUidsLocal(nextSet);
-                            pruneAdminAndHiddenProfiles();
-                        }
-                    } catch (_) {}
+                        await hiddenMemberUidsPromise;
+                    } finally {
+                        hiddenMemberUidsPromise = null;
+                    }
                 };
 
                 const DEFAULT_ANDROID_APK_URL = 'https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk';
@@ -11326,9 +11355,9 @@
                     if (!item || typeof item !== 'object') return false;
                     const uidStr = String(item.uid || item.id || '').trim();
                     const emailStr = String(item.email || '').trim().toLowerCase();
-                    const emailLocal = emailStr.split('@')[0];
                     const isAdminGmail = /^ko(e)?llnerlenny@(gmail|googlemail)\.com$/i.test(emailStr);
                     return Boolean(item.isAdmin)
+                        || Object.prototype.hasOwnProperty.call(item, 'isAdmin')
                         || Boolean(item.isHiddenFromMembers)
                         || (uidStr && (knownAdminUids.value.has(uidStr) || hiddenMemberUids.value.has(uidStr)))
                         || isAdminGmail;
@@ -11746,9 +11775,9 @@
                                 }
                             }
                         });
-                        if (list.length === 0 && existingReal.length > 0 && (fromCacheOnly || !profiles || profiles.length === 0)) {
+                        if (list.length === 0 && existingReal.length > 0 && fromCacheOnly) {
                             allMembers.value = existingReal;
-                            return; // Vorhandene echte Mitglieder niemals komplett leeren
+                            return; // Offline-Cache darf geladene echte Mitglieder nicht komplett leeren
                         }
                         allMembers.value = list;
                         try {
@@ -11798,11 +11827,10 @@
                             return;
                         }
 
-                        // Versteckte UIDs parallel & nicht-blockierend laden, danach Listen nachfiltern
+                        // Versteckte UIDs parallel laden, danach Listen & Cache nachfiltern
                         loadHiddenMemberUids().then(() => {
                             if (epoch !== allMembersLoadEpoch) return;
-                            allMembers.value = (allMembers.value || []).filter(m => !isDemoProfile(m) && !isAdminProfile(m));
-                            friends.value = (friends.value || []).filter(f => !isDemoProfile(f) && !isAdminProfile(f));
+                            pruneAdminAndHiddenProfiles();
                         }).catch(() => {});
 
                         const { onSnapshot: onSnap2, collection: col2, getDocs: getD2, getDocsFromServer: getD2Server } = window.__firestoreModule || {};
@@ -11824,8 +11852,8 @@
                                 : getD2(col2(db, 'publicProfiles'));
                             directMembersPromise.then(snap => {
                                 if (epoch !== allMembersLoadEpoch) return;
-                                if (snap && !snap.empty) {
-                                    const list = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
+                                if (snap) {
+                                    const list = snap.empty ? [] : snap.docs.map(d => ({ ...d.data(), uid: d.id }));
                                     updateMembersState(list, !!snap.metadata?.fromCache);
                                 }
                             }).catch(e => console.warn('[GradeFlow] getDocs publicProfiles notice:', e?.message || e))
@@ -11888,10 +11916,17 @@
                     }
                 };
 
-                // Schreibt/aktualisiert oeffentliches Profil bei jedem Login (niemals fuer Admin-Konten)
+                // Schreibt/aktualisiert oeffentliches Profil bei jedem Login (niemals fuer Admin- oder ausgeblendete Konten)
                 const ensurePublicProfile = async (uid) => {
                     if (!uid || navigator.onLine === false || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                    await loadHiddenMemberUids().catch(() => {});
                     if (isAdmin.value || isAdminAccountUser(auth.currentUser) || isAdminAccountUser(user.value) || knownAdminUids.value.has(uid) || hiddenMemberUids.value.has(uid)) {
+                        try {
+                            const { deleteDoc: delD, doc: docFn } = window.__firestoreModule || {};
+                            if (delD && docFn) {
+                                await delD(docFn(db, 'publicProfiles', uid)).catch(() => {});
+                            }
+                        } catch (_) {}
                         return;
                     }
                     try {
@@ -20576,16 +20611,20 @@
                     const adminUid = currentAdmin.uid;
 
                     try {
-                        const { collection: col, doc: docFn, getDocs: gd, getDoc: gDoc, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
+                        const { collection: col, doc: docFn, getDocs: gd, getDocsFromServer: gdServer, getDoc: gDoc, getDocFromServer: gDocServer, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
                         const adminUidSet = new Set([adminUid]);
-                        const staleNonLennyAdminUids = new Set();
+                        const staleNonLennyTestUids = new Set();
+                        const stalePurgePublicUids = new Set();
                         const otherUidSet = new Set();
 
                         if (col && docFn && gd && sd && dd) {
                             let hiddenSet = new Set(hiddenMemberUids.value);
                             if (gDoc) {
                                 try {
-                                    const hidSnap = await gDoc(docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__'));
+                                    const hidRef = docFn(db, 'inviteCodes', '__HIDDEN_PROFILES__');
+                                    const hidSnap = (gDocServer && navigator.onLine !== false)
+                                        ? await gDocServer(hidRef).catch(() => gDoc(hidRef))
+                                        : await gDoc(hidRef);
                                     if (hidSnap && hidSnap.exists() && Array.isArray(hidSnap.data()?.uids)) {
                                         hidSnap.data().uids.forEach((u) => { if (typeof u === 'string' && u.trim()) hiddenSet.add(u.trim()); });
                                     }
@@ -20593,15 +20632,22 @@
                             }
 
                             try {
-                                const profSnap = await gd(col(db, 'publicProfiles'));
+                                const profSnap = (gdServer && navigator.onLine !== false)
+                                    ? await gdServer(col(db, 'publicProfiles')).catch(() => gd(col(db, 'publicProfiles')))
+                                    : await gd(col(db, 'publicProfiles'));
                                 profSnap.forEach((pDoc) => {
                                     const data = pDoc.data() || {};
                                     const pUid = pDoc.id;
+                                    const hasAdminProp = Object.prototype.hasOwnProperty.call(data, 'isAdmin');
                                     if (pUid === adminUid || isAdminEmailAddress(data.email)) {
                                         adminUidSet.add(pUid);
-                                    } else if (data.isAdmin === true) {
-                                        staleNonLennyAdminUids.add(pUid);
-                                        otherUidSet.add(pUid);
+                                    } else if (data.isAdmin === true || hasAdminProp || data.isHiddenFromMembers === true) {
+                                        staleNonLennyTestUids.add(pUid);
+                                        if (hasAdminProp) {
+                                            stalePurgePublicUids.add(pUid);
+                                        } else {
+                                            otherUidSet.add(pUid);
+                                        }
                                     } else if (pUid) {
                                         otherUidSet.add(pUid);
                                     }
@@ -20622,7 +20668,7 @@
                                 });
                             } catch (_) {}
 
-                            adminUidSet.forEach((aUid) => {
+                            [...adminUidSet, ...staleNonLennyTestUids].forEach((aUid) => {
                                 hiddenSet.add(aUid);
                                 addKnownAdminUid(aUid);
                             });
@@ -20639,29 +20685,29 @@
                             } catch (_) {}
 
                             let profileDeleteOk = true;
-                            for (const aUid of adminUidSet) {
+                            for (const aUid of [...adminUidSet, ...stalePurgePublicUids]) {
                                 try { await dd(docFn(db, 'publicProfiles', aUid)); } catch (_) { profileDeleteOk = false; }
                             }
 
-                            for (const staleUid of staleNonLennyAdminUids) {
-                                try {
-                                    if (ud) await ud(docFn(db, 'publicProfiles', staleUid), { isAdmin: false });
-                                } catch (_) {}
+                            for (const staleUid of staleNonLennyTestUids) {
                                 try {
                                     if (ud) await ud(docFn(db, 'users', staleUid), { isAdmin: false, updatedAt: new Date().toISOString() });
                                 } catch (_) {}
                             }
 
-                            const otherUids = Array.from(otherUidSet).filter((u) => u && !adminUidSet.has(u));
+                            const unlinkTargetUids = Array.from(new Set([...adminUidSet, ...stalePurgePublicUids]));
+                            const otherUids = Array.from(otherUidSet).filter((u) => u && !adminUidSet.has(u) && !stalePurgePublicUids.has(u));
                             const chunkSize = 15;
                             for (let i = 0; i < otherUids.length; i += chunkSize) {
                                 const chunk = otherUids.slice(i, i + chunkSize);
                                 await Promise.allSettled(
                                     chunk.flatMap((oUid) =>
-                                        Array.from(adminUidSet).flatMap((aUid) => [
+                                        unlinkTargetUids.flatMap((aUid) => [
                                             dd(docFn(db, 'users', oUid, 'friends', aUid)).catch(() => {}),
                                             dd(docFn(db, 'users', oUid, 'sentRequests', aUid)).catch(() => {}),
                                             dd(docFn(db, 'users', oUid, 'declinedRequests', aUid)).catch(() => {}),
+                                            dd(docFn(db, 'users', oUid, 'notifications', 'fr_' + aUid)).catch(() => {}),
+                                            dd(docFn(db, 'users', oUid, 'notifications', 'fa_' + aUid)).catch(() => {}),
                                         ])
                                     )
                                 );
@@ -20706,8 +20752,9 @@
                         if (manual) {
                             if (apiRes.ok || autoAdminPurgeDoneUid === adminUid) {
                                 const demotedCount = Number(apiRes.data?.demotedNonAdminUids || 0);
-                                adminCleanupMsg.value = demotedCount > 0
-                                    ? `Bereinigt ✓ Altlasten entfernt & ${demotedCount} fremdes Admin-Flag zurückgesetzt.`
+                                const removedProfiles = Number(apiRes.data?.removedPublicProfiles || 0);
+                                adminCleanupMsg.value = (demotedCount > 0 || removedProfiles > 0)
+                                    ? `Bereinigt ✓ ${removedProfiles} Alt-Profil(e) & Vergleichsdaten dauerhaft entfernt.`
                                     : 'Admin-Konto bereinigt ✓ Öffentliches Profil & alte Test-/Vergleichsdaten wurden entfernt.';
                                 showToast('Admin-Konto bereinigt ✓');
                             } else {
@@ -20809,24 +20856,27 @@
                             return;
                         }
 
-                        await loadHiddenMemberUids();
-                        const { collection: col, getDocs: gd } = window.__firestoreModule || {};
+                        await loadHiddenMemberUids({ force: true });
+                        const { collection: col, getDocs: gd, getDocsFromServer: gdServer } = window.__firestoreModule || {};
                         if (gd && col) {
-                            const snap = await gd(col(db, 'publicProfiles'));
+                            const snap = (gdServer && navigator.onLine !== false)
+                                ? await gdServer(col(db, 'publicProfiles')).catch(() => gd(col(db, 'publicProfiles')))
+                                : await gd(col(db, 'publicProfiles'));
                             const list = [];
                             snap.forEach(docSnap => {
                                 const data = docSnap.data() || {};
+                                const hasAdminProp = Object.prototype.hasOwnProperty.call(data, 'isAdmin');
                                 list.push({
                                     ...data,
                                     uid: docSnap.id,
-                                    hasStaleUserAdminFlag: Boolean(data.isAdmin === true) && !isAdminEmailAddress(data.email)
+                                    hasStaleUserAdminFlag: Boolean(hasAdminProp || data.isHiddenFromMembers === true) && !isAdminEmailAddress(data.email)
                                 });
                             });
                             adminMembersList.value = list.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
                         }
                     } catch (err) {
                         console.error('Fetch admin members error:', err);
-                        adminMembersError.value = 'Öffentliche Profile konnten nicht geladen werden.';
+                        adminMembersError.value = buildAdminPermissionHint('Öffentliche Profile konnten nicht geladen werden.');
                     } finally {
                         adminMembersLoading.value = false;
                         nextTick(refreshIcons);
@@ -20835,6 +20885,7 @@
 
                 const toggleHideAdminMember = async (member) => {
                     if (!member || !member.uid) return;
+                    adminMembersError.value = '';
                     const nextSet = new Set(hiddenMemberUids.value);
                     const currentlyHidden = nextSet.has(member.uid) || Boolean(member.isHiddenFromMembers);
                     const wantHide = !currentlyHidden;
@@ -20844,28 +20895,31 @@
                     persistHiddenMemberUidsLocal(nextSet);
 
                     let saved = false;
-                    try {
-                        const { doc: d, setDoc: sd } = window.__firestoreModule || {};
-                        if (sd && d) {
-                            await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
-                                uids: Array.from(nextSet),
-                                updatedAt: new Date().toISOString()
-                            }, { merge: true });
-                            try {
-                                await sd(d(db, 'publicProfiles', member.uid), {
-                                    isHiddenFromMembers: wantHide
-                                }, { merge: true });
-                            } catch (_) {}
-                            saved = true;
-                        }
-                    } catch (_) {}
-
-                    if (!saved) {
-                        const apiRes = await callAdminServerApi('admin_toggle_hide_member', { targetUid: member.uid, hide: wantHide });
-                        if (apiRes.ok) saved = true;
+                    const apiRes = await callAdminServerApi('admin_toggle_hide_member', { targetUid: member.uid, hide: wantHide });
+                    if (apiRes.ok) {
+                        saved = true;
                     }
 
                     if (!saved) {
+                        try {
+                            const { doc: d, setDoc: sd } = window.__firestoreModule || {};
+                            if (sd && d) {
+                                await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
+                                    uids: Array.from(nextSet),
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true });
+                                try {
+                                    await sd(d(db, 'publicProfiles', member.uid), {
+                                        isHiddenFromMembers: wantHide
+                                    }, { merge: true });
+                                } catch (_) {}
+                                saved = true;
+                            }
+                        } catch (_) {}
+                    }
+
+                    if (!saved) {
+                        adminMembersError.value = buildAdminPermissionHint('Status konnte nicht gespeichert werden (Berechtigung fehlt – bitte aktualisierte firestore.rules veröffentlichen).');
                         showToast('Konnte nicht gespeichert werden (Berechtigung fehlt)');
                         await fetchAdminMembers();
                         return;
@@ -20889,6 +20943,7 @@
 
                 const deleteAdminMember = async (member) => {
                     if (!member || !member.uid) return;
+                    adminMembersError.value = '';
                     const nextSet = new Set(hiddenMemberUids.value);
                     nextSet.add(member.uid);
                     hiddenMemberUids.value = nextSet;
@@ -20900,25 +20955,46 @@
                     try { localStorage.setItem('sf_cached_members', JSON.stringify(allMembers.value)); } catch (_) {}
 
                     let deletedOk = false;
-                    try {
-                        const { doc: d, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
-                        if (sd && d && dd) {
-                            await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
-                                uids: Array.from(nextSet),
-                                updatedAt: new Date().toISOString()
-                            }, { merge: true });
-                            await dd(d(db, 'publicProfiles', member.uid));
-                            deletedOk = true;
-                        }
-                    } catch (_) {}
-
-                    if (!deletedOk) {
-                        const apiRes = await callAdminServerApi('admin_delete_member', { targetUid: member.uid });
-                        if (apiRes.ok) deletedOk = true;
+                    const apiRes = await callAdminServerApi('admin_delete_member', { targetUid: member.uid });
+                    if (apiRes.ok) {
+                        deletedOk = true;
                     }
 
                     if (!deletedOk) {
-                        showToast('Löschen blockiert – bitte E-Mail bestätigen oder firestore.rules aktualisieren.');
+                        try {
+                            const { doc: d, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
+                            if (sd && d && dd) {
+                                await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
+                                    uids: Array.from(nextSet),
+                                    updatedAt: new Date().toISOString()
+                                }, { merge: true });
+                                await dd(d(db, 'publicProfiles', member.uid));
+                                if (ud && !isAdminEmailAddress(member.email)) {
+                                    await ud(d(db, 'users', member.uid), {
+                                        isAdmin: false,
+                                        updatedAt: new Date().toISOString()
+                                    }).catch(() => {});
+                                }
+                                const otherUids = (adminMembersList.value || [])
+                                    .map((m) => m?.uid)
+                                    .filter((u) => u && u !== member.uid);
+                                for (const oUid of otherUids) {
+                                    await Promise.allSettled([
+                                        dd(d(db, 'users', oUid, 'friends', member.uid)).catch(() => {}),
+                                        dd(d(db, 'users', oUid, 'sentRequests', member.uid)).catch(() => {}),
+                                        dd(d(db, 'users', oUid, 'declinedRequests', member.uid)).catch(() => {}),
+                                        dd(d(db, 'users', oUid, 'notifications', 'fr_' + member.uid)).catch(() => {}),
+                                        dd(d(db, 'users', oUid, 'notifications', 'fa_' + member.uid)).catch(() => {}),
+                                    ]);
+                                }
+                                deletedOk = true;
+                            }
+                        } catch (_) {}
+                    }
+
+                    if (!deletedOk) {
+                        adminMembersError.value = buildAdminPermissionHint('Profil konnte nicht gelöscht werden – bitte E-Mail bestätigen oder die aktualisierte firestore.rules in der Firebase Console veröffentlichen.');
+                        showToast('Löschen blockiert – Berechtigung fehlt.');
                         await fetchAdminMembers();
                         return;
                     }

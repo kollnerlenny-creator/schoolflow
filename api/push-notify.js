@@ -20,8 +20,10 @@ import {
 } from './_rate-limit.js';
 import {
   isAdminEmailAddress,
+  hasAnyAdminFlag,
   isAdminDocRecord,
   isTrueAdminAccountDoc,
+  isStaleTestAdminProfile,
   isCallerAdmin,
 } from './_admin-auth.js';
 
@@ -389,22 +391,21 @@ export default async function handler(req, res) {
       }
       const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
         firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
-        firestoreListCollection(projectId, accessToken, 'users').catch(() => []),
+        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
       ]);
-      const staleAdminUserUids = new Set();
+      const userDocByUid = new Map();
       for (const uDoc of userDocs) {
-        if (uDoc?.id && uDoc.isAdmin === true && !isAdminEmailAddress(uDoc.email)) {
-          staleAdminUserUids.add(uDoc.id);
-        }
+        if (uDoc?.id) userDocByUid.set(uDoc.id, uDoc);
       }
       const members = profileDocs
         .map((p) => {
           const { id, ...rest } = p;
+          const matchedUserDoc = userDocByUid.get(id);
           return {
             ...rest,
             uid: id,
-            hasStaleUserAdminFlag: Boolean(rest.isAdmin === true || staleAdminUserUids.has(id)) && !isAdminEmailAddress(rest.email),
+            hasStaleUserAdminFlag: isStaleTestAdminProfile(matchedUserDoc, rest),
           };
         })
         .sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
@@ -443,7 +444,13 @@ export default async function handler(req, res) {
       if (!/^[A-Za-z0-9_-]{6,128}$/.test(targetUid)) {
         return res.status(400).json({ error: 'INVALID_UID' });
       }
-      const hiddenDoc = await firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null);
+      const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
+      const [hiddenDoc, profileDocs, userDocs, targetUserDoc] = await Promise.all([
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
+        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
+        firestoreGetDoc(projectId, accessToken, `users/${targetUid}`).catch(() => null),
+      ]);
       const nextSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
       nextSet.add(targetUid);
       await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
@@ -451,13 +458,34 @@ export default async function handler(req, res) {
         updatedAt: new Date().toISOString(),
       });
       await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${targetUid}`).catch(() => {});
-      const targetUserDoc = await firestoreGetDoc(projectId, accessToken, `users/${targetUid}`).catch(() => null);
-      if (targetUserDoc && targetUserDoc.isAdmin === true && !isAdminEmailAddress(targetUserDoc.email)) {
+      if (targetUserDoc && hasAnyAdminFlag(targetUserDoc) && !isAdminEmailAddress(targetUserDoc.email)) {
         await firestorePatchFields(projectId, accessToken, `users/${targetUid}`, {
           isAdmin: false,
           updatedAt: new Date().toISOString(),
         }).catch(() => {});
       }
+
+      const otherUids = Array.from(
+        new Set(
+          [...profileDocs, ...userDocs]
+            .map((d) => String(d?.id || '').trim())
+            .filter((uid) => uid && validUidRe.test(uid) && uid !== targetUid)
+        )
+      );
+      const batchSize = 15;
+      for (let i = 0; i < otherUids.length; i += batchSize) {
+        const batch = otherUids.slice(i, i + batchSize);
+        await Promise.allSettled(
+          batch.flatMap((otherUid) => [
+            firestoreDeleteDoc(projectId, accessToken, `users/${otherUid}/friends/${targetUid}`).catch(() => {}),
+            firestoreDeleteDoc(projectId, accessToken, `users/${otherUid}/sentRequests/${targetUid}`).catch(() => {}),
+            firestoreDeleteDoc(projectId, accessToken, `users/${otherUid}/declinedRequests/${targetUid}`).catch(() => {}),
+            firestoreDeleteDoc(projectId, accessToken, `users/${otherUid}/notifications/fr_${targetUid}`).catch(() => {}),
+            firestoreDeleteDoc(projectId, accessToken, `users/${otherUid}/notifications/fa_${targetUid}`).catch(() => {}),
+          ])
+        );
+      }
+
       return res.status(200).json({ ok: true, hiddenUids: Array.from(nextSet) });
     }
 
@@ -473,52 +501,69 @@ export default async function handler(req, res) {
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
       ]);
 
-      const adminUidSet = new Set([caller.uid]);
-      const staleNonLennyAdminUids = new Set();
-      for (const docItem of [...profileDocs, ...userDocs]) {
-        const uid = String(docItem?.id || '').trim();
+      const docsByUid = new Map();
+      for (const pDoc of profileDocs) {
+        const uid = String(pDoc?.id || '').trim();
         if (!uid || !validUidRe.test(uid)) continue;
-        if (isTrueAdminAccountDoc(docItem)) {
+        docsByUid.set(uid, { ...(docsByUid.get(uid) || {}), profileDoc: pDoc });
+      }
+      for (const uDoc of userDocs) {
+        const uid = String(uDoc?.id || '').trim();
+        if (!uid || !validUidRe.test(uid)) continue;
+        docsByUid.set(uid, { ...(docsByUid.get(uid) || {}), userDoc: uDoc });
+      }
+
+      const adminUidSet = new Set([caller.uid]);
+      const staleNonLennyTestUids = new Set();
+      const stalePurgePublicUids = new Set();
+
+      for (const [uid, pair] of docsByUid.entries()) {
+        const { userDoc, profileDoc } = pair;
+        if (uid === caller.uid || isTrueAdminAccountDoc(userDoc) || isTrueAdminAccountDoc(profileDoc)) {
           adminUidSet.add(uid);
-        } else if (docItem?.isAdmin === true && uid !== caller.uid) {
-          // Ehemalige Test-/Schülerkonten (z. B. Jonas), die fälschlich isAdmin: true hatten, konsequent entmachten
-          staleNonLennyAdminUids.add(uid);
+          continue;
+        }
+        if (isStaleTestAdminProfile(userDoc, profileDoc)) {
+          staleNonLennyTestUids.add(uid);
+          if (hasAnyAdminFlag(userDoc) || hasAnyAdminFlag(profileDoc)) {
+            stalePurgePublicUids.add(uid);
+          }
         }
       }
 
       const existingHidden = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
-      const nextHidden = Array.from(new Set([...existingHidden, ...adminUidSet]));
+      const nextHidden = Array.from(new Set([...existingHidden, ...adminUidSet, ...staleNonLennyTestUids]));
       await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
         uids: nextHidden,
         updatedAt: new Date().toISOString(),
       });
 
       let demotedNonAdminUids = 0;
-      for (const staleUid of staleNonLennyAdminUids) {
-        await firestorePatchFields(projectId, accessToken, `users/${staleUid}`, {
-          isAdmin: false,
-          updatedAt: new Date().toISOString(),
-        }).catch(() => {});
-        const hasStalePublic = profileDocs.some((p) => p?.id === staleUid && (p.isAdmin === true || !p.email));
-        if (hasStalePublic) {
-          await firestorePatchFields(projectId, accessToken, `publicProfiles/${staleUid}`, {
-            isAdmin: false,
-          }).catch(() => {});
-        }
-        demotedNonAdminUids += 1;
-      }
-
-      const allUserUidSet = new Set();
-      for (const docItem of [...profileDocs, ...userDocs]) {
-        const uid = String(docItem?.id || '').trim();
-        if (uid && validUidRe.test(uid) && !adminUidSet.has(uid)) {
-          allUserUidSet.add(uid);
-        }
-      }
-
       let removedPublicProfiles = 0;
       let removedOwnStudentDocs = 0;
       let removedOtherUserLinks = 0;
+
+      for (const staleUid of staleNonLennyTestUids) {
+        const pair = docsByUid.get(staleUid) || {};
+        if (pair.userDoc && pair.userDoc.isAdmin === true) {
+          await firestorePatchFields(projectId, accessToken, `users/${staleUid}`, {
+            isAdmin: false,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+          demotedNonAdminUids += 1;
+        }
+        if (stalePurgePublicUids.has(staleUid) && pair.profileDoc) {
+          await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${staleUid}`).catch(() => {});
+          removedPublicProfiles += 1;
+        }
+      }
+
+      const allUserUidSet = new Set();
+      for (const uid of docsByUid.keys()) {
+        if (!adminUidSet.has(uid) && !stalePurgePublicUids.has(uid)) {
+          allUserUidSet.add(uid);
+        }
+      }
 
       const ownSubcols = ['friends', 'sentRequests', 'declinedRequests', 'notifications', 'subjects', 'subjects_lower', 'tasks', 'abitur', 'settings'];
       for (const adminUid of adminUidSet) {
@@ -542,19 +587,20 @@ export default async function handler(req, res) {
         }).catch(() => {});
       }
 
+      const unlinkTargetUids = Array.from(new Set([...adminUidSet, ...stalePurgePublicUids]));
       const otherUids = Array.from(allUserUidSet);
       const batchSize = 15;
       for (let i = 0; i < otherUids.length; i += batchSize) {
         const batch = otherUids.slice(i, i + batchSize);
         await Promise.allSettled(
           batch.flatMap((otherUid) =>
-            Array.from(adminUidSet).flatMap((adminUid) => {
+            unlinkTargetUids.flatMap((targetUid) => {
               const paths = [
-                `users/${otherUid}/friends/${adminUid}`,
-                `users/${otherUid}/sentRequests/${adminUid}`,
-                `users/${otherUid}/declinedRequests/${adminUid}`,
-                `users/${otherUid}/notifications/fr_${adminUid}`,
-                `users/${otherUid}/notifications/fa_${adminUid}`,
+                `users/${otherUid}/friends/${targetUid}`,
+                `users/${otherUid}/sentRequests/${targetUid}`,
+                `users/${otherUid}/declinedRequests/${targetUid}`,
+                `users/${otherUid}/notifications/fr_${targetUid}`,
+                `users/${otherUid}/notifications/fa_${targetUid}`,
               ];
               return paths.map(async (p) => {
                 const existing = await firestoreGetDoc(projectId, accessToken, p).catch(() => null);
@@ -571,6 +617,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         cleanedAdminUids: Array.from(adminUidSet),
+        cleanedStaleTestUids: Array.from(stalePurgePublicUids),
         demotedNonAdminUids,
         removedPublicProfiles,
         removedOwnStudentDocs,

@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v81';
+const CACHE_NAME = 'schooly-cache-v82';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 

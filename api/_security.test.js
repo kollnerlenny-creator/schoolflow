@@ -11,7 +11,9 @@ import {
 } from './_rate-limit.js';
 import {
   isAdminEmailAddress,
+  hasAnyAdminFlag,
   isTrueAdminAccountDoc,
+  isStaleTestAdminProfile,
   isCallerAdmin,
 } from './_admin-auth.js';
 
@@ -103,4 +105,25 @@ test('isAdminEmailAddress and isCallerAdmin strictly allow verified admin gmail 
   assert.equal(isCallerAdmin({ uid: 'u3', email: 'jonas@gmail.com', emailVerified: true, isAdminClaim: false }), false);
   assert.equal(isTrueAdminAccountDoc({ id: 'jonasUid', email: 'jonas@gmail.com', isAdmin: true }), false);
   assert.equal(isTrueAdminAccountDoc({ id: 'lennyUid', email: 'kollnerlenny@gmail.com' }), true);
+});
+
+test('isStaleTestAdminProfile detects both active and previously demoted test/admin profiles without matching regular students', () => {
+  const activeStaleUser = { id: 'jonasUid', isAdmin: true, email: '' };
+  const demotedStaleUser = { id: 'jonasUid', isAdmin: false, updatedAt: '2026-12-06T00:00:00Z' };
+  const demotedStalePublic = { id: 'jonasUid', displayName: 'Jonas', currentClass: 11, isAdmin: false };
+  const hiddenPublic = { id: 'hiddenUid', displayName: 'Hidden', isHiddenFromMembers: true };
+  const normalStudentUser = { id: 'studentUid', email: 'max@example.com' };
+  const normalStudentPublic = { id: 'studentUid', displayName: 'Max', email: 'max@example.com', currentClass: 11 };
+  const trueAdminDoc = { id: 'lennyUid', email: 'kollnerlenny@gmail.com', isAdmin: true };
+
+  assert.equal(hasAnyAdminFlag(demotedStalePublic), true);
+  assert.equal(hasAnyAdminFlag(normalStudentPublic), false);
+
+  assert.equal(isStaleTestAdminProfile(activeStaleUser, null), true);
+  assert.equal(isStaleTestAdminProfile(demotedStaleUser, normalStudentPublic), true);
+  assert.equal(isStaleTestAdminProfile(null, demotedStalePublic), true);
+  assert.equal(isStaleTestAdminProfile(null, hiddenPublic), true);
+
+  assert.equal(isStaleTestAdminProfile(normalStudentUser, normalStudentPublic), false);
+  assert.equal(isStaleTestAdminProfile(trueAdminDoc, null), false);
 });
