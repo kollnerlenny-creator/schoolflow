@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v83';
+        const CURRENT_BUILD = 'schooly-v84';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -3566,15 +3566,21 @@
                     <p v-if="adminCleanupMsg" class="text-xs font-bold text-[#2d694c] bg-[#2d694c]/10 border border-[#2d694c]/20 py-2.5 px-3.5 rounded-xl">
                         {{ adminCleanupMsg }}
                     </p>
+                    <p v-if="adminMembersAuthVerified === true" class="text-[11px] font-bold text-[#2d694c] bg-[#f4ece4]/70 border border-[#ede3d8] py-2 px-3 rounded-xl">
+                        Mit Firebase Authentication abgeglichen ✓ Es werden ausschließlich wirklich registrierte, aktive Konten angezeigt.
+                    </p>
+                    <p v-else-if="adminMembersAuthVerified === false" class="text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 py-2 px-3 rounded-xl">
+                        Hinweis: Live-Abgleich mit Firebase Authentication derzeit nicht aktiv – es werden nur gespeicherte öffentliche Profile angezeigt.
+                    </p>
 
                     <div v-if="adminMembersLoading && adminMembersList.length === 0" class="text-center py-6 text-xs font-bold text-[#6E665E]">
-                        Lade öffentliche Profile...
+                        Lade registrierte Nutzer...
                     </div>
                     <div v-else-if="adminMembersError" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs font-semibold text-rose-800">
                         {{ adminMembersError }}
                     </div>
                     <div v-else-if="adminMembersList.length === 0" class="text-center py-6 bg-[#f7f3eb] rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
-                        Keine öffentlichen Profile gefunden.
+                        Keine registrierten Schülerprofile gefunden.
                     </div>
                     <div v-else class="space-y-2 max-h-80 overflow-y-auto pr-1">
                         <div v-for="m in adminMembersList" :key="m.uid"
@@ -3592,7 +3598,8 @@
                                         <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin === true && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
                                         <span v-else-if="isAdminEmailAddress(m.email)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Admin-Altlast</span>
                                         <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
-                                        <span v-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
+                                        <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Onboarding offen</span>
+                                        <span v-else-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
                                     </div>
                                     <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                 </div>
@@ -9726,13 +9733,13 @@
                         </div>
 
                         <div v-if="adminMembersLoading && adminMembersList.length === 0" class="text-center py-4 text-xs font-bold text-[#6E665E]">
-                            Lade Profile...
+                            Lade registrierte Nutzer...
                         </div>
                         <div v-else-if="adminMembersError" class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs font-semibold text-rose-800">
                             {{ adminMembersError }}
                         </div>
                         <div v-else-if="adminMembersList.length === 0" class="text-center py-4 bg-white/70 rounded-2xl border border-[#ede3d8] text-xs font-bold text-[#6E665E]">
-                            Keine Profile gefunden.
+                            Keine registrierten Nutzer gefunden.
                         </div>
                         <div v-else class="space-y-2 max-h-64 overflow-y-auto pr-1">
                             <div v-for="m in adminMembersList" :key="m.uid"
@@ -9749,7 +9756,8 @@
                                             <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
                                             <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin === true && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
                                             <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
-                                            <span v-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
+                                            <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Onboarding offen</span>
+                                            <span v-else-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
                                         </div>
                                         <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                     </div>
@@ -11192,14 +11200,21 @@
                     const cls = String(person.currentClass || '').toLowerCase();
                     return name.includes(q) || cls.includes(q);
                 };
+                const registeredAuthUids = ref(new Set());
+                const registeredAuthVerified = ref(false);
+                const isUnregisteredAuthUid = (uidStr) => {
+                    if (!uidStr || !registeredAuthVerified.value || registeredAuthUids.value.size === 0) return false;
+                    return !registeredAuthUids.value.has(uidStr);
+                };
+
                 const filteredAllMembers = computed(() => {
                     const q = memberSearchQuery.value.trim().toLowerCase();
                     return (allMembers.value || []).filter(m =>
-                        !isDemoProfile(m) && !isAdminProfile(m) && !knownAdminUids.value.has(m?.uid) && !hiddenMemberUids.value.has(m?.uid) && matchesMemberSearch(m, q)
+                        !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m?.uid) && !knownAdminUids.value.has(m?.uid) && !hiddenMemberUids.value.has(m?.uid) && matchesMemberSearch(m, q)
                     );
                 });
                 const comparableFriends = computed(() => {
-                    return (friends.value || []).filter(f => f && f.uid && !isDemoProfile(f) && !isHardAdminProfile(f));
+                    return (friends.value || []).filter(f => f && f.uid && !isDemoProfile(f) && !isHardAdminProfile(f) && !isUnregisteredAuthUid(f.uid));
                 });
                 const filteredFriends = computed(() => {
                     const q = memberSearchQuery.value.trim().toLowerCase();
@@ -11227,14 +11242,14 @@
 
                 const pruneAdminAndHiddenProfiles = () => {
                     const prevMembers = allMembers.value || [];
-                    const cleanMembers = prevMembers.filter(m => m && m.uid && !isDemoProfile(m) && !isAdminProfile(m));
+                    const cleanMembers = prevMembers.filter(m => m && m.uid && !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m.uid));
                     if (cleanMembers.length !== prevMembers.length) {
                         allMembers.value = cleanMembers;
                         try { localStorage.setItem('sf_cached_members', JSON.stringify(cleanMembers)); } catch (_) {}
                     }
                     const prevFriends = friends.value || [];
-                    const removed = prevFriends.filter(f => f && f.uid && (isDemoProfile(f) || isHardAdminProfile(f)));
-                    const cleanF = prevFriends.filter(f => f && f.uid && !isDemoProfile(f) && !isHardAdminProfile(f));
+                    const removed = prevFriends.filter(f => f && f.uid && (isDemoProfile(f) || isHardAdminProfile(f) || isUnregisteredAuthUid(f.uid)));
+                    const cleanF = prevFriends.filter(f => f && f.uid && !isDemoProfile(f) && !isHardAdminProfile(f) && !isUnregisteredAuthUid(f.uid));
                     if (cleanF.length !== prevFriends.length) {
                         friends.value = cleanF;
                         const uid = user.value?.uid || auth.currentUser?.uid;
@@ -11243,14 +11258,14 @@
                             const { deleteDoc: delD, doc: docFn } = window.__firestoreModule || {};
                             if (delD && docFn) {
                                 removed.forEach((rf) => {
-                                    if (isDemoProfile(rf) || rf.isAdmin === true || isAdminEmailAddress(rf.email)) {
+                                    if (isDemoProfile(rf) || rf.isAdmin === true || isAdminEmailAddress(rf.email) || isUnregisteredAuthUid(rf.uid)) {
                                         delD(docFn(db, 'users', uid, 'friends', rf.uid)).catch(() => {});
                                     }
                                 });
                             }
                         }
                     }
-                    if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isHardAdminProfile(selectedFriend.value))) {
+                    if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isHardAdminProfile(selectedFriend.value) || isUnregisteredAuthUid(selectedFriend.value.uid))) {
                         selectedFriend.value = cleanF[0] || null;
                     }
                 };
@@ -11758,6 +11773,51 @@
                 let allMembersLoadEpoch = 0;
                 let friendsLoadEpoch = 0;
 
+                const syncRegisteredMembersFromServer = async (uid) => {
+                    try {
+                        const cur = auth?.currentUser;
+                        if (!cur || cur.uid !== uid || navigator.onLine === false) return false;
+                        const idToken = await cur.getIdToken();
+                        const res = await fetch('/api/push-notify', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${idToken}`
+                            },
+                            body: JSON.stringify({ action: 'list_registered_members' })
+                        });
+                        if (!res.ok) return false;
+                        const data = await res.json().catch(() => null);
+                        if (!data || !data.ok) return false;
+                        if (data.authVerified && Array.isArray(data.registeredUids)) {
+                            registeredAuthUids.value = new Set(data.registeredUids);
+                            registeredAuthVerified.value = true;
+                        }
+                        if (Array.isArray(data.members)) {
+                            const cleanServerMembers = data.members.filter(m =>
+                                m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m.uid)
+                            );
+                            allMembers.value = cleanServerMembers;
+                            try {
+                                const compactList = cleanServerMembers.map(m => ({
+                                    ...m,
+                                    photoUrl: (typeof m.photoUrl === 'string' && m.photoUrl.startsWith('data:') && m.photoUrl.length > 45000) ? '' : (m.photoUrl || '')
+                                }));
+                                const serialized = JSON.stringify(compactList);
+                                if (serialized.length < 400000) {
+                                    localStorage.setItem('sf_cached_members', serialized);
+                                }
+                            } catch (_) {}
+                        }
+                        pruneAdminAndHiddenProfiles();
+                        enrichFriendProfiles();
+                        refreshIcons();
+                        return true;
+                    } catch (_) {
+                        return false;
+                    }
+                };
+
                 // Alle registrierten Nutzer laden (außer den aktuell angemeldeten Nutzer selbst)
                 const loadAllMembers = async (uid, { force = false } = {}) => {
                     if (!uid && user.value && user.value.uid) uid = user.value.uid;
@@ -11769,15 +11829,15 @@
                             if (p && p.uid && isHardAdminProfile(p)) addKnownAdminUid(p.uid);
                         });
                         pruneAdminAndHiddenProfiles();
-                        let list = (profiles || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m));
-                        const existingReal = (allMembers.value || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m));
+                        let list = (profiles || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m.uid));
+                        const existingReal = (allMembers.value || []).filter(m => m && m.uid && m.uid !== uid && !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m.uid));
                         if (list.length === 0 && existingReal.length > 0 && fromCacheOnly) {
                             allMembers.value = existingReal;
                             return; // Niemals gecachte echte Mitglieder durch leeren Offline-Snapshot überschreiben
                         }
-                        // Falls bereits echte Freunde existieren, sicherstellen, dass sie in list sind (außer Admins)
+                        // Falls bereits echte registrierte Freunde existieren, sicherstellen, dass sie in list sind (außer Admins/Unregistrierte)
                         (friends.value || []).forEach(f => {
-                            if (f && f.uid && f.uid !== uid && !isDemoProfile(f) && !isAdminProfile(f)) {
+                            if (f && f.uid && f.uid !== uid && !isDemoProfile(f) && !isAdminProfile(f) && !isUnregisteredAuthUid(f.uid)) {
                                 const idx = list.findIndex(m => m.uid === f.uid);
                                 if (idx === -1) {
                                     list.push({
@@ -11851,11 +11911,12 @@
                             return;
                         }
 
-                        // Versteckte UIDs parallel laden, danach Listen & Cache nachfiltern
+                        // Versteckte UIDs & mit Firebase Auth abgeglichene Mitgliederliste parallel laden
                         loadHiddenMemberUids().then(() => {
                             if (epoch !== allMembersLoadEpoch) return;
                             pruneAdminAndHiddenProfiles();
                         }).catch(() => {});
+                        syncRegisteredMembersFromServer(uid).catch(() => {});
 
                         const { onSnapshot: onSnap2, collection: col2, getDocs: getD2, getDocsFromServer: getD2Server } = window.__firestoreModule || {};
                         if (!onSnap2) {
@@ -12019,6 +12080,7 @@
                     const toProbe = Array.from(candidatesByUid.keys()).filter(cUid => {
                         if (friendUidSet.has(cUid)) return false;
                         if (pendingRemovedFriendsMap.has(cUid)) return false;
+                        if (isUnregisteredAuthUid(cUid)) return false;
                         return !checkedSymmetricFriendCandidates.has(`${uid}:${cUid}`);
                     });
                     if (toProbe.length === 0) return;
@@ -12116,9 +12178,9 @@
                             const now = Date.now();
                             const fromServerConfirmed = !snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites;
                             const rawFriends = snap.docs.map(d => ({ ...d.data(), uid: d.id }));
-                            const invalidFriends = rawFriends.filter(f => isDemoProfile(f) || isHardAdminProfile(f));
+                            const invalidFriends = rawFriends.filter(f => isDemoProfile(f) || isHardAdminProfile(f) || isUnregisteredAuthUid(f.uid));
                             const nextFriends = rawFriends.filter(f => {
-                                if (isDemoProfile(f) || isHardAdminProfile(f)) return false;
+                                if (isDemoProfile(f) || isHardAdminProfile(f) || isUnregisteredAuthUid(f.uid)) return false;
                                 const removedUntil = pendingRemovedFriendsMap.get(f.uid);
                                 if (removedUntil && now < removedUntil) return false;
                                 if (fromServerConfirmed) pendingRemovedFriendsMap.delete(f.uid);
@@ -12129,17 +12191,17 @@
                             }
                             friends.value = nextFriends;
                             try { localStorage.setItem('sf_cached_friends_' + uid, JSON.stringify(friends.value)); } catch (_) {}
-                            if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isHardAdminProfile(selectedFriend.value) || pendingRemovedFriendsMap.has(selectedFriend.value.uid))) {
+                            if (selectedFriend.value && (isDemoProfile(selectedFriend.value) || isHardAdminProfile(selectedFriend.value) || isUnregisteredAuthUid(selectedFriend.value.uid) || pendingRemovedFriendsMap.has(selectedFriend.value.uid))) {
                                 selectedFriend.value = null;
                             }
                             if (friends.value.length > 0 && (!selectedFriend.value || !friends.value.some(f => f.uid === selectedFriend.value.uid))) {
                                 selectedFriend.value = friends.value[0];
                             }
-                            // Eventuelle Demo- & Admin-Profile aus allMembers entfernen und echte Nicht-Admin-Freunde ergänzen
-                            const baseMembers = (allMembers.value || []).filter(m => !isDemoProfile(m) && !isAdminProfile(m));
+                            // Eventuelle Demo- & Admin-Profile aus allMembers entfernen und echte registrierte Freunde ergänzen
+                            const baseMembers = (allMembers.value || []).filter(m => !isDemoProfile(m) && !isAdminProfile(m) && !isUnregisteredAuthUid(m.uid));
                             let membersChanged = baseMembers.length !== (allMembers.value || []).length;
                             friends.value.forEach(f => {
-                                if (f && f.uid && f.uid !== uid && !isHardAdminProfile(f) && !isAdminProfile(f) && !baseMembers.some(m => m.uid === f.uid)) {
+                                if (f && f.uid && f.uid !== uid && !isHardAdminProfile(f) && !isAdminProfile(f) && !isUnregisteredAuthUid(f.uid) && !baseMembers.some(m => m.uid === f.uid)) {
                                     baseMembers.push({
                                         uid: f.uid,
                                         displayName: f.displayName || f.email || 'Freund',
@@ -12161,7 +12223,7 @@
                                 }
                             });
                             for (const df of invalidFriends) {
-                                if (isDemoProfile(df) || df.isAdmin === true || isAdminEmailAddress(df.email)) {
+                                if (isDemoProfile(df) || df.isAdmin === true || isAdminEmailAddress(df.email) || isUnregisteredAuthUid(df.uid)) {
                                     try { localStorage.removeItem('sf_friend_avatar_' + df.uid); } catch (_) {}
                                     try { await delD(docFn2(db, 'users', uid, 'friends', df.uid)); } catch (_) {}
                                 }
@@ -20675,6 +20737,7 @@
                 const adminMembersList = ref([]);
                 const adminMembersLoading = ref(false);
                 const adminMembersError = ref('');
+                const adminMembersAuthVerified = ref(null);
                 const adminCleanupRunning = ref(false);
                 const adminRestoreRunning = ref(false);
                 const adminCleanupMsg = ref('');
@@ -20965,10 +21028,12 @@
                             const nextHidden = new Set(Array.isArray(apiRes.data.hiddenUids) ? apiRes.data.hiddenUids : []);
                             hiddenMemberUids.value = nextHidden;
                             persistHiddenMemberUidsLocal(nextHidden);
+                            adminMembersAuthVerified.value = Boolean(apiRes.data.authVerified);
                             adminMembersList.value = apiRes.data.members;
                             return;
                         }
 
+                        adminMembersAuthVerified.value = false;
                         await loadHiddenMemberUids({ force: true });
                         const { collection: col, getDocs: gd, getDocsFromServer: gdServer } = window.__firestoreModule || {};
                         if (gd && col) {
@@ -20976,36 +21041,23 @@
                                 ? await gdServer(col(db, 'publicProfiles')).catch(() => gd(col(db, 'publicProfiles')))
                                 : await gd(col(db, 'publicProfiles'));
                             const list = [];
-                            const seenUids = new Set();
                             snap.forEach(docSnap => {
                                 const data = docSnap.data() || {};
-                                if (isAdminEmailAddress(data.email) || docSnap.id === auth?.currentUser?.uid) return;
-                                seenUids.add(docSnap.id);
+                                if (isAdminEmailAddress(data.email) || docSnap.id === auth?.currentUser?.uid || String(docSnap.id).startsWith('demo_')) return;
                                 list.push({
                                     ...data,
                                     uid: docSnap.id,
                                     isHiddenFromMembers: Boolean(data.isHiddenFromMembers) || hiddenMemberUids.value.has(docSnap.id),
                                     missingPublicProfile: false,
+                                    onboardingIncomplete: false,
                                     hasStaleUserAdminFlag: data.isAdmin === true && !isAdminEmailAddress(data.email)
-                                });
-                            });
-                            hiddenMemberUids.value.forEach((hUid) => {
-                                if (!hUid || seenUids.has(hUid) || hUid === auth?.currentUser?.uid || String(hUid).startsWith('demo_')) return;
-                                list.push({
-                                    uid: hUid,
-                                    displayName: 'Ausgeblendetes Profil (nur UID)',
-                                    email: '',
-                                    currentClass: '',
-                                    isHiddenFromMembers: true,
-                                    missingPublicProfile: true,
-                                    hasStaleUserAdminFlag: false
                                 });
                             });
                             adminMembersList.value = list.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
                         }
                     } catch (err) {
                         console.error('Fetch admin members error:', err);
-                        adminMembersError.value = buildAdminPermissionHint('Öffentliche Profile konnten nicht geladen werden.');
+                        adminMembersError.value = buildAdminPermissionHint('Registrierte Nutzer konnten nicht geladen werden.');
                     } finally {
                         adminMembersLoading.value = false;
                         nextTick(refreshIcons);
@@ -21035,45 +21087,16 @@
                             const unhidden = Number(apiRes.data?.unhiddenCount || 0);
                             const restored = Number(apiRes.data?.restoredProfiles || 0);
                             const healed = Number(apiRes.data?.healedFriendships || 0);
-                            adminCleanupMsg.value = `Wiederhergestellt ✓ ${unhidden} ausgeblendete(s) Profil(e), ${restored} öffentl. Profil(e), ${healed} Freundschaft(en).`;
-                            showToast('Schülerprofile wiederhergestellt ✓');
+                            const purged = Number(apiRes.data?.purgedOrphans || 0);
+                            adminCleanupMsg.value = `Wiederhergestellt ✓ ${unhidden} aktive(s) Schülerprofil(e) eingeblendet, ${restored} Profil(e) aktualisiert, ${healed} Freundschaft(en) repariert` + (purged > 0 ? `, ${purged} verwaiste(s) Alt-Profil(e) entfernt.` : '.');
+                            showToast('Registrierte Schülerprofile wiederhergestellt ✓');
                             await fetchAdminMembers();
                             return;
                         }
 
-                        const { collection: col, doc: d, getDocs: gd, getDocsFromServer: gdServer, setDoc: sd } = window.__firestoreModule || {};
-                        if (col && d && gd && sd) {
-                            const adminOnlyUids = new Set([currentAdmin.uid]);
-                            let restoredCount = 0;
-                            const snap = (gdServer && navigator.onLine !== false)
-                                ? await gdServer(col(db, 'publicProfiles')).catch(() => gd(col(db, 'publicProfiles')))
-                                : await gd(col(db, 'publicProfiles'));
-                            for (const pDoc of snap.docs) {
-                                const data = pDoc.data() || {};
-                                if (isAdminEmailAddress(data.email) || data.isAdmin === true) {
-                                    adminOnlyUids.add(pDoc.id);
-                                    continue;
-                                }
-                                if (data.isHiddenFromMembers === true) {
-                                    await sd(d(db, 'publicProfiles', pDoc.id), {
-                                        isHiddenFromMembers: false,
-                                        updatedAt: new Date().toISOString()
-                                    }, { merge: true }).catch(() => {});
-                                    restoredCount += 1;
-                                }
-                            }
-                            const prevHiddenCount = hiddenMemberUids.value.size;
-                            await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
-                                uids: Array.from(adminOnlyUids),
-                                updatedAt: new Date().toISOString()
-                            }, { merge: true });
-                            hiddenMemberUids.value = adminOnlyUids;
-                            persistHiddenMemberUidsLocal(adminOnlyUids);
-                            knownAdminUids.value = adminOnlyUids;
-                            adminCleanupMsg.value = `Ausgeblendete Schüler zurückgesetzt ✓ (${prevHiddenCount} -> ${adminOnlyUids.size} Admin-UID, ${restoredCount} Profile eingeblendet).`;
-                            showToast('Schülerprofile wiederhergestellt ✓');
-                            await fetchAdminMembers();
-                        }
+                        adminMembersError.value = buildAdminPermissionHint(
+                            apiRes.message || 'Für die sichere Wiederherstellung registrierter Konten wird die Server-API benötigt.'
+                        );
                     } catch (err) {
                         console.error('restoreHiddenStudentProfiles:', err);
                         adminMembersError.value = buildAdminPermissionHint('Wiederherstellung fehlgeschlagen.');
@@ -21162,12 +21185,20 @@
 
                     if (!deletedOk) {
                         try {
-                            const { doc: d, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
+                            const { doc: d, getDoc: gDoc, setDoc: sd, updateDoc: ud, deleteDoc: dd } = window.__firestoreModule || {};
                             if (sd && d && dd) {
                                 await sd(d(db, 'inviteCodes', '__HIDDEN_PROFILES__'), {
                                     uids: Array.from(nextSet),
                                     updatedAt: new Date().toISOString()
                                 }, { merge: true });
+                                if (gDoc) {
+                                    const delSnap = await gDoc(d(db, 'inviteCodes', '__DELETED_PROFILES__')).catch(() => null);
+                                    const prevDel = (delSnap && delSnap.exists() && Array.isArray(delSnap.data()?.uids)) ? delSnap.data().uids : [];
+                                    await sd(d(db, 'inviteCodes', '__DELETED_PROFILES__'), {
+                                        uids: Array.from(new Set([...prevDel, member.uid])),
+                                        updatedAt: new Date().toISOString()
+                                    }, { merge: true }).catch(() => {});
+                                }
                                 await dd(d(db, 'publicProfiles', member.uid));
                                 if (ud && !isAdminEmailAddress(member.email)) {
                                     await ud(d(db, 'users', member.uid), {
@@ -21711,7 +21742,7 @@
 
                 return {
                     isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, adminInviteError, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
-                    adminMembersList, adminMembersLoading, adminMembersError, adminCleanupRunning, adminRestoreRunning, adminCleanupMsg, purgeAdminStudentTrace, restoreHiddenStudentProfiles, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile, isAdminEmailAddress,
+                    adminMembersList, adminMembersLoading, adminMembersError, adminMembersAuthVerified, adminCleanupRunning, adminRestoreRunning, adminCleanupMsg, purgeAdminStudentTrace, restoreHiddenStudentProfiles, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile, isAdminEmailAddress,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,
                     apkBroadcastForm, apkBroadcastSending, apkBroadcastStatus, apkBroadcastError, apkClearLoading, sendApkUpdateBroadcast, clearApkUpdateBroadcast,
                     getLkCount, getGkCount, pointsToGrade, getSubjectNameById, getSubjectColorById, getTotalGradesCount, getTypeGradesCount, getSubjectGradesCount, getBestGrade, getWorstGrade, getTypePercentage, getTypeAverage, getValidBulkImportCount, getFormattedTimetableDays, subjectDetailGradeTab, filteredSubjectGrades, getPointsTier, getGrade6Tier,

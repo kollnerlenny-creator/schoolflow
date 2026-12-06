@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 let cachedOAuth = { token: '', expiresAt: 0, clientEmail: '' };
+let cachedAuthOAuth = { token: '', expiresAt: 0, clientEmail: '' };
 let cachedCerts = { map: null, expiresAt: 0 };
 
 export function hasServiceAccountEnv() {
@@ -109,6 +110,95 @@ export async function getGoogleAccessToken(sa) {
     clientEmail: sa.client_email,
   };
   return cachedOAuth.token;
+}
+
+export async function getFirebaseAuthAccessToken(sa) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    cachedAuthOAuth.token &&
+    cachedAuthOAuth.clientEmail === sa.client_email &&
+    cachedAuthOAuth.expiresAt > nowSec + 60
+  ) {
+    return cachedAuthOAuth.token;
+  }
+
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claimSet = base64UrlEncode(JSON.stringify({
+    iss: sa.client_email,
+    scope: 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform',
+    aud: 'https://oauth2.googleapis.com/token',
+    iat: nowSec,
+    exp: nowSec + 3600,
+  }));
+  const unsigned = `${header}.${claimSet}`;
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(unsigned);
+  const signature = base64UrlEncode(signer.sign(sa.private_key));
+  const assertion = `${unsigned}.${signature}`;
+
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.access_token) {
+    throw new Error(json?.error_description || json?.error || 'Google Auth OAuth token exchange failed');
+  }
+
+  cachedAuthOAuth = {
+    token: json.access_token,
+    expiresAt: nowSec + Number(json.expires_in || 3600),
+    clientEmail: sa.client_email,
+  };
+  return cachedAuthOAuth.token;
+}
+
+export async function listRegisteredFirebaseAuthUsers(projectId, sa) {
+  const usersByUid = new Map();
+  try {
+    const authToken = await getFirebaseAuthAccessToken(sa);
+    let nextPageToken = '';
+    let pages = 0;
+    do {
+      pages += 1;
+      const qs = new URLSearchParams({ maxResults: '500' });
+      if (nextPageToken) qs.set('nextPageToken', nextPageToken);
+      const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/accounts:batchGet?${qs.toString()}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        return { supported: false, error: `Auth accounts:batchGet HTTP ${res.status}: ${text.slice(0, 200)}`, usersByUid: new Map() };
+      }
+      const json = await res.json();
+      const rawUsers = Array.isArray(json?.users) ? json.users : (Array.isArray(json?.userInfo) ? json.userInfo : []);
+      for (const u of rawUsers) {
+        const uid = String(u?.localId || '').trim();
+        if (!uid) continue;
+        usersByUid.set(uid, {
+          uid,
+          email: String(u?.email || '').trim(),
+          displayName: String(u?.displayName || '').trim(),
+          photoUrl: String(u?.photoUrl || '').trim(),
+          disabled: Boolean(u?.disabled),
+          emailVerified: Boolean(u?.emailVerified),
+          createdAt: String(u?.createdAt || ''),
+          lastLoginAt: String(u?.lastLoginAt || ''),
+        });
+      }
+      nextPageToken = String(json?.nextPageToken || '').trim();
+    } while (nextPageToken && pages < 20);
+    return { supported: true, usersByUid };
+  } catch (err) {
+    return { supported: false, error: err?.message || 'Auth user lookup failed', usersByUid: new Map() };
+  }
 }
 
 export async function verifyFirebaseIdToken(idToken, expectedProjectId) {

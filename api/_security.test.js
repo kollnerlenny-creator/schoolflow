@@ -16,6 +16,8 @@ import {
   isTrueAdminAccountDoc,
   isStaleTestAdminProfile,
   isCallerAdmin,
+  isActiveRegisteredAuthUser,
+  classifyPublicProfilesAgainstAuth,
 } from './_admin-auth.js';
 
 test('escapeHtml neutralizes XSS payloads in user-supplied display names', () => {
@@ -133,3 +135,36 @@ test('isStaleTestAdminProfile only flags non-admin accounts with isAdmin: true a
   assert.equal(isStaleTestAdminProfile(normalStudentUser, normalStudentPublic), false);
   assert.equal(isStaleTestAdminProfile(trueAdminDoc, null), false);
 });
+
+test('classifyPublicProfilesAgainstAuth filters out deleted Auth users, disabled users, admin accounts, and deletedUid markers', () => {
+  const authUsersByUid = new Map([
+    ['realStudent1', { uid: 'realStudent1', email: 'anna@school.de', disabled: false }],
+    ['disabledUser', { uid: 'disabledUser', email: 'old@school.de', disabled: true }],
+    ['lennyAdmin', { uid: 'lennyAdmin', email: 'kollnerlenny@gmail.com', disabled: false }],
+    ['deletedTestUser', { uid: 'deletedTestUser', email: 'test@school.de', disabled: false }],
+  ]);
+
+  assert.equal(isActiveRegisteredAuthUser(authUsersByUid.get('realStudent1')), true);
+  assert.equal(isActiveRegisteredAuthUser(authUsersByUid.get('disabledUser')), false);
+  assert.equal(isActiveRegisteredAuthUser(authUsersByUid.get('lennyAdmin')), false);
+
+  const profileDocs = [
+    { id: 'realStudent1', displayName: 'Anna', currentClass: 12 },
+    { id: 'jonasGhost', displayName: 'Jonas', currentClass: 11 }, // not in Firebase Auth anymore
+    { id: 'disabledUser', displayName: 'Old', currentClass: 11 },
+    { id: 'lennyAdmin', displayName: 'Lenny', currentClass: 12 },
+    { id: 'deletedTestUser', displayName: 'DeletedTest', currentClass: 11 },
+    { id: 'demo_123', displayName: 'Demo', isDemo: true },
+  ];
+
+  const classified = classifyPublicProfilesAgainstAuth(profileDocs, authUsersByUid, {
+    authVerified: true,
+    adminUid: 'lennyAdmin',
+    deletedUids: new Set(['deletedTestUser']),
+  });
+
+  assert.deepEqual(classified.validProfiles.map((p) => p.id), ['realStudent1']);
+  assert.deepEqual(classified.adminProfileUids, ['lennyAdmin']);
+  assert.deepEqual(classified.orphanProfileUids.sort(), ['deletedTestUser', 'demo_123', 'disabledUser', 'jonasGhost']);
+});
+

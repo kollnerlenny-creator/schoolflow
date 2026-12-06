@@ -2,6 +2,7 @@ import {
   hasServiceAccountEnv,
   parseServiceAccount,
   getGoogleAccessToken,
+  listRegisteredFirebaseAuthUsers,
   verifyFirebaseIdToken,
   firestoreGetDoc,
   firestoreListCollection,
@@ -25,6 +26,8 @@ import {
   isTrueAdminAccountDoc,
   isStaleTestAdminProfile,
   isCallerAdmin,
+  isActiveRegisteredAuthUser,
+  classifyPublicProfilesAgainstAuth,
 } from './_admin-auth.js';
 
 export default async function handler(req, res) {
@@ -385,50 +388,164 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === 'list_registered_members') {
+      const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
+      const [authRes, profileDocs, hiddenDoc, deletedDoc] = await Promise.all([
+        listRegisteredFirebaseAuthUsers(projectId, sa),
+        firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__').catch(() => null),
+      ]);
+      const hiddenUidSet = new Set(
+        Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []
+      );
+      const deletedUidSet = new Set(
+        Array.isArray(deletedDoc?.uids) ? deletedDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []
+      );
+
+      const classified = classifyPublicProfilesAgainstAuth(profileDocs, authRes.usersByUid, {
+        authVerified: authRes.supported,
+        adminUid: '',
+        deletedUids: deletedUidSet,
+      });
+
+      let prunedCount = 0;
+      const toDeleteProfileUids = Array.from(new Set([...classified.orphanProfileUids, ...classified.adminProfileUids]));
+      if (authRes.supported && toDeleteProfileUids.length > 0) {
+        await Promise.allSettled(
+          toDeleteProfileUids.map(async (uid) => {
+            await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${uid}`).catch(() => {});
+            prunedCount += 1;
+          })
+        );
+      }
+
+      let registeredUids = [];
+      if (authRes.supported) {
+        for (const [uid, authUser] of authRes.usersByUid.entries()) {
+          if (!validUidRe.test(uid)) continue;
+          if (!isActiveRegisteredAuthUser(authUser)) continue;
+          if (deletedUidSet.has(uid)) continue;
+          registeredUids.push(uid);
+        }
+      } else {
+        registeredUids = classified.validProfiles
+          .map((p) => String(p?.id || '').trim())
+          .filter((uid) => validUidRe.test(uid) && !deletedUidSet.has(uid));
+      }
+
+      const members = classified.validProfiles
+        .filter((p) => {
+          const uid = String(p?.id || '').trim();
+          if (!uid || uid === caller.uid) return false;
+          if (p?.isHiddenFromMembers === true || hiddenUidSet.has(uid) || deletedUidSet.has(uid)) return false;
+          return true;
+        })
+        .map((p) => ({
+          uid: String(p.id),
+          displayName: String(p.displayName || 'Mitschüler'),
+          currentClass: p.currentClass || '',
+          photoUrl: p.photoUrl || p.userAvatar || '',
+        }))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+      return res.status(200).json({
+        ok: true,
+        authVerified: authRes.supported,
+        registeredUids,
+        members,
+        prunedCount,
+      });
+    }
+
     if (action === 'admin_list_members') {
       if (!isCallerAdmin(caller)) {
         return res.status(403).json({ error: 'FORBIDDEN', message: 'Admin-E-Mail nicht verifiziert.' });
       }
       const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
-      const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
+      const [authRes, profileDocs, hiddenDoc, deletedDoc] = await Promise.all([
+        listRegisteredFirebaseAuthUsers(projectId, sa),
         firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
-        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__').catch(() => null),
       ]);
+
       const profileByUid = new Map();
       for (const p of profileDocs) {
         if (p?.id) profileByUid.set(p.id, p);
       }
-      const userDocByUid = new Map();
-      for (const uDoc of userDocs) {
-        if (uDoc?.id) userDocByUid.set(uDoc.id, uDoc);
+      const rawHiddenUids = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
+      const hiddenUidSet = new Set(rawHiddenUids);
+      const deletedUidSet = new Set(
+        Array.isArray(deletedDoc?.uids) ? deletedDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []
+      );
+
+      let prunedOrphanProfiles = 0;
+      if (authRes.supported) {
+        const classified = classifyPublicProfilesAgainstAuth(profileDocs, authRes.usersByUid, {
+          authVerified: true,
+          adminUid: caller.uid,
+          deletedUids: deletedUidSet,
+        });
+        const deadProfileUids = Array.from(new Set([...classified.orphanProfileUids, ...classified.adminProfileUids]));
+        if (deadProfileUids.length > 0) {
+          await Promise.allSettled(
+            deadProfileUids.map(async (uid) => {
+              await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${uid}`).catch(() => {});
+              profileByUid.delete(uid);
+              prunedOrphanProfiles += 1;
+            })
+          );
+        }
+        // Keep __HIDDEN_PROFILES__ clean of UIDs whose Auth accounts no longer exist
+        const cleanedHidden = rawHiddenUids.filter((u) => u === caller.uid || authRes.usersByUid.has(u));
+        if (cleanedHidden.length !== rawHiddenUids.length) {
+          await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
+            uids: cleanedHidden,
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
       }
-      const hiddenUids = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
-      const hiddenUidSet = new Set(hiddenUids);
 
-      const candidateUids = Array.from(
-        new Set([
-          ...profileByUid.keys(),
-          ...userDocByUid.keys(),
-          ...hiddenUidSet,
-        ])
-      ).filter((uid) => validUidRe.test(uid) && uid !== caller.uid && !uid.startsWith('demo_'));
+      let candidateUids = [];
+      if (authRes.supported) {
+        for (const [uid, authUser] of authRes.usersByUid.entries()) {
+          if (!validUidRe.test(uid)) continue;
+          if (!isActiveRegisteredAuthUser(authUser, { excludeUid: caller.uid })) continue;
+          if (deletedUidSet.has(uid) && !profileByUid.has(uid)) continue;
+          candidateUids.push(uid);
+        }
+      } else {
+        candidateUids = Array.from(profileByUid.keys()).filter((uid) => {
+          if (!validUidRe.test(uid) || uid === caller.uid || uid.startsWith('demo_')) return false;
+          const pub = profileByUid.get(uid);
+          if (isAdminEmailAddress(pub?.email)) return false;
+          if (deletedUidSet.has(uid)) return false;
+          return true;
+        });
+      }
 
-      // Fetch settings/config for non-admin accounts that lack a publicProfiles entry (e.g. if accidentally purged)
+      // Fetch user doc / settings/config ONLY for verified registered candidate UIDs
+      const userDocByUid = new Map();
       const missingConfigByUid = new Map();
-      const uidsNeedingConfig = candidateUids.filter((uid) => !profileByUid.has(uid));
       const cfgBatchSize = 15;
-      for (let i = 0; i < uidsNeedingConfig.length; i += cfgBatchSize) {
-        const batch = uidsNeedingConfig.slice(i, i + cfgBatchSize);
+      for (let i = 0; i < candidateUids.length; i += cfgBatchSize) {
+        const batch = candidateUids.slice(i, i + cfgBatchSize);
         const results = await Promise.allSettled(
           batch.map(async (uid) => {
-            const cfg = await firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null);
-            return { uid, cfg };
+            const [uDoc, cfg] = await Promise.all([
+              firestoreGetDoc(projectId, accessToken, `users/${uid}`).catch(() => null),
+              !profileByUid.has(uid)
+                ? firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null)
+                : Promise.resolve(null),
+            ]);
+            return { uid, uDoc, cfg };
           })
         );
         for (const r of results) {
-          if (r.status === 'fulfilled' && r.value.cfg) {
-            missingConfigByUid.set(r.value.uid, r.value.cfg);
+          if (r.status === 'fulfilled') {
+            if (r.value.uDoc) userDocByUid.set(r.value.uid, r.value.uDoc);
+            if (r.value.cfg) missingConfigByUid.set(r.value.uid, r.value.cfg);
           }
         }
       }
@@ -438,30 +555,36 @@ export default async function handler(req, res) {
         const pub = profileByUid.get(uid) || null;
         const matchedUserDoc = userDocByUid.get(uid) || null;
         const cfg = missingConfigByUid.get(uid) || null;
+        const authUser = authRes.supported ? (authRes.usersByUid.get(uid) || null) : null;
 
-        // If no public profile and no student settings/config exist (e.g. deleted account UID in __HIDDEN_PROFILES__), skip unless hidden/stale
-        if (!pub && !cfg && !matchedUserDoc?.isAdmin) {
-          continue;
-        }
-        const combinedEmail = pub?.email || matchedUserDoc?.email || '';
+        const combinedEmail = authUser?.email || pub?.email || matchedUserDoc?.email || '';
         if (isAdminEmailAddress(combinedEmail)) {
           continue;
         }
         const { id: _ignoreId, ...pubRest } = pub || {};
+        const fallbackEmailName = combinedEmail ? combinedEmail.split('@')[0] : '';
         members.push({
           ...pubRest,
           uid,
-          displayName: pub?.displayName || cfg?.displayName || pub?.email || '',
+          displayName: pub?.displayName || cfg?.displayName || authUser?.displayName || fallbackEmailName || 'Schüler',
           currentClass: pub?.currentClass || cfg?.currentClass || '',
-          photoUrl: pub?.photoUrl || pub?.userAvatar || cfg?.userAvatar || '',
+          photoUrl: pub?.photoUrl || pub?.userAvatar || cfg?.userAvatar || authUser?.photoUrl || '',
           email: combinedEmail,
+          registeredInAuth: authRes.supported ? Boolean(authUser && !authUser.disabled) : true,
+          onboardingIncomplete: !pub && !cfg,
           isHiddenFromMembers: Boolean(pub?.isHiddenFromMembers) || hiddenUidSet.has(uid),
           missingPublicProfile: !pub,
           hasStaleUserAdminFlag: isStaleTestAdminProfile(matchedUserDoc, pub),
         });
       }
       members.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
-      return res.status(200).json({ ok: true, members, hiddenUids });
+      return res.status(200).json({
+        ok: true,
+        authVerified: authRes.supported,
+        prunedOrphanProfiles,
+        members,
+        hiddenUids: Array.from(hiddenUidSet),
+      });
     }
 
     if (action === 'admin_toggle_hide_member') {
@@ -507,46 +630,70 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'FORBIDDEN' });
       }
       const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
-      const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
+      const [authRes, profileDocs, hiddenDoc, deletedDoc] = await Promise.all([
+        listRegisteredFirebaseAuthUsers(projectId, sa),
         firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
-        firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__').catch(() => null),
       ]);
       const profileByUid = new Map();
       for (const p of profileDocs) if (p?.id && validUidRe.test(p.id)) profileByUid.set(p.id, p);
-      const userDocByUid = new Map();
-      for (const u of userDocs) if (u?.id && validUidRe.test(u.id)) userDocByUid.set(u.id, u);
 
-      const trueAdminUids = new Set([caller.uid]);
-      for (const uid of new Set([...profileByUid.keys(), ...userDocByUid.keys()])) {
-        const p = profileByUid.get(uid);
-        const u = userDocByUid.get(uid);
-        if (isTrueAdminAccountDoc(p) || isTrueAdminAccountDoc(u) || p?.isAdmin === true || u?.isAdmin === true) {
-          trueAdminUids.add(uid);
+      const deletedUidSet = new Set(
+        Array.isArray(deletedDoc?.uids) ? deletedDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []
+      );
+      const prevHidden = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
+
+      const classified = classifyPublicProfilesAgainstAuth(profileDocs, authRes.usersByUid, {
+        authVerified: authRes.supported,
+        adminUid: caller.uid,
+        deletedUids: deletedUidSet,
+      });
+
+      // Purge any orphan/deleted-Auth publicProfiles first so dead test users never get restored
+      let purgedOrphans = 0;
+      const deadProfileUids = Array.from(new Set([...classified.orphanProfileUids, ...classified.adminProfileUids]));
+      for (const dUid of deadProfileUids) {
+        await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${dUid}`).catch(() => {});
+        profileByUid.delete(dUid);
+        purgedOrphans += 1;
+      }
+
+      const activeStudentUids = [];
+      if (authRes.supported) {
+        for (const [uid, authUser] of authRes.usersByUid.entries()) {
+          if (!validUidRe.test(uid)) continue;
+          if (!isActiveRegisteredAuthUser(authUser, { excludeUid: caller.uid })) continue;
+          if (deletedUidSet.has(uid)) continue;
+          activeStudentUids.push(uid);
+        }
+      } else {
+        for (const p of classified.validProfiles) {
+          if (p?.id && validUidRe.test(p.id) && p.id !== caller.uid && !deletedUidSet.has(p.id)) {
+            activeStudentUids.push(p.id);
+          }
         }
       }
 
-      const prevHidden = Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : [];
-      const nextHidden = prevHidden.filter((uid) => trueAdminUids.has(uid));
+      const activeStudentSet = new Set(activeStudentUids);
+      const nextHidden = prevHidden.filter((uid) => !activeStudentSet.has(uid) && !deadProfileUids.includes(uid));
+      if (!nextHidden.includes(caller.uid)) nextHidden.unshift(caller.uid);
       await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
-        uids: nextHidden,
+        uids: Array.from(new Set(nextHidden)),
         updatedAt: new Date().toISOString(),
       });
 
-      const allStudentUids = Array.from(
-        new Set([...profileByUid.keys(), ...userDocByUid.keys(), ...prevHidden])
-      ).filter((uid) => validUidRe.test(uid) && !uid.startsWith('demo_') && !trueAdminUids.has(uid));
-
       let restoredProfiles = 0;
-      let unhiddenCount = Math.max(0, prevHidden.length - nextHidden.length);
-
+      const unhiddenCount = Math.max(0, prevHidden.filter((u) => activeStudentSet.has(u)).length);
       const studentInfoByUid = new Map();
       const batchSize = 15;
-      for (let i = 0; i < allStudentUids.length; i += batchSize) {
-        const batch = allStudentUids.slice(i, i + batchSize);
+
+      for (let i = 0; i < activeStudentUids.length; i += batchSize) {
+        const batch = activeStudentUids.slice(i, i + batchSize);
         await Promise.allSettled(
           batch.map(async (uid) => {
             const pub = profileByUid.get(uid);
+            const authUser = authRes.supported ? (authRes.usersByUid.get(uid) || null) : null;
             if (pub) {
               if (pub.isHiddenFromMembers === true) {
                 await firestorePatchFields(projectId, accessToken, `publicProfiles/${uid}`, {
@@ -557,41 +704,43 @@ export default async function handler(req, res) {
               }
               studentInfoByUid.set(uid, {
                 uid,
-                displayName: pub.displayName || 'Mitschüler',
-                email: pub.email || '',
+                displayName: pub.displayName || authUser?.displayName || 'Mitschüler',
+                email: authUser?.email || pub.email || '',
                 currentClass: pub.currentClass || 11,
                 photoUrl: pub.photoUrl || pub.userAvatar || '',
               });
               return;
             }
+            if (!authRes.supported) return;
             const cfg = await firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null);
-            if (cfg && (cfg.displayName || cfg.currentClass)) {
+            if (cfg && (cfg.displayName || cfg.onboardingComplete)) {
               const restoredDoc = {
                 uid,
-                displayName: String(cfg.displayName || 'Schüler').slice(0, 80),
+                displayName: String(cfg.displayName || authUser?.displayName || 'Schüler').slice(0, 80),
+                email: authUser?.email || '',
                 currentClass: Number(cfg.currentClass) || 11,
                 photoUrl: typeof cfg.userAvatar === 'string' ? cfg.userAvatar : '',
                 isHiddenFromMembers: false,
                 updatedAt: new Date().toISOString(),
               };
               await firestoreSetDoc(projectId, accessToken, `publicProfiles/${uid}`, restoredDoc).catch(() => {});
-              studentInfoByUid.set(uid, { ...restoredDoc, email: '' });
+              studentInfoByUid.set(uid, restoredDoc);
               restoredProfiles += 1;
             }
           })
         );
       }
 
-      // Heal asymmetric friendships if one side still has the other in users/{uid}/friends/{otherUid}
+      // Heal asymmetric friendships ONLY between active registered Firebase Auth students
       const friendsMapByUid = new Map();
-      for (let i = 0; i < allStudentUids.length; i += batchSize) {
-        const batch = allStudentUids.slice(i, i + batchSize);
+      for (let i = 0; i < activeStudentUids.length; i += batchSize) {
+        const batch = activeStudentUids.slice(i, i + batchSize);
         await Promise.allSettled(
           batch.map(async (uid) => {
             const fDocs = await firestoreListCollection(projectId, accessToken, `users/${uid}/friends`).catch(() => []);
             const map = new Map();
             for (const f of fDocs) {
-              if (f?.id && validUidRe.test(f.id) && !trueAdminUids.has(f.id)) {
+              if (f?.id && validUidRe.test(f.id) && activeStudentSet.has(f.id)) {
                 map.set(f.id, f);
               }
             }
@@ -603,7 +752,7 @@ export default async function handler(req, res) {
       let healedFriendships = 0;
       for (const [uidA, mapA] of friendsMapByUid.entries()) {
         for (const [uidB] of mapA.entries()) {
-          if (trueAdminUids.has(uidB)) continue;
+          if (!activeStudentSet.has(uidB)) continue;
           const mapB = friendsMapByUid.get(uidB);
           if (mapB && !mapB.has(uidA) && studentInfoByUid.has(uidA)) {
             const infoA = studentInfoByUid.get(uidA);
@@ -622,10 +771,12 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         ok: true,
-        hiddenUids: nextHidden,
+        authVerified: authRes.supported,
+        hiddenUids: Array.from(new Set(nextHidden)),
         unhiddenCount,
         restoredProfiles,
         healedFriendships,
+        purgedOrphans,
       });
     }
 
@@ -638,18 +789,27 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'INVALID_UID' });
       }
       const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
-      const [hiddenDoc, profileDocs, userDocs, targetUserDoc] = await Promise.all([
+      const [hiddenDoc, deletedDoc, profileDocs, userDocs, targetUserDoc] = await Promise.all([
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__').catch(() => null),
         firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
         firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
         firestoreGetDoc(projectId, accessToken, `users/${targetUid}`).catch(() => null),
       ]);
       const nextSet = new Set(Array.isArray(hiddenDoc?.uids) ? hiddenDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
       nextSet.add(targetUid);
-      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
-        uids: Array.from(nextSet),
-        updatedAt: new Date().toISOString(),
-      });
+      const nextDeletedSet = new Set(Array.isArray(deletedDoc?.uids) ? deletedDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []);
+      nextDeletedSet.add(targetUid);
+      await Promise.all([
+        firestoreSetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__', {
+          uids: Array.from(nextSet),
+          updatedAt: new Date().toISOString(),
+        }),
+        firestoreSetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__', {
+          uids: Array.from(nextDeletedSet),
+          updatedAt: new Date().toISOString(),
+        }),
+      ]);
       await firestoreDeleteDoc(projectId, accessToken, `publicProfiles/${targetUid}`).catch(() => {});
       if (targetUserDoc && targetUserDoc.isAdmin === true && !isAdminEmailAddress(targetUserDoc.email)) {
         await firestorePatchFields(projectId, accessToken, `users/${targetUid}`, {
@@ -688,10 +848,12 @@ export default async function handler(req, res) {
       }
 
       const validUidRe = /^[A-Za-z0-9_-]{6,128}$/;
-      const [profileDocs, userDocs, hiddenDoc] = await Promise.all([
+      const [authRes, profileDocs, userDocs, hiddenDoc, deletedDoc] = await Promise.all([
+        listRegisteredFirebaseAuthUsers(projectId, sa),
         firestoreListCollection(projectId, accessToken, 'publicProfiles').catch(() => []),
         firestoreListCollection(projectId, accessToken, 'users', { showMissing: true }).catch(() => []),
         firestoreGetDoc(projectId, accessToken, 'inviteCodes/__HIDDEN_PROFILES__').catch(() => null),
+        firestoreGetDoc(projectId, accessToken, 'inviteCodes/__DELETED_PROFILES__').catch(() => null),
       ]);
 
       const docsByUid = new Map();
@@ -706,12 +868,22 @@ export default async function handler(req, res) {
         docsByUid.set(uid, { ...(docsByUid.get(uid) || {}), userDoc: uDoc });
       }
 
+      const deletedUidSet = new Set(
+        Array.isArray(deletedDoc?.uids) ? deletedDoc.uids.filter((u) => typeof u === 'string' && u.trim()) : []
+      );
+      const classified = classifyPublicProfilesAgainstAuth(profileDocs, authRes.usersByUid, {
+        authVerified: authRes.supported,
+        adminUid: caller.uid,
+        deletedUids: deletedUidSet,
+      });
+
       const adminUidSet = new Set([caller.uid]);
-      const staleNonLennyAdminUids = new Set();
+      const staleNonLennyAdminUids = new Set(classified.orphanProfileUids);
 
       for (const [uid, pair] of docsByUid.entries()) {
         const { userDoc, profileDoc } = pair;
-        if (uid === caller.uid || isTrueAdminAccountDoc(userDoc) || isTrueAdminAccountDoc(profileDoc)) {
+        const authUser = authRes.supported ? (authRes.usersByUid.get(uid) || null) : null;
+        if (uid === caller.uid || isTrueAdminAccountDoc(userDoc) || isTrueAdminAccountDoc(profileDoc) || isAdminEmailAddress(authUser?.email)) {
           adminUidSet.add(uid);
           continue;
         }
