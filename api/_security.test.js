@@ -12,6 +12,7 @@ import {
 import {
   isAdminEmailAddress,
   hasAnyAdminFlag,
+  isAdminDocRecord,
   isTrueAdminAccountDoc,
   isStaleTestAdminProfile,
   isCallerAdmin,
@@ -107,22 +108,27 @@ test('isAdminEmailAddress and isCallerAdmin strictly allow verified admin gmail 
   assert.equal(isTrueAdminAccountDoc({ id: 'lennyUid', email: 'kollnerlenny@gmail.com' }), true);
 });
 
-test('isStaleTestAdminProfile detects both active and previously demoted test/admin profiles without matching regular students', () => {
+test('isStaleTestAdminProfile only flags non-admin accounts with isAdmin: true and never regular students with isAdmin: false', () => {
   const activeStaleUser = { id: 'jonasUid', isAdmin: true, email: '' };
-  const demotedStaleUser = { id: 'jonasUid', isAdmin: false, updatedAt: '2026-12-06T00:00:00Z' };
-  const demotedStalePublic = { id: 'jonasUid', displayName: 'Jonas', currentClass: 11, isAdmin: false };
+  const activeStalePublic = { id: 'jonasUid', displayName: 'Jonas', currentClass: 11, isAdmin: true };
+  const demotedStudentUser = { id: 'studentA', isAdmin: false, updatedAt: '2026-12-06T00:00:00Z' };
+  const demotedStudentPublic = { id: 'studentA', displayName: 'Max', currentClass: 12, isAdmin: false };
   const hiddenPublic = { id: 'hiddenUid', displayName: 'Hidden', isHiddenFromMembers: true };
   const normalStudentUser = { id: 'studentUid', email: 'max@example.com' };
   const normalStudentPublic = { id: 'studentUid', displayName: 'Max', email: 'max@example.com', currentClass: 11 };
   const trueAdminDoc = { id: 'lennyUid', email: 'kollnerlenny@gmail.com', isAdmin: true };
 
-  assert.equal(hasAnyAdminFlag(demotedStalePublic), true);
-  assert.equal(hasAnyAdminFlag(normalStudentPublic), false);
+  assert.equal(hasAnyAdminFlag(activeStalePublic), true);
+  assert.equal(hasAnyAdminFlag(demotedStudentPublic), false);
+  assert.equal(isAdminDocRecord(demotedStudentPublic), false);
+  assert.equal(isAdminDocRecord(hiddenPublic), false);
+  assert.equal(isAdminDocRecord(activeStaleUser), true);
+  assert.equal(isAdminDocRecord(trueAdminDoc), true);
 
   assert.equal(isStaleTestAdminProfile(activeStaleUser, null), true);
-  assert.equal(isStaleTestAdminProfile(demotedStaleUser, normalStudentPublic), true);
-  assert.equal(isStaleTestAdminProfile(null, demotedStalePublic), true);
-  assert.equal(isStaleTestAdminProfile(null, hiddenPublic), true);
+  assert.equal(isStaleTestAdminProfile(null, activeStalePublic), true);
+  assert.equal(isStaleTestAdminProfile(demotedStudentUser, demotedStudentPublic), false);
+  assert.equal(isStaleTestAdminProfile(null, hiddenPublic), false);
 
   assert.equal(isStaleTestAdminProfile(normalStudentUser, normalStudentPublic), false);
   assert.equal(isStaleTestAdminProfile(trueAdminDoc, null), false);
