@@ -85,3 +85,54 @@ export function classifyPublicProfilesAgainstAuth(
   return { orphanProfileUids, adminProfileUids, validProfiles };
 }
 
+export function buildRestorablePublicProfile({
+  uid,
+  authUser,
+  userDoc = null,
+  configDoc = null,
+  existingPublicProfile = null,
+  isHidden = false,
+  isDeleted = false,
+  excludeUid = '',
+  nowIso = new Date().toISOString(),
+} = {}) {
+  const cleanUid = String(uid || '').trim();
+  if (!cleanUid || cleanUid === excludeUid || cleanUid.startsWith('demo_')) return null;
+  if (existingPublicProfile) return null;
+  if (isHidden || isDeleted) return null;
+  if (!isActiveRegisteredAuthUser(authUser, { excludeUid })) return null;
+  if (isAdminEmailAddress(authUser?.email) || isAdminEmailAddress(userDoc?.email) || isAdminEmailAddress(configDoc?.email)) {
+    return null;
+  }
+  if (isStaleTestAdminProfile(userDoc, null)) return null;
+  if (!configDoc || typeof configDoc !== 'object') return null;
+
+  const hasSetupData = Boolean(
+    String(configDoc.displayName || '').trim() ||
+    configDoc.currentClass ||
+    configDoc.onboardingComplete === true
+  );
+  if (!hasSetupData) return null;
+
+  const email = String(authUser?.email || userDoc?.email || '').trim();
+  const fallbackEmailName = email ? email.split('@')[0] : '';
+  const displayName = String(
+    configDoc.displayName || authUser?.displayName || fallbackEmailName || 'Schüler'
+  ).trim().slice(0, 80) || 'Schüler';
+  const parsedClass = Number(configDoc.currentClass);
+  const currentClass = Number.isFinite(parsedClass) && parsedClass >= 1 && parsedClass <= 13 ? parsedClass : 11;
+  const photoUrl = typeof configDoc.userAvatar === 'string'
+    ? configDoc.userAvatar
+    : (typeof authUser?.photoUrl === 'string' ? authUser.photoUrl : '');
+
+  return {
+    uid: cleanUid,
+    displayName,
+    email,
+    currentClass,
+    photoUrl,
+    isHiddenFromMembers: false,
+    updatedAt: nowIso,
+  };
+}
+

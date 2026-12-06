@@ -28,6 +28,7 @@ import {
   isCallerAdmin,
   isActiveRegisteredAuthUser,
   classifyPublicProfilesAgainstAuth,
+  buildRestorablePublicProfile,
 } from './_admin-auth.js';
 
 export default async function handler(req, res) {
@@ -434,6 +435,50 @@ export default async function handler(req, res) {
           .filter((uid) => validUidRe.test(uid) && !deletedUidSet.has(uid));
       }
 
+      const existingProfileUidSet = new Set(
+        classified.validProfiles.map((p) => String(p?.id || '').trim()).filter(Boolean)
+      );
+      const missingPublicUids = authRes.supported
+        ? registeredUids.filter(
+            (uid) => !existingProfileUidSet.has(uid) && !hiddenUidSet.has(uid) && !deletedUidSet.has(uid)
+          )
+        : [];
+      let autoRestoredCount = 0;
+      if (authRes.supported && missingPublicUids.length > 0) {
+        const batchSize = 15;
+        for (let i = 0; i < missingPublicUids.length; i += batchSize) {
+          const batch = missingPublicUids.slice(i, i + batchSize);
+          const results = await Promise.allSettled(
+            batch.map(async (uid) => {
+              const authUser = authRes.usersByUid.get(uid) || null;
+              const [uDoc, cfg] = await Promise.all([
+                firestoreGetDoc(projectId, accessToken, `users/${uid}`).catch(() => null),
+                firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null),
+              ]);
+              const restored = buildRestorablePublicProfile({
+                uid,
+                authUser,
+                userDoc: uDoc,
+                configDoc: cfg,
+                existingPublicProfile: null,
+                isHidden: hiddenUidSet.has(uid),
+                isDeleted: deletedUidSet.has(uid),
+              });
+              if (!restored) return null;
+              await firestoreSetDoc(projectId, accessToken, `publicProfiles/${uid}`, restored);
+              return { id: uid, ...restored };
+            })
+          );
+          for (const r of results) {
+            if (r.status === 'fulfilled' && r.value) {
+              classified.validProfiles.push(r.value);
+              existingProfileUidSet.add(r.value.uid);
+              autoRestoredCount += 1;
+            }
+          }
+        }
+      }
+
       const members = classified.validProfiles
         .filter((p) => {
           const uid = String(p?.id || '').trim();
@@ -455,6 +500,7 @@ export default async function handler(req, res) {
         registeredUids,
         members,
         prunedCount,
+        autoRestoredCount,
       });
     }
 
@@ -550,6 +596,7 @@ export default async function handler(req, res) {
         }
       }
 
+      let autoRestoredProfiles = 0;
       const members = [];
       for (const uid of candidateUids) {
         const pub = profileByUid.get(uid) || null;
@@ -561,20 +608,44 @@ export default async function handler(req, res) {
         if (isAdminEmailAddress(combinedEmail)) {
           continue;
         }
-        const { id: _ignoreId, ...pubRest } = pub || {};
+
+        let effectivePub = pub;
+        if (!effectivePub && authRes.supported) {
+          const candidatePub = buildRestorablePublicProfile({
+            uid,
+            authUser,
+            userDoc: matchedUserDoc,
+            configDoc: cfg,
+            existingPublicProfile: null,
+            isHidden: hiddenUidSet.has(uid),
+            isDeleted: deletedUidSet.has(uid),
+            excludeUid: caller.uid,
+          });
+          if (candidatePub) {
+            try {
+              await firestoreSetDoc(projectId, accessToken, `publicProfiles/${uid}`, candidatePub);
+              effectivePub = candidatePub;
+              profileByUid.set(uid, candidatePub);
+              autoRestoredProfiles += 1;
+            } catch (_) {}
+          }
+        }
+
+        const { id: _ignoreId, ...pubRest } = effectivePub || {};
         const fallbackEmailName = combinedEmail ? combinedEmail.split('@')[0] : '';
+        const isHidden = Boolean(effectivePub?.isHiddenFromMembers) || hiddenUidSet.has(uid);
         members.push({
           ...pubRest,
           uid,
-          displayName: pub?.displayName || cfg?.displayName || authUser?.displayName || fallbackEmailName || 'Schüler',
-          currentClass: pub?.currentClass || cfg?.currentClass || '',
-          photoUrl: pub?.photoUrl || pub?.userAvatar || cfg?.userAvatar || authUser?.photoUrl || '',
+          displayName: effectivePub?.displayName || cfg?.displayName || authUser?.displayName || fallbackEmailName || 'Schüler',
+          currentClass: effectivePub?.currentClass || cfg?.currentClass || '',
+          photoUrl: effectivePub?.photoUrl || effectivePub?.userAvatar || cfg?.userAvatar || authUser?.photoUrl || '',
           email: combinedEmail,
           registeredInAuth: authRes.supported ? Boolean(authUser && !authUser.disabled) : true,
-          onboardingIncomplete: !pub && !cfg,
-          isHiddenFromMembers: Boolean(pub?.isHiddenFromMembers) || hiddenUidSet.has(uid),
-          missingPublicProfile: !pub,
-          hasStaleUserAdminFlag: isStaleTestAdminProfile(matchedUserDoc, pub),
+          onboardingIncomplete: !effectivePub && !cfg,
+          isHiddenFromMembers: isHidden,
+          missingPublicProfile: !effectivePub && !isHidden && Boolean(cfg),
+          hasStaleUserAdminFlag: isStaleTestAdminProfile(matchedUserDoc, effectivePub),
         });
       }
       members.sort((a, b) => String(a.displayName || '').localeCompare(String(b.displayName || '')));
@@ -582,6 +653,7 @@ export default async function handler(req, res) {
         ok: true,
         authVerified: authRes.supported,
         prunedOrphanProfiles,
+        autoRestoredProfiles,
         members,
         hiddenUids: Array.from(hiddenUidSet),
       });
@@ -712,17 +784,21 @@ export default async function handler(req, res) {
               return;
             }
             if (!authRes.supported) return;
-            const cfg = await firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null);
-            if (cfg && (cfg.displayName || cfg.onboardingComplete)) {
-              const restoredDoc = {
-                uid,
-                displayName: String(cfg.displayName || authUser?.displayName || 'Schüler').slice(0, 80),
-                email: authUser?.email || '',
-                currentClass: Number(cfg.currentClass) || 11,
-                photoUrl: typeof cfg.userAvatar === 'string' ? cfg.userAvatar : '',
-                isHiddenFromMembers: false,
-                updatedAt: new Date().toISOString(),
-              };
+            const [uDoc, cfg] = await Promise.all([
+              firestoreGetDoc(projectId, accessToken, `users/${uid}`).catch(() => null),
+              firestoreGetDoc(projectId, accessToken, `users/${uid}/settings/config`).catch(() => null),
+            ]);
+            const restoredDoc = buildRestorablePublicProfile({
+              uid,
+              authUser,
+              userDoc: uDoc,
+              configDoc: cfg,
+              existingPublicProfile: null,
+              isHidden: false,
+              isDeleted: deletedUidSet.has(uid),
+              excludeUid: caller.uid,
+            });
+            if (restoredDoc) {
               await firestoreSetDoc(projectId, accessToken, `publicProfiles/${uid}`, restoredDoc).catch(() => {});
               studentInfoByUid.set(uid, restoredDoc);
               restoredProfiles += 1;

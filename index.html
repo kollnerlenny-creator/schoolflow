@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v84';
+        const CURRENT_BUILD = 'schooly-v85';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -3598,8 +3598,8 @@
                                         <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin === true && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
                                         <span v-else-if="isAdminEmailAddress(m.email)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Admin-Altlast</span>
                                         <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
-                                        <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Onboarding offen</span>
-                                        <span v-else-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
+                                        <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Einrichtung offen</span>
+                                        <span v-else-if="m.missingPublicProfile && !hiddenMemberUids.has(m.uid) && !m.isHiddenFromMembers" title="Wird automatisch erstellt, sobald das Profil eingerichtet ist." class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Noch nicht im Vergleich</span>
                                     </div>
                                     <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                 </div>
@@ -9756,8 +9756,8 @@
                                             <span v-if="m.currentClass" class="text-[10px] font-bold text-[#6E665E]">Kl. {{ m.currentClass }}</span>
                                             <span v-if="m.hasStaleUserAdminFlag || (m.isAdmin === true && !isAdminEmailAddress(m.email))" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 uppercase">Ehem. Test-/Admin-Konto</span>
                                             <span v-else-if="isAdminProfile(m)" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 uppercase">Ausgeblendet</span>
-                                            <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Onboarding offen</span>
-                                            <span v-else-if="m.missingPublicProfile" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Öffentl. Profil fehlt</span>
+                                            <span v-if="m.onboardingIncomplete" class="text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase">Einrichtung offen</span>
+                                            <span v-else-if="m.missingPublicProfile && !hiddenMemberUids.has(m.uid) && !m.isHiddenFromMembers" title="Wird automatisch erstellt, sobald das Profil eingerichtet ist." class="text-[9px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 uppercase">Noch nicht im Vergleich</span>
                                         </div>
                                         <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                     </div>

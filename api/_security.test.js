@@ -18,6 +18,7 @@ import {
   isCallerAdmin,
   isActiveRegisteredAuthUser,
   classifyPublicProfilesAgainstAuth,
+  buildRestorablePublicProfile,
 } from './_admin-auth.js';
 
 test('escapeHtml neutralizes XSS payloads in user-supplied display names', () => {
@@ -166,5 +167,41 @@ test('classifyPublicProfilesAgainstAuth filters out deleted Auth users, disabled
   assert.deepEqual(classified.validProfiles.map((p) => p.id), ['realStudent1']);
   assert.deepEqual(classified.adminProfileUids, ['lennyAdmin']);
   assert.deepEqual(classified.orphanProfileUids.sort(), ['deletedTestUser', 'demo_123', 'disabledUser', 'jonasGhost']);
+});
+
+test('buildRestorablePublicProfile auto-heals missing publicProfiles only for active configured non-hidden students', () => {
+  const activeAuth = { uid: 'luiseUid', email: 'luise@school.de', displayName: 'Luise Auth', photoUrl: '🌿', disabled: false };
+  const validConfig = { displayName: 'Luise', currentClass: 12, userAvatar: '🌿', onboardingComplete: true };
+
+  const healed = buildRestorablePublicProfile({
+    uid: 'luiseUid',
+    authUser: activeAuth,
+    userDoc: { id: 'luiseUid' },
+    configDoc: validConfig,
+    existingPublicProfile: null,
+    isHidden: false,
+    isDeleted: false,
+    excludeUid: 'lennyAdmin',
+    nowIso: '2026-12-06T10:00:00.000Z',
+  });
+  assert.deepEqual(healed, {
+    uid: 'luiseUid',
+    displayName: 'Luise',
+    email: 'luise@school.de',
+    currentClass: 12,
+    photoUrl: '🌿',
+    isHiddenFromMembers: false,
+    updatedAt: '2026-12-06T10:00:00.000Z',
+  });
+
+  // Never restore when hidden, deleted, disabled, admin, stale test-admin, demo, already present, or unconfigured
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, configDoc: validConfig, isHidden: true }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, configDoc: validConfig, isDeleted: true }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: { ...activeAuth, disabled: true }, configDoc: validConfig }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: { ...activeAuth, email: 'kollnerlenny@gmail.com' }, configDoc: validConfig }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, userDoc: { isAdmin: true }, configDoc: validConfig }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, configDoc: null }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, configDoc: {} }), null);
+  assert.equal(buildRestorablePublicProfile({ uid: 'luiseUid', authUser: activeAuth, configDoc: validConfig, existingPublicProfile: { uid: 'luiseUid' } }), null);
 });
 
