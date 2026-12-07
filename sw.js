@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v85';
+const CACHE_NAME = 'schooly-cache-v86';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -157,7 +157,7 @@ self.addEventListener('fetch', (event) => {
         }
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 2000);
+          const timer = setTimeout(() => controller.abort(), 3500);
           const networkRes = await fetch('/src/sync-engine.js', {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -197,7 +197,7 @@ self.addEventListener('fetch', (event) => {
         try {
           // Sauberen URL-Fetch mit redirect:'follow' verwenden und Query bei Bedarf behalten
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 2000);
+          const timer = setTimeout(() => controller.abort(), 5000);
           const fetchTarget = (isRoot && !hasQuery)
             ? '/index.html'
             : (url.pathname + url.search);

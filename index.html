@@ -152,7 +152,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v85';
+        const CURRENT_BUILD = 'schooly-v86';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -178,7 +178,7 @@
             if ('caches' in window) {
                 caches.keys().then((keys) => {
                     keys.forEach((k) => {
-                        if (k !== 'schooly-cache-v82') {
+                        if (k !== 'schooly-cache-v86') {
                             caches.delete(k);
                         }
                     });
@@ -8777,6 +8777,26 @@
                         </button>
                     </div>
 
+                    <!-- 8c. Cloud-Synchronisation -->
+                    <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                            <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Cloud-Synchronisation</label>
+                        </div>
+                        <p class="text-xs text-[#857e72] leading-normal">
+                            {{ syncNeedsRelogin ? 'Deine Anmeldung ist abgelaufen. Melde dich kurz neu an, um Änderungen zwischen deinen Geräten abzugleichen.' : 'Gleiche Fächer, Noten, Aufgaben und Stundenplan sofort zwischen Laptop und Handy ab.' }}
+                        </p>
+                        <button v-if="syncNeedsRelogin" type="button" @click="closeModal('isAppSettingsModalOpen'); handleReloginPrompt()"
+                                class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-black text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors min-h-[44px]">
+                            <span>Neu anmelden &amp; synchronisieren</span>
+                        </button>
+                        <button v-else type="button" @click="manualSyncNow" :disabled="syncingNow || !isOnline"
+                                class="w-full bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-50 min-h-[44px]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" :class="syncingNow ? 'animate-spin' : ''"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                            <span>{{ syncingNow ? 'Synchronisiere …' : (!isOnline ? 'Aktuell offline' : 'Jetzt synchronisieren') }}</span>
+                        </button>
+                    </div>
+
                     <!-- 9. Abmelden (Logout) -->
                     <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-2">
                         <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Abmelden</label>
@@ -9929,7 +9949,7 @@
         import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, getAdditionalUserInfo, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
         import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
-        import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications } from "/src/sync-engine.js";
+        import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -10037,20 +10057,20 @@
 
         const app = initializeApp(firebaseConfig);
         
-        // Firestore mit stabilem Memory-Cache + ForceLongPolling (vermeidet WebChannel-Hänger nach App-Sleep & in mobilen PWAs)
+        // Firestore mit stabilem Memory-Cache + AutoDetectLongPolling (nutzt schnellen WebChannel wenn verfügbar und weicht sauber auf LongPolling aus)
         let db;
         try {
             db = initializeFirestore(app, {
                 localCache: memoryLocalCache(),
-                experimentalForceLongPolling: true
+                experimentalAutoDetectLongPolling: true
             });
-            console.log("Firebase Firestore: Memory-Cache & LongPolling initialisiert.");
+            console.log("Firebase Firestore: Memory-Cache & AutoDetectLongPolling initialisiert.");
         } catch (err) {
             console.warn("Fallback zu Standard-Firestore:", err);
             db = getFirestore(app);
         }
 
-        // Vorhandene Auth-Sitzung einmalig schnell aus IndexedDB nach localStorage übernehmen (max. 140ms, verhindert IDB-Hänger auf iOS/Android PWAs)
+        // Vorhandene Auth-Sitzung einmalig schnell aus IndexedDB nach localStorage übernehmen (max. 600ms für mobile Kaltstarts)
         const migrateIdbAuthToLocalStorage = (apiKey) => new Promise((resolve) => {
             try {
                 const authStorageKey = `firebase:authUser:${apiKey}:[DEFAULT]`;
@@ -10065,7 +10085,7 @@
                         resolve();
                     }
                 };
-                const timer = setTimeout(finish, 75);
+                const timer = setTimeout(finish, 600);
                 const openReq = indexedDB.open('firebaseLocalStorageDb');
                 openReq.onerror = () => { clearTimeout(timer); finish(); };
                 openReq.onblocked = () => { clearTimeout(timer); finish(); };
@@ -10331,40 +10351,48 @@
                     return fallback;
                 };
 
+                const persistAvatarChange = async (avatarVal) => {
+                    const uid = getActiveUid();
+                    window.__lastPublicProfileSig = '';
+                    try {
+                        if (avatarVal) localStorage.setItem('sf_user_avatar', avatarVal);
+                        else localStorage.removeItem('sf_user_avatar');
+                    } catch (_) {}
+                    if (!uid) return;
+                    syncAvatarLocalConfig(uid, avatarVal);
+                    enqueueConfigPatch(uid, 'userAvatar', { userAvatar: avatarVal });
+                    await flushPendingUserOps(uid);
+                    if (!isAdmin.value && !isAdminAccountUser(user.value || auth.currentUser)) {
+                        const profilePatch = { photoUrl: avatarVal, updatedAt: new Date().toISOString() };
+                        try {
+                            await withTimeout(setDoc(doc(db, 'publicProfiles', uid), profilePatch, { merge: true }), 6500, 'avatar-public-profile-timeout');
+                        } catch (_) {
+                            try {
+                                const idToken = auth.currentUser?.uid === uid ? await auth.currentUser.getIdToken(false) : '';
+                                if (idToken) {
+                                    await writeFirestoreDocRest({
+                                        projectId: firebaseConfig.projectId,
+                                        path: `publicProfiles/${uid}`,
+                                        data: profilePatch,
+                                        merge: true,
+                                        idToken
+                                    });
+                                }
+                            } catch (e) { console.warn('Avatar publicProfile sync error:', e); }
+                        }
+                    }
+                };
+
                 const setAvatarPreset = async (preset) => {
                     userAvatar.value = preset;
-                    window.__lastPublicProfileSig = '';
-                    try { localStorage.setItem('sf_user_avatar', preset); } catch (_) {}
-                    if (user.value) {
-                        syncAvatarLocalConfig(user.value.uid, preset);
-                    }
                     showToast('Avatar aktualisiert');
-                    if (user.value) {
-                        try {
-                            await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: preset }, { merge: true });
-                            if (!isAdmin.value && !isAdminAccountUser(user.value)) {
-                                await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: preset, updatedAt: new Date().toISOString() }, { merge: true });
-                            }
-                        } catch (e) { console.warn('Avatar preset save error:', e); }
-                    }
+                    await persistAvatarChange(preset);
                 };
 
                 const removeAvatar = async () => {
                     userAvatar.value = '';
-                    window.__lastPublicProfileSig = '';
-                    localStorage.removeItem('sf_user_avatar');
-                    if (user.value) {
-                        syncAvatarLocalConfig(user.value.uid, '');
-                    }
                     showToast('Profilbild zurückgesetzt');
-                    if (user.value) {
-                        try {
-                            await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: '' }, { merge: true });
-                            if (!isAdmin.value && !isAdminAccountUser(user.value)) {
-                                await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: '', updatedAt: new Date().toISOString() }, { merge: true });
-                            }
-                        } catch (e) { console.warn('Avatar remove error:', e); }
-                    }
+                    await persistAvatarChange('');
                 };
 
                 const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
@@ -10408,18 +10436,8 @@
                             try {
                                 const dataUrl = compressAvatarImage(img);
                                 userAvatar.value = dataUrl;
-                                window.__lastPublicProfileSig = '';
-                                try { localStorage.setItem('sf_user_avatar', dataUrl); } catch (_) {}
-                                if (user.value) {
-                                    syncAvatarLocalConfig(user.value.uid, dataUrl);
-                                }
                                 showToast('Profilbild gespeichert');
-                                if (user.value) {
-                                    await setDoc(doc(db, 'users', user.value.uid, 'settings', 'config'), { userAvatar: dataUrl }, { merge: true });
-                                    if (!isAdmin.value && !isAdminAccountUser(user.value)) {
-                                        await setDoc(doc(db, 'publicProfiles', user.value.uid), { photoUrl: dataUrl, updatedAt: new Date().toISOString() }, { merge: true });
-                                    }
-                                }
+                                await persistAvatarChange(dataUrl);
                             } catch (err) {
                                 console.warn('Avatar upload save error:', err);
                                 showToast('Profilbild konnte nicht gespeichert werden');
@@ -14176,7 +14194,8 @@
                         if (!document.hidden) {
                             const uid = user.value?.uid || auth.currentUser?.uid;
                             if (uid) pendingOpsRetryCounts.delete(uid);
-                            handleAppResumeSync(false);
+                            const staleSync = Date.now() - lastServerSyncAt > 4000;
+                            handleAppResumeSync(staleSync);
                         }
                     });
                     // Beim Schließen/Hintergrund-Wechsel ausstehende Schreibvorgänge sofort anstoßen
@@ -14677,9 +14696,12 @@
                         gradeSystem.value = data.gradeSystem;
                         tempGradeSystem.value = data.gradeSystem;
                     }
-                    if (data.userAvatar) {
+                    if (typeof data.userAvatar === 'string') {
                         userAvatar.value = data.userAvatar;
-                        try { localStorage.setItem('sf_user_avatar', data.userAvatar); } catch (_) {}
+                        try {
+                            if (data.userAvatar) localStorage.setItem('sf_user_avatar', data.userAvatar);
+                            else localStorage.removeItem('sf_user_avatar');
+                        } catch (_) {}
                     }
                     if (data.theme) loadTheme(data.theme);
                     if (data.timetable) timetable.value = { ...timetable.value, ...data.timetable };
@@ -14826,8 +14848,7 @@
                             unsubscribeAppConfig = null;
                             activeConfigListenerUid = null;
                             if (isFirestoreAssertionError(err)) {
-                                firestoreQueueBroken = true;
-                                clearListenerRetry('config');
+                                markFirestoreQueueBroken();
                                 return;
                             }
                             if (err?.code !== 'permission-denied') console.warn('config listener:', err?.code || err?.message);
@@ -14844,7 +14865,7 @@
                     } catch (err) {
                         unsubscribeAppConfig = null;
                         activeConfigListenerUid = null;
-                        if (isFirestoreAssertionError(err)) firestoreQueueBroken = true;
+                        if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
                     }
                 };
 
@@ -15064,6 +15085,17 @@
                     }, delay));
                 };
 
+                const buildFirestoreRestConfig = (uid) => ({
+                    projectId: firebaseConfig.projectId,
+                    getIdToken: async (forceRefresh = false) => {
+                        const cur = auth.currentUser;
+                        if (!cur || cur.uid !== uid) return '';
+                        return await cur.getIdToken(Boolean(forceRefresh));
+                    },
+                    isSdkBroken: () => firestoreQueueBroken || Boolean(window.__firestoreQueueBroken),
+                    onSdkBroken: () => markFirestoreQueueBroken()
+                });
+
                 const flushPendingUserOps = async (uid, { fromServerSync = false, forceReset = false } = {}) => {
                     if (!uid) return { flushed: 0, remaining: 0 };
                     const opsBefore = readPendingOps(uid);
@@ -15081,19 +15113,20 @@
                     }
 
                     if (firestoreQueueBroken || window.__firestoreQueueBroken) {
-                        if (!tryRecoverFirestoreQueue()) {
-                            return { flushed: 0, remaining: opsBefore.length, deferred: opsBefore.length };
-                        }
+                        tryRecoverFirestoreQueue();
                     }
 
-                    // Bei Kaltstart / Offline-Aufwachen sauber warten bis Firebase Auth IndexedDB-Session geladen hat
+                    // Bei Kaltstart / Offline-Aufwachen sauber warten bis Firebase Auth Session geladen hat
                     if (!auth.currentUser || auth.currentUser.uid !== uid) {
                         await waitForFirebaseAuth(4500);
                     }
 
                     if (auth.currentUser?.uid !== uid) {
+                        if (navigator.onLine !== false) {
+                            syncNeedsRelogin.value = true;
+                        }
                         registerBackgroundSyncIfSupported();
-                        schedulePendingOpsRetry(uid, 1500);
+                        schedulePendingOpsRetry(uid, 2000);
                         return { flushed: 0, remaining: opsBefore.length, deferred: opsBefore.length, hadAuthError: true };
                     }
 
@@ -15116,11 +15149,12 @@
                             getDoc,
                             getDocFromServer,
                             forceReset,
-                            readTimeoutMs: 15000,
-                            writeTimeoutMs: 15000,
+                            readTimeoutMs: 6500,
+                            writeTimeoutMs: 6500,
                             isOnline: () => navigator.onLine !== false,
                             getCurrentUid: () => auth.currentUser?.uid || null,
-                            getLocalSubjectFallback: (subId) => (subjects.value || []).find((s) => s && s.id === subId) || null
+                            getLocalSubjectFallback: (subId) => (subjects.value || []).find((s) => s && s.id === subId) || null,
+                            restConfig: buildFirestoreRestConfig(uid)
                         };
 
                         let res = await flushPendingOpsQueue(uid, flushDeps);
@@ -15128,8 +15162,14 @@
                         if ((res?.hadAuthError || res?.hadNetworkError) && auth.currentUser?.uid === uid && (res?.remaining || 0) > 0) {
                             try {
                                 await auth.currentUser.getIdToken(true);
-                                res = await flushPendingOpsQueue(uid, { ...flushDeps, forceReset: true });
-                            } catch (_) {}
+                                res = await flushPendingOpsQueue(uid, { ...flushDeps, forceReset: true, preferRest: true });
+                            } catch (tokErr) {
+                                res = { ...res, hadAuthError: true };
+                            }
+                        }
+
+                        if (res?.hadAuthError && (res?.remaining || 0) > 0) {
+                            syncNeedsRelogin.value = true;
                         }
 
                         if ((res?.remaining || 0) > 0) {
@@ -15159,35 +15199,45 @@
                     }
                     const uid = user.value?.uid || auth.currentUser?.uid || getActiveUid();
                     if (!uid) return;
-                    if (!auth.currentUser || auth.currentUser.uid !== uid) {
-                        const restored = await waitForFirebaseAuth(5500);
-                        if (!restored || restored.uid !== uid) {
+                    syncingNow.value = true;
+                    try {
+                        if (!auth.currentUser || auth.currentUser.uid !== uid) {
+                            const restored = await waitForFirebaseAuth(5500);
+                            if (!restored || restored.uid !== uid) {
+                                syncNeedsRelogin.value = true;
+                                showToast('Bitte neu anmelden, um Änderungen abzugleichen', {
+                                    actionLabel: 'Anmelden',
+                                    duration: 5000,
+                                    onAction: () => handleReloginPrompt()
+                                });
+                                return;
+                            }
+                        }
+                        syncNeedsRelogin.value = false;
+                        pendingOpsRetryCounts.delete(uid);
+                        clearPendingOpsRetry(uid);
+                        if (firestoreQueueBroken || window.__firestoreQueueBroken) {
+                            tryRecoverFirestoreQueue();
+                        }
+                        ensureLiveListeners(uid, { force: true });
+                        const res = await flushPendingUserOps(uid, { forceReset: true });
+                        await syncAllUserDataFromServer(uid, { force: true });
+                        refreshSocialData({ quiet: true });
+                        if ((res?.remaining || 0) === 0 && readPendingOps(uid).length === 0) {
+                            showToast('Alles synchronisiert ✓');
+                        } else if (res?.hadAuthError) {
                             syncNeedsRelogin.value = true;
-                            showToast('Bitte neu anmelden, um ausstehende Änderungen hochzuladen', {
+                            showToast('Sitzung abgelaufen – zum Hochladen bitte neu anmelden', {
                                 actionLabel: 'Anmelden',
                                 duration: 5000,
                                 onAction: () => handleReloginPrompt()
                             });
-                            return;
+                        } else {
+                            showToast('Synchronisation wird im Hintergrund erneut versucht');
                         }
-                    }
-                    syncNeedsRelogin.value = false;
-                    pendingOpsRetryCounts.delete(uid);
-                    clearPendingOpsRetry(uid);
-                    const res = await flushPendingUserOps(uid, { forceReset: true });
-                    await syncAllUserDataFromServer(uid, { force: true });
-                    refreshSocialData({ quiet: true });
-                    if ((res?.remaining || 0) === 0 && readPendingOps(uid).length === 0) {
-                        showToast('Alles synchronisiert ✓');
-                    } else if (res?.hadAuthError) {
-                        syncNeedsRelogin.value = true;
-                        showToast('Sitzung abgelaufen – zum Hochladen bitte neu anmelden', {
-                            actionLabel: 'Anmelden',
-                            duration: 5000,
-                            onAction: () => handleReloginPrompt()
-                        });
-                    } else {
-                        showToast('Synchronisation wird im Hintergrund erneut versucht');
+                    } finally {
+                        syncingNow.value = false;
+                        refreshPendingSyncCount(uid);
                     }
                 };
 
@@ -15267,8 +15317,7 @@
                             unsubscribeSubjects = null;
                             activeSubjectsListenerUid = null;
                             if (isFirestoreAssertionError(err)) {
-                                firestoreQueueBroken = true;
-                                clearListenerRetry('subjects');
+                                markFirestoreQueueBroken();
                                 return;
                             }
                             if (err?.code !== 'permission-denied') console.warn('subjects listener:', err?.code || err?.message);
@@ -15285,7 +15334,7 @@
                     } catch (err) {
                         unsubscribeSubjects = null;
                         activeSubjectsListenerUid = null;
-                        if (isFirestoreAssertionError(err)) firestoreQueueBroken = true;
+                        if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
                     }
                 };
 
@@ -15295,15 +15344,34 @@
                 const pendingTaskDoneSync = new Map();
 
                 const flushPendingTaskDoneSync = async (uid) => {
-                    if (!uid || pendingTaskDoneSync.size === 0 || firestoreQueueBroken) return;
+                    if (!uid || pendingTaskDoneSync.size === 0) return;
                     const entries = Array.from(pendingTaskDoneSync.entries());
                     for (const [taskId, payload] of entries) {
+                        const cleanPayload = sanitizeFirestoreValue(payload);
                         try {
-                            await setDoc(doc(db, 'users', uid, 'tasks', taskId), sanitizeFirestoreValue(payload), { merge: true });
+                            if (firestoreQueueBroken || window.__firestoreQueueBroken) {
+                                throw new Error('sdk-queue-broken');
+                            }
+                            await withTimeout(setDoc(doc(db, 'users', uid, 'tasks', taskId), cleanPayload, { merge: true }), 6500, 'task-done-write-timeout');
                             pendingTaskDoneSync.delete(taskId);
                         } catch (e) {
-                            if (isFirestoreAssertionError(e)) { firestoreQueueBroken = true; break; }
-                            console.warn('[GradeFlow] retry task sync notice:', e?.code || e?.message || e);
+                            if (isFirestoreAssertionError(e)) markFirestoreQueueBroken();
+                            try {
+                                const idToken = auth.currentUser?.uid === uid ? await auth.currentUser.getIdToken(false) : '';
+                                if (idToken) {
+                                    await writeFirestoreDocRest({
+                                        projectId: firebaseConfig.projectId,
+                                        path: `users/${uid}/tasks/${taskId}`,
+                                        data: cleanPayload,
+                                        merge: true,
+                                        idToken
+                                    });
+                                    pendingTaskDoneSync.delete(taskId);
+                                    continue;
+                                }
+                            } catch (restErr) {
+                                console.warn('[GradeFlow] retry task sync notice:', restErr?.code || restErr?.message || restErr);
+                            }
                         }
                     }
                 };
@@ -15359,8 +15427,7 @@
                             unsubscribeTasks = null;
                             activeTasksListenerUid = null;
                             if (isFirestoreAssertionError(err)) {
-                                firestoreQueueBroken = true;
-                                clearListenerRetry('tasks');
+                                markFirestoreQueueBroken();
                                 return;
                             }
                             if (err?.code !== 'permission-denied') console.warn('tasks listener:', err?.code || err?.message);
@@ -15377,7 +15444,7 @@
                     } catch (err) {
                         unsubscribeTasks = null;
                         activeTasksListenerUid = null;
-                        if (isFirestoreAssertionError(err)) firestoreQueueBroken = true;
+                        if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
                     }
                 };
 
@@ -15422,8 +15489,7 @@
                             unsubscribeExamScores = null;
                             activeExamScoresListenerUid = null;
                             if (isFirestoreAssertionError(err)) {
-                                firestoreQueueBroken = true;
-                                clearListenerRetry('examScores');
+                                markFirestoreQueueBroken();
                                 return;
                             }
                             if (err?.code !== 'permission-denied') console.warn('examScores listener:', err?.code || err?.message);
@@ -15440,7 +15506,7 @@
                     } catch (err) {
                         unsubscribeExamScores = null;
                         activeExamScoresListenerUid = null;
-                        if (isFirestoreAssertionError(err)) firestoreQueueBroken = true;
+                        if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
                     }
                 };
 
@@ -15455,9 +15521,21 @@
                         }
 
                         if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                        if (navigator.onLine !== false && (firestoreQueueBroken || window.__firestoreQueueBroken)) {
+                            const idToken = await auth.currentUser.getIdToken(false);
+                            const restDoc = await fetchFirestoreDocRest({
+                                projectId: firebaseConfig.projectId,
+                                path: `users/${uid}/abitur/scores`,
+                                idToken
+                            });
+                            if (restDoc.exists && restDoc.data) {
+                                applyExamScoresData(uid, restDoc.data);
+                            }
+                            return;
+                        }
                         const scoresRef = doc(db, 'users', uid, 'abitur', 'scores');
                         const snap = navigator.onLine !== false
-                            ? await getDocFromServer(scoresRef).catch(() => getDoc(scoresRef))
+                            ? await withTimeout(getDocFromServer(scoresRef), 6500, 'exam-load-timeout').catch(() => getDoc(scoresRef))
                             : await getDoc(scoresRef);
                         if (snap && snap.exists()) {
                             applyExamScoresData(uid, snap.data());
@@ -15472,7 +15550,7 @@
                     if (!uid || navigator.onLine === false) return;
                     if (isAdminAccountUser(auth.currentUser || user.value)) return;
                     if (firestoreQueueBroken || window.__firestoreQueueBroken) {
-                        if (!tryRecoverFirestoreQueue()) return;
+                        tryRecoverFirestoreQueue();
                     }
                     if (!auth.currentUser || auth.currentUser.uid !== uid) {
                         await waitForFirebaseAuth(4500);
@@ -15494,78 +15572,134 @@
                         try {
                             await flushPendingTaskDoneSync(uid);
                             await flushPendingUserOps(uid, { fromServerSync: true, forceReset: force });
-                            if (readPendingOps(uid).length === 0) {
+                            if (!firestoreQueueBroken && !window.__firestoreQueueBroken && readPendingOps(uid).length === 0) {
                                 try {
-                                    await withTimeout(waitForPendingWrites(db), 400, 'pending-writes-timeout');
+                                    await withTimeout(waitForPendingWrites(db), 350, 'pending-writes-timeout');
                                 } catch (_) {}
                             }
 
-                            let tokenRefreshed = false;
-                            const pullWithTokenRefresh = async (fn, label) => {
-                                try {
-                                    return await withTimeout(fn(), 15000, label);
-                                } catch (err) {
-                                    const code = String(err?.code || '').toLowerCase();
-                                    if (!tokenRefreshed && (code.includes('permission-denied') || code.includes('unauthenticated')) && auth.currentUser?.uid === uid) {
-                                        tokenRefreshed = true;
-                                        await auth.currentUser.getIdToken(true);
-                                        return await withTimeout(fn(), 15000, label);
+                            let cachedRestToken = '';
+                            const resolveRestToken = async (forceRefresh = false) => {
+                                if (!auth.currentUser || auth.currentUser.uid !== uid) return '';
+                                if (forceRefresh || !cachedRestToken) {
+                                    cachedRestToken = await auth.currentUser.getIdToken(Boolean(forceRefresh));
+                                }
+                                return cachedRestToken;
+                            };
+
+                            const pullDocWithRestFallback = async (segments, label) => {
+                                const docPath = segments.join('/');
+                                const sdkBroken = firestoreQueueBroken || Boolean(window.__firestoreQueueBroken);
+                                if (!sdkBroken) {
+                                    try {
+                                        const snap = await withTimeout(getDocFromServer(doc(db, ...segments)), 7000, label);
+                                        return { exists: snap.exists(), data: snap.exists() ? (snap.data() || {}) : null };
+                                    } catch (sdkErr) {
+                                        if (isFirestoreAssertionError(sdkErr)) markFirestoreQueueBroken();
                                     }
-                                    throw err;
+                                }
+                                const idToken = await resolveRestToken(false);
+                                try {
+                                    return await fetchFirestoreDocRest({
+                                        projectId: firebaseConfig.projectId,
+                                        path: docPath,
+                                        idToken
+                                    });
+                                } catch (restErr) {
+                                    if (restErr?.code === 'unauthenticated' || restErr?.code === 'permission-denied') {
+                                        const freshToken = await resolveRestToken(true);
+                                        return await fetchFirestoreDocRest({
+                                            projectId: firebaseConfig.projectId,
+                                            path: docPath,
+                                            idToken: freshToken
+                                        });
+                                    }
+                                    throw restErr;
+                                }
+                            };
+
+                            const pullCollectionWithRestFallback = async (segments, label) => {
+                                const collPath = segments.join('/');
+                                const sdkBroken = firestoreQueueBroken || Boolean(window.__firestoreQueueBroken);
+                                if (!sdkBroken) {
+                                    try {
+                                        const snap = await withTimeout(getDocsFromServer(collection(db, ...segments)), 7000, label);
+                                        return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+                                    } catch (sdkErr) {
+                                        if (isFirestoreAssertionError(sdkErr)) markFirestoreQueueBroken();
+                                    }
+                                }
+                                const idToken = await resolveRestToken(false);
+                                try {
+                                    return await listFirestoreCollectionRest({
+                                        projectId: firebaseConfig.projectId,
+                                        collectionPath: collPath,
+                                        idToken
+                                    });
+                                } catch (restErr) {
+                                    if (restErr?.code === 'unauthenticated' || restErr?.code === 'permission-denied') {
+                                        const freshToken = await resolveRestToken(true);
+                                        return await listFirestoreCollectionRest({
+                                            projectId: firebaseConfig.projectId,
+                                            collectionPath: collPath,
+                                            idToken: freshToken
+                                        });
+                                    }
+                                    throw restErr;
                                 }
                             };
 
                             const initialCollName = currentClass.value >= 11 ? 'subjects' : 'subjects_lower';
-                            const configRef = doc(db, 'users', uid, 'settings', 'config');
 
-                            // Alle 4 Nutzerbereiche parallel vom Server laden
+                            // Alle 4 Nutzerbereiche parallel vom Server laden (SDK + automatischer REST-Fallback)
                             const [cfgRes, subRes, taskRes, abiRes] = await Promise.allSettled([
-                                pullWithTokenRefresh(() => getDocFromServer(configRef), 'config-sync-timeout'),
-                                pullWithTokenRefresh(() => getDocsFromServer(collection(db, 'users', uid, initialCollName)), 'subjects-sync-timeout'),
-                                pullWithTokenRefresh(() => getDocsFromServer(collection(db, 'users', uid, 'tasks')), 'tasks-sync-timeout'),
-                                pullWithTokenRefresh(() => getDocFromServer(doc(db, 'users', uid, 'abitur', 'scores')), 'abi-sync-timeout')
+                                pullDocWithRestFallback(['users', uid, 'settings', 'config'], 'config-sync-timeout'),
+                                pullCollectionWithRestFallback(['users', uid, initialCollName], 'subjects-sync-timeout'),
+                                pullCollectionWithRestFallback(['users', uid, 'tasks'], 'tasks-sync-timeout'),
+                                pullDocWithRestFallback(['users', uid, 'abitur', 'scores'], 'abi-sync-timeout')
                             ]);
 
                             if (cfgRes.status === 'fulfilled') {
-                                const configSnap = cfgRes.value;
-                                if (configSnap.exists()) {
+                                const configDoc = cfgRes.value;
+                                if (configDoc.exists && configDoc.data) {
                                     isOnboarding.value = false;
-                                    applyLoadedConfigSnap(uid, configSnap);
+                                    applyLoadedConfigSnap(uid, configDoc.data);
                                     ensurePublicProfile(uid);
                                 } else if (checkOnboarding && !localStorage.getItem('sf_user_config_' + uid)) {
                                     isOnboarding.value = true;
                                 }
                             } else {
+                                if (cfgRes.reason?.code === 'unauthenticated' || cfgRes.reason?.code === 'permission-denied') {
+                                    syncNeedsRelogin.value = true;
+                                }
                                 console.warn('[Schooly Server-Sync] config pull:', cfgRes.reason?.code || cfgRes.reason?.message || cfgRes.reason);
                             }
 
                             const effectiveCollName = currentClass.value >= 11 ? 'subjects' : 'subjects_lower';
                             if (effectiveCollName !== initialCollName) {
                                 try {
-                                    const swappedSnap = await pullWithTokenRefresh(
-                                        () => getDocsFromServer(collection(db, 'users', uid, effectiveCollName)),
+                                    const swappedSubs = await pullCollectionWithRestFallback(
+                                        ['users', uid, effectiveCollName],
                                         'subjects-swap-sync-timeout'
                                     );
-                                    applySubjectsSnapshotDocs(uid, swappedSnap.docs.map(d => ({ id: d.id, ...d.data() })), false);
+                                    applySubjectsSnapshotDocs(uid, swappedSubs, false);
                                 } catch (e) {
                                     console.warn('[Schooly Server-Sync] subjects swap pull:', e?.code || e?.message || e);
                                 }
                             } else if (subRes.status === 'fulfilled') {
-                                const incomingSubs = subRes.value.docs.map(d => ({ id: d.id, ...d.data() }));
-                                applySubjectsSnapshotDocs(uid, incomingSubs, false);
+                                applySubjectsSnapshotDocs(uid, subRes.value, false);
                             } else {
                                 console.warn('[Schooly Server-Sync] subjects pull:', subRes.reason?.code || subRes.reason?.message || subRes.reason);
                             }
 
                             if (taskRes.status === 'fulfilled') {
-                                const incomingTasks = taskRes.value.docs.map(d => ({ ...d.data(), id: d.id }));
-                                applyTasksSnapshotDocs(uid, incomingTasks, false, true);
+                                applyTasksSnapshotDocs(uid, taskRes.value, false, true);
                             } else {
                                 console.warn('[Schooly Server-Sync] tasks pull:', taskRes.reason?.code || taskRes.reason?.message || taskRes.reason);
                             }
 
-                            if (abiRes.status === 'fulfilled' && abiRes.value.exists()) {
-                                applyExamScoresData(uid, abiRes.value.data());
+                            if (abiRes.status === 'fulfilled' && abiRes.value.exists && abiRes.value.data) {
+                                applyExamScoresData(uid, abiRes.value.data);
                             }
                         } catch (syncErr) {
                             console.warn('[Schooly Server-Sync] Hinweis:', syncErr?.message || syncErr);

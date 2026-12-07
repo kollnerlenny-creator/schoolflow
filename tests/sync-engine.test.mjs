@@ -16,7 +16,15 @@ import {
     flushPendingOpsQueue,
     filterIncomingFriendRequests,
     countNotificationBadges,
-    detectNewFriendNotifications
+    detectNewFriendNotifications,
+    encodeFirestoreValue,
+    encodeFirestoreFields,
+    decodeFirestoreValue,
+    decodeFirestoreDoc,
+    fetchFirestoreDocRest,
+    listFirestoreCollectionRest,
+    writeFirestoreDocRest,
+    deleteFirestoreDocRest
 } from '../src/sync-engine.js';
 
 function createMemoryStorage() {
@@ -734,6 +742,294 @@ test('flushPendingOpsQueue resets report card grades on server using deleteField
     assert.deepEqual(serverStore.get('users/uid-rc-reset/subjects/sub-1').reportCardGrades, { '11/2': 14 });
 });
 
+test('encodeFirestoreFields and decodeFirestoreDoc round-trip complex Schooly subject/config documents', () => {
+    const raw = {
+        name: 'Mathematik',
+        isLK: true,
+        examWeight: 50,
+        avgFloat: 12.75,
+        abiType: null,
+        grades: [
+            { id: 'g1', points: 14, date: '2026-11-10', label: 'Klausur', pending: false }
+        ],
+        reportCardGrades: { '11/1': 13, '12/1': 14 }
+    };
 
+    const fields = encodeFirestoreFields(raw);
+    assert.equal(fields.name.stringValue, 'Mathematik');
+    assert.equal(fields.isLK.booleanValue, true);
+    assert.equal(fields.examWeight.integerValue, '50');
+    assert.equal(fields.avgFloat.doubleValue, 12.75);
+    assert.equal(fields.abiType.nullValue, null);
+    assert.equal(fields.grades.arrayValue.values.length, 1);
+    assert.equal(fields.reportCardGrades.mapValue.fields['11/1'].integerValue, '13');
 
+    const decoded = decodeFirestoreDoc({
+        name: 'projects/gradeflow-637b7/databases/(default)/documents/users/u1/subjects/sub-mathe',
+        fields
+    });
+    assert.deepEqual(decoded, { id: 'sub-mathe', ...raw });
+});
 
+test('Firestore REST helpers handle reads, paginated list, PATCH updateMask, DELETE, 404, and 401/403 auth errors', async () => {
+    const restStore = new Map([
+        ['users/u1/settings/config', { displayName: 'Jonas', userAvatar: '🎓', timetableSlotMeta: { A_mo_s1: { room: '101' } } }],
+        ['users/u1/subjects/sub1', { name: 'Mathe', grades: [{ id: 'g1', points: 13 }], reportCardGrades: { '11/1': 12 } }],
+        ['users/u1/subjects/sub2', { name: 'Deutsch', grades: [] }]
+    ]);
+
+    const mockFetch = async (url, init = {}) => {
+        const authHdr = init?.headers?.Authorization || '';
+        if (authHdr !== 'Bearer valid-token') {
+            return new Response('Unauthorized', { status: 401 });
+        }
+        const parsed = new URL(url);
+        const prefix = '/v1/projects/gradeflow-637b7/databases/(default)/documents/';
+        const docPath = decodeURIComponent(parsed.pathname.slice(prefix.length));
+        const method = String(init.method || 'GET').toUpperCase();
+
+        if (method === 'GET') {
+            if (docPath === 'users/u1/subjects') {
+                const pageToken = parsed.searchParams.get('pageToken');
+                const items = pageToken === 'p2'
+                    ? [{ name: `projects/gradeflow-637b7/databases/(default)/documents/users/u1/subjects/sub2`, fields: encodeFirestoreFields(restStore.get('users/u1/subjects/sub2')) }]
+                    : [{ name: `projects/gradeflow-637b7/databases/(default)/documents/users/u1/subjects/sub1`, fields: encodeFirestoreFields(restStore.get('users/u1/subjects/sub1')) }];
+                return new Response(JSON.stringify({
+                    documents: items,
+                    nextPageToken: pageToken === 'p2' ? undefined : 'p2'
+                }), { status: 200 });
+            }
+            if (!restStore.has(docPath)) {
+                return new Response('Not found', { status: 404 });
+            }
+            return new Response(JSON.stringify({
+                name: `projects/gradeflow-637b7/databases/(default)/documents/${docPath}`,
+                fields: encodeFirestoreFields(restStore.get(docPath))
+            }), { status: 200 });
+        }
+
+        if (method === 'PATCH') {
+            const body = JSON.parse(init.body || '{}');
+            const decodedFields = decodeFirestoreDoc({ fields: body.fields || {} }) || {};
+            const masks = parsed.searchParams.getAll('updateMask.fieldPaths');
+            const prev = restStore.get(docPath) || {};
+            const next = { ...prev };
+            for (const rawMask of masks) {
+                const key = rawMask.replace(/^`|`$/g, '').replace(/\\`/g, '`');
+                if (key in decodedFields) next[key] = decodedFields[key];
+                else delete next[key];
+            }
+            if (masks.length === 0) {
+                restStore.set(docPath, decodedFields);
+            } else {
+                restStore.set(docPath, next);
+            }
+            return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+
+        if (method === 'DELETE') {
+            if (!restStore.has(docPath)) return new Response('Not found', { status: 404 });
+            restStore.delete(docPath);
+            return new Response('{}', { status: 200 });
+        }
+
+        return new Response('Method Not Allowed', { status: 405 });
+    };
+
+    const missing = await fetchFirestoreDocRest({
+        projectId: 'gradeflow-637b7',
+        path: 'users/u1/abitur/scores',
+        idToken: 'valid-token',
+        fetchImpl: mockFetch
+    });
+    assert.deepEqual(missing, { exists: false, data: null });
+
+    const cfg = await fetchFirestoreDocRest({
+        projectId: 'gradeflow-637b7',
+        path: 'users/u1/settings/config',
+        idToken: 'valid-token',
+        fetchImpl: mockFetch
+    });
+    assert.equal(cfg.exists, true);
+    assert.equal(cfg.data.displayName, 'Jonas');
+
+    const subs = await listFirestoreCollectionRest({
+        projectId: 'gradeflow-637b7',
+        collectionPath: 'users/u1/subjects',
+        idToken: 'valid-token',
+        fetchImpl: mockFetch
+    });
+    assert.deepEqual(subs.map((s) => s.id), ['sub1', 'sub2']);
+
+    await writeFirestoreDocRest({
+        projectId: 'gradeflow-637b7',
+        path: 'users/u1/settings/config',
+        data: { userAvatar: '', timetableSlotMeta: {} },
+        merge: true,
+        idToken: 'valid-token',
+        fetchImpl: mockFetch
+    });
+    assert.equal(restStore.get('users/u1/settings/config').userAvatar, '');
+    assert.deepEqual(restStore.get('users/u1/settings/config').timetableSlotMeta, {});
+
+    await deleteFirestoreDocRest({
+        projectId: 'gradeflow-637b7',
+        path: 'users/u1/subjects/sub2',
+        idToken: 'valid-token',
+        fetchImpl: mockFetch
+    });
+    assert.equal(restStore.has('users/u1/subjects/sub2'), false);
+
+    await assert.rejects(
+        () => fetchFirestoreDocRest({
+            projectId: 'gradeflow-637b7',
+            path: 'users/u1/settings/config',
+            idToken: 'expired-token',
+            fetchImpl: mockFetch
+        }),
+        (err) => err.code === 'unauthenticated'
+    );
+});
+
+test('flushPendingOpsQueue falls back automatically to Firestore REST API when SDK stalls or triggers INTERNAL ASSERTION FAILED', async () => {
+    const storage = createMemoryStorage();
+    const uid = 'uid-rest-fallback';
+    const restStore = new Map([
+        ['users/uid-rest-fallback/subjects/sub-1', {
+            name: 'Physik',
+            grades: [{ id: 'g-laptop', points: 13 }],
+            reportCardGrades: { '11/1': 12, '11/2': 14 }
+        }],
+        ['users/uid-rest-fallback/settings/config', {
+            displayName: 'Jonas',
+            userAvatar: '🚀',
+            timetableSlotMeta: { A_mo_sub1: { room: '204' }, A_di_sub1: { room: '205' } }
+        }],
+        ['users/uid-rest-fallback/tasks/t-del', { title: 'Alt' }]
+    ]);
+
+    const mockFetch = async (url, init = {}) => {
+        const parsed = new URL(url);
+        const prefix = '/v1/projects/gradeflow-637b7/databases/(default)/documents/';
+        const docPath = decodeURIComponent(parsed.pathname.slice(prefix.length));
+        const method = String(init.method || 'GET').toUpperCase();
+        if (method === 'GET') {
+            if (!restStore.has(docPath)) return new Response('Not found', { status: 404 });
+            return new Response(JSON.stringify({
+                name: `projects/gradeflow-637b7/databases/(default)/documents/${docPath}`,
+                fields: encodeFirestoreFields(restStore.get(docPath))
+            }), { status: 200 });
+        }
+        if (method === 'PATCH') {
+            const body = JSON.parse(init.body || '{}');
+            const decodedFields = decodeFirestoreDoc({ fields: body.fields || {} }) || {};
+            const masks = parsed.searchParams.getAll('updateMask.fieldPaths');
+            const prev = restStore.get(docPath) || {};
+            const next = { ...prev };
+            for (const rawMask of masks) {
+                const key = rawMask.replace(/^`|`$/g, '').replace(/\\`/g, '`');
+                if (key in decodedFields) next[key] = decodedFields[key];
+                else delete next[key];
+            }
+            restStore.set(docPath, masks.length ? next : decodedFields);
+            return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        }
+        if (method === 'DELETE') {
+            restStore.delete(docPath);
+            return new Response('{}', { status: 200 });
+        }
+        return new Response('Error', { status: 500 });
+    };
+
+    enqueuePendingOp(uid, {
+        key: 'grade:subjects:sub-1:g-mobile',
+        opType: 'upsert_grade',
+        collName: 'subjects',
+        subjectId: 'sub-1',
+        gradeId: 'g-mobile',
+        grade: { id: 'g-mobile', points: 15, date: '2026-12-07' },
+        updatedAt: 100
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'rc:subjects:sub-1:11/1',
+        opType: 'set_report_card_grade',
+        collName: 'subjects',
+        subjectId: 'sub-1',
+        halfYearKey: '11/1',
+        points: null,
+        updatedAt: 110
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'task:t-new',
+        opType: 'upsert_task',
+        taskId: 't-new',
+        data: { title: 'Mathe lernen', done: false },
+        updatedAt: 120
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'task:t-del',
+        opType: 'delete_task',
+        taskId: 't-del',
+        updatedAt: 130
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'cfg:userAvatar',
+        opType: 'patch_config',
+        data: { userAvatar: '' },
+        updatedAt: 140
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'cfg:timetable',
+        opType: 'patch_config',
+        data: { timetableSlotMeta: { A_mo_sub1: { room: '204' } } },
+        updatedAt: 150
+    }, storage);
+    enqueuePendingOp(uid, {
+        key: 'exam_scores',
+        opType: 'set_exam_scores',
+        data: { P1: 14 },
+        updatedAt: 160
+    }, storage);
+
+    let brokenFlag = false;
+    const assertionErr = new Error('FIRESTORE (11.10.0) INTERNAL ASSERTION FAILED: Unexpected state');
+
+    const res = await flushPendingOpsQueue(uid, {
+        db: {},
+        doc: (_db, ...segments) => segments.join('/'),
+        getDocFromServer: () => new Promise(() => {}),
+        setDoc: async () => { throw assertionErr; },
+        deleteDoc: async () => { throw assertionErr; },
+        readTimeoutMs: 20,
+        writeTimeoutMs: 20,
+        storage,
+        isOnline: () => true,
+        getCurrentUid: () => uid,
+        restConfig: {
+            projectId: 'gradeflow-637b7',
+            getIdToken: async () => 'tok-123',
+            fetchImpl: mockFetch,
+            isSdkBroken: () => brokenFlag,
+            onSdkBroken: () => { brokenFlag = true; }
+        }
+    });
+
+    assert.equal(brokenFlag, true);
+    assert.equal(res.flushed, 7);
+    assert.equal(res.remaining, 0);
+    assert.deepEqual(readPendingOps(uid, storage), []);
+    assert.deepEqual(restStore.get('users/uid-rest-fallback/subjects/sub-1').grades.map((g) => g.id), ['g-laptop', 'g-mobile']);
+    assert.deepEqual(restStore.get('users/uid-rest-fallback/subjects/sub-1').reportCardGrades, { '11/2': 14 });
+    assert.deepEqual(restStore.get('users/uid-rest-fallback/tasks/t-new'), { title: 'Mathe lernen', done: false });
+    assert.equal(restStore.has('users/uid-rest-fallback/tasks/t-del'), false);
+    assert.equal(restStore.get('users/uid-rest-fallback/settings/config').userAvatar, '');
+    assert.deepEqual(restStore.get('users/uid-rest-fallback/settings/config').timetableSlotMeta, { A_mo_sub1: { room: '204' } });
+    assert.deepEqual(restStore.get('users/uid-rest-fallback/abitur/scores'), { P1: 14 });
+
+    // mergeConfigWithPendingOps also respects cfg:timetable slotMeta deletion while pending
+    const mergedPendingCfg = mergeConfigWithPendingOps(
+        { timetableSlotMeta: { A_mo_sub1: { room: '204' }, A_di_sub1: { room: '205' } } },
+        [{ opId: '1', key: 'cfg:timetable', opType: 'patch_config', data: { timetableSlotMeta: { A_mo_sub1: { room: '204' } } }, updatedAt: 10 }]
+    );
+    assert.deepEqual(mergedPendingCfg.timetableSlotMeta, { A_mo_sub1: { room: '204' } });
+});

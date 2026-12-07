@@ -313,7 +313,7 @@ export function mergeConfigWithPendingOps(incomingConfig = {}, pendingOps = []) 
             base.timetableWeekB = { ...base.timetableWeekB, ...patch.timetableWeekB };
             delete patch.timetableWeekB;
         }
-        if (patch.timetableSlotMeta && base.timetableSlotMeta) {
+        if (op.key !== 'cfg:timetable' && patch.timetableSlotMeta && base.timetableSlotMeta) {
             base.timetableSlotMeta = { ...base.timetableSlotMeta, ...patch.timetableSlotMeta };
             delete patch.timetableSlotMeta;
         }
@@ -332,6 +332,326 @@ export function mergeExamScoresWithPendingOps(incomingScores = {}, pendingOps = 
         Object.assign(base, deepClone(op.data));
     }
     return base;
+}
+
+const FIRESTORE_REST_BASE = 'https://firestore.googleapis.com/v1';
+
+function encodeFirestoreFieldPath(key) {
+    const str = String(key);
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(str)) return str;
+    return '`' + str.replace(/`/g, '\\`') + '`';
+}
+
+function buildFirestoreDocPath(projectId, path) {
+    const cleanProj = encodeURIComponent(String(projectId || '').trim());
+    const cleanPath = String(path || '')
+        .split('/')
+        .filter(Boolean)
+        .map((seg) => encodeURIComponent(seg))
+        .join('/');
+    return `${FIRESTORE_REST_BASE}/projects/${cleanProj}/databases/(default)/documents/${cleanPath}`;
+}
+
+export function encodeFirestoreValue(val) {
+    const sanitized = sanitizeFirestoreValue(val);
+    if (sanitized === null || sanitized === undefined) {
+        return { nullValue: null };
+    }
+    if (typeof sanitized === 'boolean') {
+        return { booleanValue: sanitized };
+    }
+    if (typeof sanitized === 'number') {
+        if (Number.isInteger(sanitized) && Number.isSafeInteger(sanitized)) {
+            return { integerValue: String(sanitized) };
+        }
+        return { doubleValue: sanitized };
+    }
+    if (typeof sanitized === 'string') {
+        return { stringValue: sanitized };
+    }
+    if (Array.isArray(sanitized)) {
+        return {
+            arrayValue: {
+                values: sanitized.map((item) => encodeFirestoreValue(item))
+            }
+        };
+    }
+    if (typeof sanitized === 'object') {
+        return {
+            mapValue: {
+                fields: encodeFirestoreFields(sanitized)
+            }
+        };
+    }
+    return { stringValue: String(sanitized) };
+}
+
+export function encodeFirestoreFields(obj) {
+    const fields = {};
+    if (!obj || typeof obj !== 'object') return fields;
+    for (const [key, val] of Object.entries(obj)) {
+        if (val === undefined) continue;
+        fields[key] = encodeFirestoreValue(val);
+    }
+    return fields;
+}
+
+export function decodeFirestoreValue(val) {
+    if (!val || typeof val !== 'object') return null;
+    if ('nullValue' in val) return null;
+    if ('booleanValue' in val) return Boolean(val.booleanValue);
+    if ('integerValue' in val) {
+        const parsed = Number(val.integerValue);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+    if ('doubleValue' in val) {
+        const parsed = Number(val.doubleValue);
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+    if ('stringValue' in val) return String(val.stringValue);
+    if ('timestampValue' in val) return String(val.timestampValue);
+    if ('referenceValue' in val) return String(val.referenceValue);
+    if ('arrayValue' in val) {
+        const arr = val.arrayValue?.values;
+        return Array.isArray(arr) ? arr.map((item) => decodeFirestoreValue(item)) : [];
+    }
+    if ('mapValue' in val) {
+        const fields = val.mapValue?.fields;
+        const out = {};
+        if (fields && typeof fields === 'object') {
+            for (const [k, v] of Object.entries(fields)) {
+                out[k] = decodeFirestoreValue(v);
+            }
+        }
+        return out;
+    }
+    return null;
+}
+
+export function decodeFirestoreDoc(docJson) {
+    if (!docJson || typeof docJson !== 'object') return null;
+    const out = {};
+    if (docJson.fields && typeof docJson.fields === 'object') {
+        for (const [k, v] of Object.entries(docJson.fields)) {
+            out[k] = decodeFirestoreValue(v);
+        }
+    }
+    const nameStr = typeof docJson.name === 'string' ? docJson.name : '';
+    const docId = nameStr ? decodeURIComponent(nameStr.split('/').pop() || '') : '';
+    if (docId) {
+        out.id = docId;
+    }
+    return out;
+}
+
+function createRestHttpError(status, message, fallbackCode) {
+    const err = new Error(message || `Firestore REST error (${status})`);
+    err.status = status;
+    if (status === 401) err.code = 'unauthenticated';
+    else if (status === 403) err.code = 'permission-denied';
+    else if (status === 404) err.code = 'not-found';
+    else if (status === 408 || status === 504) err.code = 'deadline-exceeded';
+    else if (status === 429 || status >= 500) err.code = 'unavailable';
+    else err.code = fallbackCode || 'unknown';
+    return err;
+}
+
+async function fetchWithTimeout(fetchImpl, url, init, timeoutMs, label) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timer = null;
+    try {
+        const fetchPromise = fetchImpl(url, {
+            ...init,
+            signal: controller ? controller.signal : undefined
+        });
+        if (!timeoutMs || timeoutMs <= 0) {
+            return await fetchPromise;
+        }
+        return await new Promise((resolve, reject) => {
+            let settled = false;
+            timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    try { controller?.abort(); } catch (_) {}
+                    const err = new Error(label);
+                    err.code = 'deadline-exceeded';
+                    reject(err);
+                }
+            }, timeoutMs);
+            Promise.resolve(fetchPromise).then(
+                (res) => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        resolve(res);
+                    }
+                },
+                (err) => {
+                    if (!settled) {
+                        settled = true;
+                        clearTimeout(timer);
+                        reject(err);
+                    }
+                }
+            );
+        });
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+export async function fetchFirestoreDocRest({
+    projectId,
+    path,
+    idToken,
+    fetchImpl = (typeof fetch === 'function' ? fetch : null),
+    timeoutMs = 8000
+}) {
+    if (!projectId || !path || !idToken || !fetchImpl) {
+        throw createRestHttpError(401, 'Missing REST auth or config', 'unauthenticated');
+    }
+    const url = buildFirestoreDocPath(projectId, path);
+    const res = await fetchWithTimeout(fetchImpl, url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+            'Authorization': `Bearer ${idToken}`
+        }
+    }, timeoutMs, 'rest-doc-read-timeout');
+
+    if (res.status === 404) {
+        return { exists: false, data: null };
+    }
+    if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw createRestHttpError(res.status, body || `HTTP ${res.status}`, 'unavailable');
+    }
+    const json = await res.json();
+    const decoded = decodeFirestoreDoc(json);
+    if (decoded) delete decoded.id;
+    return {
+        exists: true,
+        data: decoded || {}
+    };
+}
+
+export async function listFirestoreCollectionRest({
+    projectId,
+    collectionPath,
+    idToken,
+    fetchImpl = (typeof fetch === 'function' ? fetch : null),
+    timeoutMs = 10000
+}) {
+    if (!projectId || !collectionPath || !idToken || !fetchImpl) {
+        throw createRestHttpError(401, 'Missing REST auth or config', 'unauthenticated');
+    }
+    const baseUrl = buildFirestoreDocPath(projectId, collectionPath);
+    const docs = [];
+    let pageToken = '';
+    for (let page = 0; page < 10; page++) {
+        const params = new URLSearchParams({ pageSize: '300' });
+        if (pageToken) params.set('pageToken', pageToken);
+        const res = await fetchWithTimeout(fetchImpl, `${baseUrl}?${params.toString()}`, {
+            method: 'GET',
+            cache: 'no-store',
+            headers: {
+                'Authorization': `Bearer ${idToken}`
+            }
+        }, timeoutMs, 'rest-list-timeout');
+        if (res.status === 404) {
+            return [];
+        }
+        if (!res.ok) {
+            const body = await res.text().catch(() => '');
+            throw createRestHttpError(res.status, body || `HTTP ${res.status}`, 'unavailable');
+        }
+        const json = await res.json();
+        if (Array.isArray(json?.documents)) {
+            for (const docJson of json.documents) {
+                const decoded = decodeFirestoreDoc(docJson);
+                if (decoded && decoded.id) docs.push(decoded);
+            }
+        }
+        if (!json?.nextPageToken) break;
+        pageToken = json.nextPageToken;
+    }
+    return docs;
+}
+
+export async function writeFirestoreDocRest({
+    projectId,
+    path,
+    data,
+    merge = true,
+    updateMaskPaths = null,
+    idToken,
+    fetchImpl = (typeof fetch === 'function' ? fetch : null),
+    timeoutMs = 8000
+}) {
+    if (!projectId || !path || !idToken || !fetchImpl) {
+        throw createRestHttpError(401, 'Missing REST auth or config', 'unauthenticated');
+    }
+    const cleanData = sanitizeFirestoreValue(data) || {};
+    const fieldKeys = Array.isArray(updateMaskPaths)
+        ? updateMaskPaths
+        : (merge ? Object.keys(cleanData) : []);
+    if (merge && fieldKeys.length === 0) {
+        return { ok: true, skipped: true };
+    }
+    const params = new URLSearchParams();
+    if (merge) {
+        for (const fieldKey of fieldKeys) {
+            params.append('updateMask.fieldPaths', encodeFirestoreFieldPath(fieldKey));
+        }
+    }
+    const queryStr = params.toString();
+    const url = buildFirestoreDocPath(projectId, path) + (queryStr ? `?${queryStr}` : '');
+    const res = await fetchWithTimeout(fetchImpl, url, {
+        method: 'PATCH',
+        cache: 'no-store',
+        headers: {
+            'Authorization': `Bearer ${idToken}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            fields: encodeFirestoreFields(cleanData)
+        })
+    }, timeoutMs, 'rest-write-timeout');
+
+    if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw createRestHttpError(res.status, body || `HTTP ${res.status}`, 'unavailable');
+    }
+    return { ok: true };
+}
+
+export async function deleteFirestoreDocRest({
+    projectId,
+    path,
+    idToken,
+    fetchImpl = (typeof fetch === 'function' ? fetch : null),
+    timeoutMs = 8000
+}) {
+    if (!projectId || !path || !idToken || !fetchImpl) {
+        throw createRestHttpError(401, 'Missing REST auth or config', 'unauthenticated');
+    }
+    const url = buildFirestoreDocPath(projectId, path);
+    const res = await fetchWithTimeout(fetchImpl, url, {
+        method: 'DELETE',
+        cache: 'no-store',
+        headers: {
+            'Authorization': `Bearer ${idToken}`
+        }
+    }, timeoutMs, 'rest-delete-timeout');
+
+    if (res.status === 404) {
+        return { ok: true };
+    }
+    if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw createRestHttpError(res.status, body || `HTTP ${res.status}`, 'unavailable');
+    }
+    return { ok: true };
 }
 
 const activeFlushPromises = new Map();
@@ -370,10 +690,18 @@ export function withTimeout(promise, timeoutMs, label = 'sync-timeout') {
     });
 }
 
+function isFirestoreAssertionMsg(err) {
+    const msg = String(err?.message || err || '');
+    return msg.includes('INTERNAL ASSERTION FAILED') || (msg.includes('FIRESTORE') && msg.includes('Unexpected state'));
+}
+
 function classifySyncError(err) {
     const code = String(err?.code || '').toLowerCase();
     const msg = String(err?.message || '').toLowerCase();
+    const status = Number(err?.status || 0);
     const isAuth =
+        status === 401 ||
+        status === 403 ||
         code.includes('unauthenticated') ||
         code.includes('permission-denied') ||
         msg.includes('permission') ||
@@ -381,6 +709,9 @@ function classifySyncError(err) {
         msg.includes('credential') ||
         msg.includes('auth');
     const isNetwork = !isAuth && (
+        status === 408 ||
+        status === 429 ||
+        status >= 500 ||
         code.includes('unavailable') ||
         code.includes('deadline-exceeded') ||
         code.includes('aborted') ||
@@ -389,7 +720,8 @@ function classifySyncError(err) {
         msg.includes('network') ||
         msg.includes('timeout') ||
         msg.includes('failed to get document') ||
-        msg.includes('fetch')
+        msg.includes('fetch') ||
+        isFirestoreAssertionMsg(err)
     );
     return { isAuth, isNetwork };
 }
@@ -414,8 +746,121 @@ export async function flushPendingOpsQueue(uid, deps) {
         }
     }
 
-    const readTimeoutMs = typeof deps.readTimeoutMs === 'number' ? deps.readTimeoutMs : 15000;
-    const writeTimeoutMs = typeof deps.writeTimeoutMs === 'number' ? deps.writeTimeoutMs : 15000;
+    const readTimeoutMs = typeof deps.readTimeoutMs === 'number' ? deps.readTimeoutMs : 8000;
+    const writeTimeoutMs = typeof deps.writeTimeoutMs === 'number' ? deps.writeTimeoutMs : 8000;
+    const restConfig = deps.restConfig && deps.restConfig.projectId && typeof deps.restConfig.getIdToken === 'function'
+        ? deps.restConfig
+        : null;
+
+    const getRestToken = async (forceRefresh = false) => {
+        if (!restConfig) return '';
+        return await withTimeout(restConfig.getIdToken(forceRefresh), 5000, 'rest-token-timeout');
+    };
+
+    const canUseRest = () => Boolean(restConfig);
+    const shouldUseRestDirectly = () => Boolean(
+        restConfig && (deps.preferRest || restConfig.isSdkBroken?.())
+    );
+
+    const smartReadDoc = async (segments, timeoutLabel) => {
+        const docPath = segments.join('/');
+        const { db, doc, getDoc, getDocFromServer } = deps;
+        const canSdkRead = Boolean(db && doc && (getDocFromServer || getDoc) && !shouldUseRestDirectly());
+        if (canSdkRead) {
+            try {
+                const ref = doc(db, ...segments);
+                const snap = getDocFromServer
+                    ? await withTimeout(getDocFromServer(ref), readTimeoutMs, timeoutLabel)
+                    : await withTimeout(getDoc(ref), readTimeoutMs, timeoutLabel);
+                const exists = Boolean(snap && (typeof snap.exists === 'function' ? snap.exists() : snap.exists));
+                return { exists, data: exists ? (snap.data() || {}) : null };
+            } catch (sdkErr) {
+                if (isFirestoreAssertionMsg(sdkErr)) {
+                    restConfig?.onSdkBroken?.(sdkErr);
+                }
+                const cls = classifySyncError(sdkErr);
+                if (!canUseRest() || cls.isAuth) throw sdkErr;
+            }
+        }
+        if (!canUseRest()) {
+            return { exists: false, data: null };
+        }
+        const idToken = await getRestToken(false);
+        return await fetchFirestoreDocRest({
+            projectId: restConfig.projectId,
+            path: docPath,
+            idToken,
+            fetchImpl: restConfig.fetchImpl || fetch,
+            timeoutMs: readTimeoutMs
+        });
+    };
+
+    const smartWriteDoc = async (segments, cleanData, { sdkPayload = null, replaceTopLevelFields = false, merge = true, timeoutLabel = 'write-timeout' } = {}) => {
+        const docPath = segments.join('/');
+        const { db, doc, setDoc, updateDoc } = deps;
+        const canSdkWrite = Boolean(db && doc && setDoc && !shouldUseRestDirectly());
+        if (canSdkWrite) {
+            try {
+                const ref = doc(db, ...segments);
+                if (replaceTopLevelFields && typeof updateDoc === 'function') {
+                    try {
+                        await withTimeout(updateDoc(ref, sdkPayload || cleanData), writeTimeoutMs, timeoutLabel);
+                        return;
+                    } catch (updErr) {
+                        const code = String(updErr?.code || '').toLowerCase();
+                        if (!code.includes('not-found')) {
+                            throw updErr;
+                        }
+                    }
+                }
+                await withTimeout(setDoc(ref, sdkPayload || cleanData, { merge }), writeTimeoutMs, timeoutLabel);
+                return;
+            } catch (sdkErr) {
+                if (isFirestoreAssertionMsg(sdkErr)) {
+                    restConfig?.onSdkBroken?.(sdkErr);
+                }
+                const cls = classifySyncError(sdkErr);
+                if (!canUseRest() || cls.isAuth) throw sdkErr;
+            }
+        }
+        const idToken = await getRestToken(false);
+        await writeFirestoreDocRest({
+            projectId: restConfig.projectId,
+            path: docPath,
+            data: cleanData,
+            merge,
+            idToken,
+            fetchImpl: restConfig.fetchImpl || fetch,
+            timeoutMs: writeTimeoutMs
+        });
+    };
+
+    const smartDeleteDoc = async (segments, timeoutLabel = 'delete-timeout') => {
+        const docPath = segments.join('/');
+        const { db, doc, deleteDoc } = deps;
+        const canSdkDelete = Boolean(db && doc && deleteDoc && !shouldUseRestDirectly());
+        if (canSdkDelete) {
+            try {
+                const ref = doc(db, ...segments);
+                await withTimeout(deleteDoc(ref), writeTimeoutMs, timeoutLabel);
+                return;
+            } catch (sdkErr) {
+                if (isFirestoreAssertionMsg(sdkErr)) {
+                    restConfig?.onSdkBroken?.(sdkErr);
+                }
+                const cls = classifySyncError(sdkErr);
+                if (!canUseRest() || cls.isAuth) throw sdkErr;
+            }
+        }
+        const idToken = await getRestToken(false);
+        await deleteFirestoreDocRest({
+            projectId: restConfig.projectId,
+            path: docPath,
+            idToken,
+            fetchImpl: restConfig.fetchImpl || fetch,
+            timeoutMs: writeTimeoutMs
+        });
+    };
 
     let runnerRef = null;
     const runner = (async () => {
@@ -468,18 +913,20 @@ export async function flushPendingOpsQueue(uid, deps) {
             if (ops.length === 0) break;
 
             const sortedOps = [...ops].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
-            const { db, doc, setDoc, deleteDoc, getDoc, getDocFromServer } = deps;
 
             // 1. Flush subject creations/updates first (so grade edits never hit not-found)
             for (const op of sortedOps) {
                 if (op.opType !== 'upsert_subject' && op.opType !== 'delete_subject') continue;
                 if (deps.getCurrentUid && deps.getCurrentUid() !== uid) break;
-                const ref = doc(db, 'users', uid, op.collName || 'subjects', op.subjectId);
+                const segments = ['users', uid, op.collName || 'subjects', op.subjectId];
                 try {
                     if (op.opType === 'upsert_subject') {
-                        await withTimeout(setDoc(ref, sanitizeFirestoreValue(op.data), { merge: true }), writeTimeoutMs, 'subject-write-timeout');
+                        await smartWriteDoc(segments, sanitizeFirestoreValue(op.data), {
+                            merge: true,
+                            timeoutLabel: 'subject-write-timeout'
+                        });
                     } else {
-                        await withTimeout(deleteDoc(ref), writeTimeoutMs, 'subject-delete-timeout');
+                        await smartDeleteDoc(segments, 'subject-delete-timeout');
                     }
                     removePendingOpsByAck(uid, [{ key: op.key, opId: op.opId }], storage);
                     totalFlushed++;
@@ -509,17 +956,12 @@ export async function flushPendingOpsQueue(uid, deps) {
             for (const [groupKey, groupOps] of gradeGroups.entries()) {
                 if (deps.getCurrentUid && deps.getCurrentUid() !== uid) break;
                 const [collName, subjectId] = groupKey.split('::');
-                const ref = doc(db, 'users', uid, collName, subjectId);
+                const segments = ['users', uid, collName, subjectId];
                 try {
+                    const snap = await smartReadDoc(segments, 'subject-read-timeout');
                     let serverData = {};
-                    let snap = null;
-                    if (getDocFromServer) {
-                        snap = await withTimeout(getDocFromServer(ref), readTimeoutMs, 'subject-read-timeout');
-                    } else if (getDoc) {
-                        snap = await withTimeout(getDoc(ref), readTimeoutMs, 'subject-read-timeout');
-                    }
-                    if (snap && snap.exists && snap.exists()) {
-                        serverData = snap.data() || {};
+                    if (snap && snap.exists && snap.data) {
+                        serverData = snap.data;
                     } else if (typeof deps.getLocalSubjectFallback === 'function') {
                         const localSub = deps.getLocalSubjectFallback(subjectId);
                         if (localSub) serverData = localSub;
@@ -547,7 +989,7 @@ export async function flushPendingOpsQueue(uid, deps) {
                         }
                     }
 
-                    if (!snap || (snap.exists && !snap.exists())) {
+                    if (!snap || !snap.exists) {
                         // Ensure required baseline fields if doc didn't exist yet on server
                         if (serverData.name) payload.name = serverData.name;
                         if (typeof serverData.isLK === 'boolean') payload.isLK = serverData.isLK;
@@ -558,17 +1000,22 @@ export async function flushPendingOpsQueue(uid, deps) {
                         if (serverData.examWeightByHalfYear) payload.examWeightByHalfYear = serverData.examWeightByHalfYear;
                     }
 
-                    const finalPayload = sanitizeFirestoreValue(payload);
+                    const cleanRestPayload = sanitizeFirestoreValue(payload);
+                    const sdkPayload = sanitizeFirestoreValue(payload);
                     if (hasReportCardOp && deletedReportCardKeys.size > 0 && typeof deps.deleteField === 'function') {
-                        if (!finalPayload.reportCardGrades || typeof finalPayload.reportCardGrades !== 'object') {
-                            finalPayload.reportCardGrades = {};
+                        if (!sdkPayload.reportCardGrades || typeof sdkPayload.reportCardGrades !== 'object') {
+                            sdkPayload.reportCardGrades = {};
                         }
                         for (const deletedKey of deletedReportCardKeys) {
-                            finalPayload.reportCardGrades[deletedKey] = deps.deleteField();
+                            sdkPayload.reportCardGrades[deletedKey] = deps.deleteField();
                         }
                     }
 
-                    await withTimeout(setDoc(ref, finalPayload, { merge: true }), writeTimeoutMs, 'grade-write-timeout');
+                    await smartWriteDoc(segments, cleanRestPayload, {
+                        sdkPayload,
+                        merge: true,
+                        timeoutLabel: 'grade-write-timeout'
+                    });
                     removePendingOpsByAck(uid, groupOps.map((o) => ({ key: o.key, opId: o.opId })), storage);
                     totalFlushed += groupOps.length;
                 } catch (err) {
@@ -584,12 +1031,15 @@ export async function flushPendingOpsQueue(uid, deps) {
             for (const op of sortedOps) {
                 if (op.opType !== 'upsert_task' && op.opType !== 'delete_task') continue;
                 if (deps.getCurrentUid && deps.getCurrentUid() !== uid) break;
-                const ref = doc(db, 'users', uid, 'tasks', op.taskId);
+                const segments = ['users', uid, 'tasks', op.taskId];
                 try {
                     if (op.opType === 'upsert_task') {
-                        await withTimeout(setDoc(ref, sanitizeFirestoreValue(op.data), { merge: true }), writeTimeoutMs, 'task-write-timeout');
+                        await smartWriteDoc(segments, sanitizeFirestoreValue(op.data), {
+                            merge: true,
+                            timeoutLabel: 'task-write-timeout'
+                        });
                     } else {
-                        await withTimeout(deleteDoc(ref), writeTimeoutMs, 'task-delete-timeout');
+                        await smartDeleteDoc(segments, 'task-delete-timeout');
                     }
                     removePendingOpsByAck(uid, [{ key: op.key, opId: op.opId }], storage);
                     totalFlushed++;
@@ -602,13 +1052,17 @@ export async function flushPendingOpsQueue(uid, deps) {
                 }
             }
 
-            // 4. Flush config patches
+            // 4. Flush config patches (replaceTopLevelFields so deleted timetableSlotMeta / timetable entries vanish cleanly on server)
             const configOps = sortedOps.filter((op) => op.opType === 'patch_config');
             if (configOps.length > 0 && (!deps.getCurrentUid || deps.getCurrentUid() === uid)) {
                 try {
                     const mergedPatch = {};
+                    let replaceSlotMeta = false;
                     for (const op of configOps) {
                         const patch = sanitizeFirestoreValue(op.data);
+                        if (op.key === 'cfg:timetable' && Object.prototype.hasOwnProperty.call(patch, 'timetableSlotMeta')) {
+                            replaceSlotMeta = true;
+                        }
                         if (patch.timetable && mergedPatch.timetable) {
                             mergedPatch.timetable = { ...mergedPatch.timetable, ...patch.timetable };
                             delete patch.timetable;
@@ -617,13 +1071,17 @@ export async function flushPendingOpsQueue(uid, deps) {
                             mergedPatch.timetableWeekB = { ...mergedPatch.timetableWeekB, ...patch.timetableWeekB };
                             delete patch.timetableWeekB;
                         }
-                        if (patch.timetableSlotMeta && mergedPatch.timetableSlotMeta) {
+                        if (!replaceSlotMeta && patch.timetableSlotMeta && mergedPatch.timetableSlotMeta) {
                             mergedPatch.timetableSlotMeta = { ...mergedPatch.timetableSlotMeta, ...patch.timetableSlotMeta };
                             delete patch.timetableSlotMeta;
                         }
                         Object.assign(mergedPatch, patch);
                     }
-                    await withTimeout(setDoc(doc(db, 'users', uid, 'settings', 'config'), sanitizeFirestoreValue(mergedPatch), { merge: true }), writeTimeoutMs, 'config-write-timeout');
+                    await smartWriteDoc(['users', uid, 'settings', 'config'], sanitizeFirestoreValue(mergedPatch), {
+                        merge: true,
+                        replaceTopLevelFields: replaceSlotMeta || Boolean(mergedPatch.timetable || mergedPatch.timetableWeekB),
+                        timeoutLabel: 'config-write-timeout'
+                    });
                     removePendingOpsByAck(uid, configOps.map((o) => ({ key: o.key, opId: o.opId })), storage);
                     totalFlushed += configOps.length;
                 } catch (err) {
@@ -640,7 +1098,10 @@ export async function flushPendingOpsQueue(uid, deps) {
             if (examOps.length > 0 && (!deps.getCurrentUid || deps.getCurrentUid() === uid)) {
                 try {
                     const latestExamOp = examOps[examOps.length - 1];
-                    await withTimeout(setDoc(doc(db, 'users', uid, 'abitur', 'scores'), sanitizeFirestoreValue(latestExamOp.data), { merge: true }), writeTimeoutMs, 'exam-write-timeout');
+                    await smartWriteDoc(['users', uid, 'abitur', 'scores'], sanitizeFirestoreValue(latestExamOp.data), {
+                        merge: true,
+                        timeoutLabel: 'exam-write-timeout'
+                    });
                     removePendingOpsByAck(uid, examOps.map((o) => ({ key: o.key, opId: o.opId })), storage);
                     totalFlushed += examOps.length;
                 } catch (err) {
