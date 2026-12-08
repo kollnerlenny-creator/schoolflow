@@ -14,6 +14,8 @@ import {
     mergeConfigWithPendingOps,
     mergeExamScoresWithPendingOps,
     flushPendingOpsQueue,
+    classifySyncError,
+    isPermanentAuthInvalidationError,
     filterIncomingFriendRequests,
     countNotificationBadges,
     detectNewFriendNotifications,
@@ -1033,3 +1035,113 @@ test('flushPendingOpsQueue falls back automatically to Firestore REST API when S
     );
     assert.deepEqual(mergedPendingCfg.timetableSlotMeta, { A_mo_sub1: { room: '204' } });
 });
+
+test('classifySyncError never treats rest-token-timeout or auth/network-request-failed as auth invalidation', () => {
+    const restTokenTimeout = Object.assign(new Error('rest-token-timeout'), { code: 'deadline-exceeded' });
+    assert.deepEqual(classifySyncError(restTokenTimeout), { isAuth: false, isNetwork: true });
+    assert.equal(isPermanentAuthInvalidationError(restTokenTimeout), false);
+
+    const networkAuthErr = Object.assign(new Error('Firebase: Error (auth/network-request-failed).'), { code: 'auth/network-request-failed' });
+    assert.deepEqual(classifySyncError(networkAuthErr), { isAuth: false, isNetwork: true });
+    assert.equal(isPermanentAuthInvalidationError(networkAuthErr), false);
+
+    const internalAuthErr = Object.assign(new Error('Firebase: Error (auth/internal-error).'), { code: 'auth/internal-error' });
+    assert.deepEqual(classifySyncError(internalAuthErr), { isAuth: false, isNetwork: true });
+    assert.equal(isPermanentAuthInvalidationError(internalAuthErr), false);
+
+    const expiredTokenErr = Object.assign(new Error('Firebase: Error (auth/user-token-expired).'), { code: 'auth/user-token-expired' });
+    assert.deepEqual(classifySyncError(expiredTokenErr), { isAuth: true, isNetwork: false });
+    assert.equal(isPermanentAuthInvalidationError(expiredTokenErr), true);
+
+    const http401 = Object.assign(new Error('UNAUTHENTICATED'), { code: 'unauthenticated', status: 401 });
+    assert.deepEqual(classifySyncError(http401), { isAuth: true, isNetwork: false });
+    assert.equal(isPermanentAuthInvalidationError(http401), true);
+});
+
+test('flushPendingOpsQueue recovers via REST force-refresh token when SDK throws stale unauthenticated error', async () => {
+    const storage = createMemoryStorage();
+    const uid = 'uid-sdk-stale-auth';
+
+    enqueuePendingOp(uid, {
+        key: 'task:t-1',
+        opType: 'upsert_task',
+        taskId: 't-1',
+        data: { title: 'Klausur Mathe', done: false },
+        updatedAt: 100
+    }, storage);
+
+    let refreshedCount = 0;
+    const restWrites = [];
+    const mockFetch = async (url, init = {}) => {
+        const cleanUrl = String(url);
+        const method = String(init.method || 'GET').toUpperCase();
+        if (method === 'PATCH') {
+            assert.equal(init.headers?.Authorization, 'Bearer fresh-token');
+            restWrites.push(cleanUrl);
+            return new Response(JSON.stringify({ name: cleanUrl }), { status: 200 });
+        }
+        return new Response('not found', { status: 404 });
+    };
+
+    const res = await flushPendingOpsQueue(uid, {
+        db: {},
+        doc: (_db, ...segments) => segments.join('/'),
+        setDoc: async () => {
+            const err = new Error('Missing or insufficient permissions');
+            err.code = 'permission-denied';
+            throw err;
+        },
+        storage,
+        isOnline: () => true,
+        getCurrentUid: () => uid,
+        restConfig: {
+            projectId: 'gradeflow-637b7',
+            getIdToken: async (forceRefresh) => {
+                if (forceRefresh) refreshedCount++;
+                return forceRefresh ? 'fresh-token' : 'stale-token';
+            },
+            fetchImpl: mockFetch
+        }
+    });
+
+    assert.equal(refreshedCount, 1);
+    assert.equal(res.flushed, 1);
+    assert.equal(res.remaining, 0);
+    assert.equal(res.hadAuthError, false);
+    assert.equal(restWrites.length, 1);
+});
+
+test('flushPendingOpsQueue classifies REST token timeout as network deferral, not hadAuthError', async () => {
+    const storage = createMemoryStorage();
+    const uid = 'uid-token-timeout';
+
+    enqueuePendingOp(uid, {
+        key: 'task:t-timeout',
+        opType: 'upsert_task',
+        taskId: 't-timeout',
+        data: { title: 'Test', done: false },
+        updatedAt: 100
+    }, storage);
+
+    const res = await flushPendingOpsQueue(uid, {
+        preferRest: true,
+        storage,
+        isOnline: () => true,
+        getCurrentUid: () => uid,
+        restConfig: {
+            projectId: 'gradeflow-637b7',
+            getIdToken: async () => {
+                const err = new Error('rest-token-timeout');
+                err.code = 'deadline-exceeded';
+                throw err;
+            },
+            fetchImpl: async () => new Response('{}', { status: 200 })
+        }
+    });
+
+    assert.equal(res.flushed, 0);
+    assert.equal(res.remaining, 1);
+    assert.equal(res.hadAuthError, false);
+    assert.equal(res.hadNetworkError, true);
+});
+

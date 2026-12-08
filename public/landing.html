@@ -49,6 +49,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js",
+        "three/addons/": "/vendor/three/addons/"
+      }
+    }
+    </script>
+
     <script src="/tailwindcss.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
@@ -92,25 +101,66 @@
         }
 
         .hero-radial-glow {
-            background: radial-gradient(ellipse 68% 54% at 64% 40%, rgba(36, 94, 65, 0.44) 0%, rgba(15, 40, 28, 0) 72%);
+            background: radial-gradient(ellipse 68% 54% at 66% 40%, rgba(36, 94, 65, 0.42) 0%, rgba(15, 40, 28, 0) 74%);
         }
 
+        /* Fixed WebGL stage behind crisp HTML content (never intercepts scroll or clicks) */
+        #webgl {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.webgl-ready #webgl {
+            opacity: 1;
+        }
+
+        body.no-webgl #webgl {
+            display: none;
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Fast poster frame (<1s LCP) that fades out smoothly once WebGL renders frame 1 */
+        .webgl-poster {
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.webgl-ready .webgl-poster {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        body.no-webgl .webgl-poster {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Solid opaque header surface over active WebGL (no ghosting or backdrop-filter) */
         .landing-header {
-            background-color: rgba(15, 40, 28, 0.78);
-            backdrop-filter: blur(18px) saturate(140%);
-            -webkit-backdrop-filter: blur(18px) saturate(140%);
-            border-bottom: 1px solid rgba(247, 242, 232, 0.08);
+            background-color: #0f281c;
+            border-bottom: 1px solid rgba(247, 242, 232, 0.09);
         }
 
         .btn-install-method {
-            background-color: rgba(247, 242, 232, 0.055);
+            background-color: rgba(19, 49, 34, 0.88);
             border: 1px solid rgba(247, 242, 232, 0.14);
             color: var(--ink-cream);
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, border-color 0.22s ease;
+            transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease, border-color 0.18s ease;
         }
         .btn-install-method:hover {
-            background-color: rgba(247, 242, 232, 0.1);
-            border-color: rgba(255, 158, 44, 0.52);
+            background-color: rgba(29, 71, 50, 0.96);
+            border-color: rgba(255, 158, 44, 0.56);
             transform: translateY(-2px);
         }
         .btn-install-method:active {
@@ -120,7 +170,7 @@
         .btn-amber {
             background-color: var(--accent-amber);
             color: var(--accent-amber-ink);
-            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+            transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s ease;
         }
         .btn-amber:hover {
             background-color: var(--accent-amber-bright);
@@ -130,64 +180,65 @@
             transform: scale(0.985);
         }
 
-        .screen-layer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-            pointer-events: none;
+        .stage-control-btn {
+            color: rgba(247, 242, 232, 0.72);
+            transition: background-color 0.16s ease, color 0.16s ease;
         }
-        .screen-layer.is-active {
-            opacity: 1;
+        .stage-control-btn:hover {
+            color: #f7f2e8;
         }
-        .screen-layer.is-hidden {
-            opacity: 0;
+        .stage-control-btn[aria-pressed="true"] {
+            background-color: rgba(255, 158, 44, 0.18);
+            color: #ff9e2c;
+        }
+
+        #heroDragSurface {
+            cursor: grab;
+            touch-action: pan-y;
+        }
+        #heroDragSurface.is-dragging {
+            cursor: grabbing;
         }
 
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            .screen-layer, .btn-install-method, .btn-amber {
+            #webgl, .webgl-poster, .btn-install-method, .btn-amber, .stage-control-btn {
                 transition: none !important;
             }
         }
     </style>
 </head>
-<body id="top" class="selection:bg-[#ff9e2c] selection:text-[#0d2419]">
+<body id="top" data-chapter="hero" class="selection:bg-[#ff9e2c] selection:text-[#0d2419]">
 
-    <!-- HIDDEN TEXTURE ATLAS FOR 3D STUDIO HARDWARE MOCKUPS -->
-    <div id="textureAtlas" class="sr-only" aria-hidden="true">
-        <img id="tex-dash-laptop" src="/assets/screenshot_dashboard.png" alt="" />
-        <img id="tex-dash-mobile" src="/assets/screenshot_dashboard_mobile.png" alt="" />
-        <img id="tex-dash-dark-mobile" src="/assets/screenshot_dashboard_dark_mobile.png" alt="" />
-        <img id="tex-wunschnote-mobile" src="/assets/screenshot_wunschnote_mobile.png" alt="" />
-        <img id="tex-kalender-laptop" src="/assets/screenshot_kalender_laptop.png" alt="" />
-        <img id="tex-widgets-mobile" src="/assets/screenshot_android_widgets_mobile.png" alt="" />
-        <img id="tex-abi-laptop" src="/assets/screenshot_abi_laptop.png" alt="" />
-        <img id="tex-abi-mobile" src="/assets/screenshot_abi_mobile.png" alt="" />
-    </div>
+    <!-- FIXED AMBIENT BACKDROP GRID + STUDIO 3D WEBGL CANVAS -->
+    <div class="quiet-grid-bg pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+    <div class="hero-radial-glow pointer-events-none fixed inset-0 z-0" aria-hidden="true"></div>
+    <canvas id="webgl"
+            role="img"
+            aria-label="Interaktive 3D-Vorschau der schooly App auf MacBook und Smartphone"
+            data-testid="landing-webgl-canvas"></canvas>
 
-    <!-- CLEAN SINGLE-ROW HEADER -->
+    <!-- CLEAN SINGLE-ROW HEADER (3-ZONE TOP BAR CONTRACT) -->
     <header class="landing-header fixed top-0 inset-x-0 z-50">
-        <div class="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
-            <a href="#top" class="flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
+        <div class="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+            <a href="#top" class="flex items-center shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
                 <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-6 sm:h-7 w-auto object-contain" />
             </a>
 
             <nav class="hidden md:flex items-center gap-8 text-[13.5px] font-semibold text-[#f7f2e8]/75" aria-label="Hauptnavigation">
-                <a href="#einblick" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Einblick</a>
-                <a href="#funktionen" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Vorteile</a>
-                <a href="#download" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap">Download</a>
+                <a href="#einblick" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap shrink-0">Einblick</a>
+                <a href="#funktionen" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap shrink-0">Vorteile</a>
+                <a href="#download" class="hover:text-[#ff9e2c] transition-colors whitespace-nowrap shrink-0">Download</a>
             </nav>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 shrink-0">
                 <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer"
                    class="btn-amber inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-[13px] font-extrabold whitespace-nowrap shrink-0">
                     <span>App öffnen</span>
                     <span aria-hidden="true">→</span>
                 </a>
                 <button id="mobileMenuBtn" type="button" aria-expanded="false" aria-controls="mobileMenuDrawer" aria-label="Menü"
-                        class="md:hidden w-9 h-9 rounded-full border border-white/15 bg-white/[0.05] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">
+                        class="md:hidden w-10 h-10 rounded-full border border-white/15 bg-[#133122] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">
                     <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                         <line x1="4" y1="8" x2="20" y2="8" />
                         <line x1="4" y1="16" x2="20" y2="16" />
@@ -196,23 +247,20 @@
             </div>
         </div>
 
-        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-white/10 bg-[#0f281c]/98 px-5 py-3 space-y-1">
+        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-white/10 bg-[#0f281c] px-5 py-3 space-y-1">
             <a href="#einblick" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Einblick</a>
             <a href="#funktionen" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Vorteile</a>
             <a href="#download" class="block py-2.5 text-sm font-semibold text-[#f7f2e8]/85 hover:text-[#ff9e2c]">Download</a>
         </div>
     </header>
 
-    <main>
+    <main class="content-layer">
 
-        <!-- SECTION 1: HERO WITH 3D STUDIO MACBOOK + 3D IPHONE -->
-        <section class="relative pt-24 sm:pt-28 pb-14 sm:pb-20 overflow-hidden">
-            <div class="quiet-grid-bg pointer-events-none absolute inset-0" aria-hidden="true"></div>
-            <div class="hero-radial-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>
-
-            <div class="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <!-- SECTION 1: HERO (REAL HTML LEFT · 3D STAGE & POSTER FALLBACK RIGHT) -->
+        <section class="relative pt-20 sm:pt-24 lg:pt-28 pb-10 sm:pb-16 lg:pb-20 min-h-0 lg:min-h-[100svh] flex items-center">
+            <div class="w-full max-w-[1180px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-center">
                 <!-- Left Copy -->
-                <div class="lg:col-span-5 space-y-5">
+                <div class="lg:col-span-6 space-y-5">
                     <div class="hero-stagger text-[13px] font-bold text-[#ff9e2c] tracking-[0.01em]">
                         Klasse 5 bis Abitur · Kostenlos &amp; werbefrei
                     </div>
@@ -221,15 +269,15 @@
                         Dein Schulalltag. <span class="text-[#ff9e2c]">Endlich klar.</span>
                     </h1>
 
-                    <p class="hero-stagger text-[15.5px] sm:text-[16.5px] text-[#f7f2e8]/76 leading-[1.6] max-w-md font-medium">
+                    <p class="hero-stagger text-[15.5px] sm:text-[16.5px] text-[#f7f2e8]/78 leading-[1.6] max-w-md font-medium">
                         Noten mit Gewichtung, Wunschnoten-Rechner, Stundenplan, Aufgaben und Abitur-Check — synchron auf Smartphone und Laptop.
                     </p>
 
                     <!-- Uniform Platform Buttons -->
                     <div class="hero-stagger grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                         <a href="https://schooly26.vercel.app" target="_blank" rel="noopener noreferrer"
-                           class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
-                            <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                           class="btn-install-method flex items-center gap-2 px-3 py-2.5 rounded-xl min-h-[54px] text-left">
+                            <span class="w-7 h-7 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="12" cy="12" r="9" />
                                     <path d="M3.6 9h16.8M3.6 15h16.8" />
@@ -237,14 +285,14 @@
                                 </svg>
                             </span>
                             <span class="min-w-0 leading-tight">
-                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Web-App</span>
-                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Browser &amp; PC</span>
+                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] whitespace-nowrap">Web-App</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/62 whitespace-nowrap">Browser &amp; PC</span>
                             </span>
                         </a>
 
                         <a href="https://github.com/kollnerlenny-creator/schoolflow/releases/latest/download/Schooly-Android.apk" target="_blank" rel="noopener noreferrer" download="Schooly-Android.apk"
-                           class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left">
-                            <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                           class="btn-install-method flex items-center gap-2 px-3 py-2.5 rounded-xl min-h-[54px] text-left">
+                            <span class="w-7 h-7 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 3v12" />
                                     <path d="m7 11 5 5 5-5" />
@@ -252,111 +300,163 @@
                                 </svg>
                             </span>
                             <span class="min-w-0 leading-tight">
-                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Android APK</span>
-                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Mit Widgets</span>
+                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] whitespace-nowrap">Android APK</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/62 whitespace-nowrap">Mit Widgets</span>
                             </span>
                         </a>
 
                         <button type="button" data-open-ios-install
-                                class="btn-install-method flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl min-h-[54px] text-left cursor-pointer">
-                            <span class="w-8 h-8 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
+                                class="btn-install-method flex items-center gap-2 px-3 py-2.5 rounded-xl min-h-[54px] text-left cursor-pointer">
+                            <span class="w-7 h-7 rounded-lg bg-[#ff9e2c]/15 text-[#ff9e2c] inline-flex items-center justify-center shrink-0" aria-hidden="true">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="7" y="2.5" width="10" height="19" rx="2.2" />
                                     <path d="M11 18h2" />
                                 </svg>
                             </span>
                             <span class="min-w-0 leading-tight">
-                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">iPhone</span>
-                                <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Home-Bildschirm</span>
+                                <span class="block text-[13px] font-extrabold text-[#f7f2e8] whitespace-nowrap">iPhone</span>
+                                <span class="block text-[11px] font-medium text-[#f7f2e8]/62 whitespace-nowrap">Home-Bildschirm</span>
                             </span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Right Studio 3D Hardware Stage (MacBook + iPhone) -->
-                <div class="lg:col-span-7 hero-visual flex flex-col items-center">
-                    <div class="relative w-full h-[360px] sm:h-[420px] lg:h-[470px]">
-                        <div class="hidden sm:block absolute right-0 bottom-[6%] w-[82%] h-[86%] pointer-events-none">
-                            <canvas id="heroMacCanvas" class="w-full h-full block"></canvas>
-                        </div>
-                        <div id="heroFloatPhone" class="absolute inset-x-0 mx-auto sm:inset-x-auto sm:mx-0 sm:left-[4%] bottom-0 w-[240px] sm:w-[39%] h-[96%] sm:h-[84%] z-10 pointer-events-none">
-                            <canvas id="heroPhoneLightCanvas" class="screen-layer is-active"></canvas>
-                            <canvas id="heroPhoneDarkCanvas" class="screen-layer is-hidden"></canvas>
+                <!-- Right Studio Stage Anchor + Instant Poster Fallback + Interactive 3D Controls -->
+                <div class="lg:col-span-6 hero-visual flex flex-col items-center">
+                    <div id="heroDragSurface"
+                         data-webgl-slot="hero"
+                         class="relative w-full h-[250px] sm:h-[360px] lg:h-[440px] flex items-center justify-center">
+                        <!-- Poster image visible in <1s (LCP) and fallback when WebGL unavailable -->
+                        <div class="webgl-poster relative flex items-end justify-center gap-3 w-full max-w-[540px] px-2">
+                            <div class="hidden sm:block w-[74%] rounded-xl border border-white/15 bg-[#0a140f] p-1.5 shadow-2xl">
+                                <img src="/assets/screenshot_dashboard.png"
+                                     alt="schooly Dashboard auf dem Laptop"
+                                     class="w-full h-auto rounded-lg object-cover" />
+                            </div>
+                            <div class="w-[180px] sm:w-[32%] sm:-ml-16 rounded-[24px] border-2 border-[#c8d0d8]/35 bg-[#090d0b] p-1.5 shadow-2xl">
+                                <img id="heroPosterPhoneImg"
+                                     src="/assets/screenshot_dashboard_mobile.png"
+                                     alt="schooly Dashboard auf dem Smartphone"
+                                     class="w-full h-auto rounded-[18px] object-cover" />
+                            </div>
                         </div>
                     </div>
 
-                    <button type="button" id="heroThemeToggle" aria-pressed="false"
-                            class="mt-2 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/14 bg-white/[0.04] hover:bg-white/[0.09] text-xs font-semibold text-[#f7f2e8]/80 hover:text-[#f7f2e8] transition-colors cursor-pointer">
-                        <span class="w-2 h-2 rounded-full bg-[#ff9e2c]" aria-hidden="true"></span>
-                        <span id="heroThemeText">Dark Mode ansehen</span>
-                    </button>
+                    <!-- Sleek Single-Line 3D Stage Controls -->
+                    <div class="mt-2 flex flex-wrap items-center justify-center gap-2">
+                        <div class="inline-flex items-center gap-1 p-1 rounded-full border border-white/12 bg-[#133122]/90" role="group" aria-label="3D-Ansicht wählen">
+                            <button type="button" data-focus-mode="duo" aria-pressed="true"
+                                    class="stage-control-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                Duo
+                            </button>
+                            <button type="button" data-focus-mode="phone" aria-pressed="false"
+                                    class="stage-control-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                iPhone
+                            </button>
+                            <button type="button" data-focus-mode="laptop" aria-pressed="false"
+                                    class="stage-control-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                Laptop
+                            </button>
+                            <button type="button" data-focus-mode="profile" aria-pressed="false"
+                                    class="stage-control-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap cursor-pointer">
+                                Profil
+                            </button>
+                        </div>
+
+                        <button type="button" id="heroThemeToggle" aria-pressed="false"
+                                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/14 bg-[#133122]/90 hover:bg-[#19402c] text-xs font-semibold text-[#f7f2e8]/85 hover:text-[#f7f2e8] transition-colors cursor-pointer whitespace-nowrap">
+                            <svg class="w-3.5 h-3.5 text-[#ff9e2c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                            </svg>
+                            <span id="heroThemeText">Dark Mode ansehen</span>
+                        </button>
+                    </div>
+                    <p class="mt-2 text-[11px] font-medium text-[#f7f2e8]/50 hidden sm:block">
+                        Zum Drehen ziehen · Maus bewegen für 3D-Tiefe
+                    </p>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 2: ALL KEY FEATURES VISIBLE IMMEDIATELY WHILE SCROLLING (ZERO CLICKING NEEDED) -->
-        <section id="einblick" class="scroll-mt-20 bg-[#133122] py-16 sm:py-24 border-t border-white/[0.08]">
-            <div class="max-w-[1180px] mx-auto px-5 sm:px-8 space-y-20 sm:space-y-28">
+        <!-- SECTION 2: SCROLL-DRIVEN 3D STORYTELLING (CHAPTERS 01–03) -->
+        <section id="einblick" class="scroll-mt-20 py-14 sm:py-24 border-t border-white/[0.08]">
+            <div class="max-w-[1180px] mx-auto px-5 sm:px-8 space-y-20 sm:space-y-32">
 
-                <!-- 01: Wunschnote & Gewichtung (3D iPhone) -->
-                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <!-- 01: Wunschnote & Gewichtung -->
+                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-[420px]">
                     <div class="lg:col-span-6 order-2 lg:order-1 flex justify-center">
-                        <div class="w-[240px] sm:w-[270px] h-[390px] sm:h-[430px] pointer-events-none">
-                            <canvas id="wunschnotePhoneCanvas" class="w-full h-full block"></canvas>
+                        <div data-webgl-slot="wunschnote" class="relative w-full h-[300px] sm:h-[380px] lg:h-[440px] flex items-center justify-center">
+                            <div class="webgl-poster w-[190px] sm:w-[220px] rounded-[26px] border-2 border-[#c8d0d8]/35 bg-[#090d0b] p-1.5 shadow-2xl">
+                                <img src="/assets/screenshot_wunschnote_mobile.png"
+                                     alt="Wunschnoten-Rechner in schooly"
+                                     class="w-full h-auto rounded-[20px] object-cover" />
+                            </div>
                         </div>
                     </div>
-                    <div class="lg:col-span-6 order-1 lg:order-2 space-y-4 max-w-lg">
+                    <div class="lg:col-span-6 order-1 lg:order-2 space-y-4 max-w-lg rounded-2xl bg-[#0f281c]/75 lg:bg-transparent p-5 lg:p-0 border border-white/[0.06] lg:border-0">
                         <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">01 · Noten &amp; Wunschnoten-Rechner</div>
                         <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.65rem, 3vw, 2.5rem); text-wrap: balance;">
                             Sofort wissen, was in der nächsten Arbeit zählt.
                         </h2>
-                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/76 leading-relaxed">
+                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/78 leading-relaxed">
                             Für Noten 1–6 und 0–15 Punkte mit eigener Klausur-Gewichtung je Fach. Der Wunschnoten-Rechner zeigt dir direkt, welches Ergebnis du für deinen Zielschnitt brauchst.
                         </p>
                     </div>
                 </div>
 
-                <!-- 02: Kalender, Stundenplan & Android Widgets (3D MacBook + 3D iPhone) -->
-                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-                    <div class="lg:col-span-5 space-y-4 max-w-lg">
+                <!-- 02: Kalender, Stundenplan & Android Widgets -->
+                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-[420px]">
+                    <div class="lg:col-span-5 space-y-4 max-w-lg rounded-2xl bg-[#0f281c]/75 lg:bg-transparent p-5 lg:p-0 border border-white/[0.06] lg:border-0">
                         <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">02 · Kalender, Erinnerungen &amp; Widgets</div>
                         <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.65rem, 3vw, 2.5rem); text-wrap: balance;">
                             Termine, Ferien und Widgets im Einklang.
                         </h2>
-                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/76 leading-relaxed">
+                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/78 leading-relaxed">
                             Stundenplan, Ferien für alle 16 Bundesländer, Google-Kalender-Sync und flexible Klausur-Erinnerungen — als native Android-APK sogar mit passenden Homescreen-Widgets.
                         </p>
                     </div>
                     <div class="lg:col-span-7 flex justify-center">
-                        <div class="relative w-full h-[340px] sm:h-[400px]">
-                            <div class="hidden sm:block absolute left-0 bottom-[6%] w-[80%] h-[86%] pointer-events-none">
-                                <canvas id="kalenderMacCanvas" class="w-full h-full block"></canvas>
-                            </div>
-                            <div class="absolute inset-x-0 mx-auto sm:inset-x-auto sm:mx-0 sm:right-[4%] bottom-0 w-[235px] sm:w-[37%] h-[96%] sm:h-[82%] z-10 pointer-events-none">
-                                <canvas id="widgetsPhoneCanvas" class="w-full h-full block"></canvas>
+                        <div data-webgl-slot="kalender" class="relative w-full h-[300px] sm:h-[380px] lg:h-[440px] flex items-center justify-center">
+                            <div class="webgl-poster relative flex items-end justify-center gap-3 w-full max-w-[520px] px-2">
+                                <div class="hidden sm:block w-[74%] rounded-xl border border-white/15 bg-[#0a140f] p-1.5 shadow-2xl">
+                                    <img src="/assets/screenshot_kalender_laptop.png"
+                                         alt="Kalender und Ferien in schooly"
+                                         class="w-full h-auto rounded-lg object-cover" />
+                                </div>
+                                <div class="w-[180px] sm:w-[32%] sm:-ml-14 rounded-[24px] border-2 border-[#c8d0d8]/35 bg-[#090d0b] p-1.5 shadow-2xl">
+                                    <img src="/assets/screenshot_android_widgets_mobile.png"
+                                         alt="Android Widgets von schooly"
+                                         class="w-full h-auto rounded-[18px] object-cover" />
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 03: Oberstufe & Abitur-Check (3D MacBook + 3D iPhone) -->
-                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <!-- 03: Oberstufe & Abitur-Check -->
+                <div class="reveal-block grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-[420px]">
                     <div class="lg:col-span-7 order-2 lg:order-1 flex justify-center">
-                        <div class="relative w-full h-[340px] sm:h-[400px]">
-                            <div class="hidden sm:block absolute right-0 bottom-[6%] w-[80%] h-[86%] pointer-events-none">
-                                <canvas id="abiMacCanvas" class="w-full h-full block"></canvas>
-                            </div>
-                            <div class="absolute inset-x-0 mx-auto sm:inset-x-auto sm:mx-0 sm:left-[4%] bottom-0 w-[235px] sm:w-[37%] h-[96%] sm:h-[82%] z-10 pointer-events-none">
-                                <canvas id="abiPhoneCanvas" class="w-full h-full block"></canvas>
+                        <div data-webgl-slot="abitur" class="relative w-full h-[300px] sm:h-[380px] lg:h-[440px] flex items-center justify-center">
+                            <div class="webgl-poster relative flex items-end justify-center gap-3 w-full max-w-[520px] px-2">
+                                <div class="hidden sm:block w-[74%] rounded-xl border border-white/15 bg-[#0a140f] p-1.5 shadow-2xl">
+                                    <img src="/assets/screenshot_abi_laptop.png"
+                                         alt="Abitur-Check am Laptop"
+                                         class="w-full h-auto rounded-lg object-cover" />
+                                </div>
+                                <div class="w-[180px] sm:w-[32%] sm:-ml-14 rounded-[24px] border-2 border-[#c8d0d8]/35 bg-[#090d0b] p-1.5 shadow-2xl">
+                                    <img src="/assets/screenshot_abi_mobile.png"
+                                         alt="Abitur-Check auf dem Smartphone"
+                                         class="w-full h-auto rounded-[18px] object-cover" />
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="lg:col-span-5 order-1 lg:order-2 space-y-4 max-w-lg">
+                    <div class="lg:col-span-5 order-1 lg:order-2 space-y-4 max-w-lg rounded-2xl bg-[#0f281c]/75 lg:bg-transparent p-5 lg:p-0 border border-white/[0.06] lg:border-0">
                         <div class="text-xs font-bold text-[#ff9e2c] tabular-nums">03 · Oberstufe &amp; Abitur-Check</div>
                         <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.65rem, 3vw, 2.5rem); text-wrap: balance;">
                             40 Kurse und alle Abiturregeln im Blick.
                         </h2>
-                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/76 leading-relaxed">
+                        <p class="text-[15px] sm:text-base text-[#f7f2e8]/78 leading-relaxed">
                             Automatische Streichung schwächerer Grundkurse, Block I &amp; II Berechnung, P1–P5 Prüfungs-Simulation und sauberer PDF-Notenspiegel auf Knopfdruck.
                         </p>
                     </div>
@@ -366,12 +466,12 @@
         </section>
 
         <!-- SECTION 3: MINIMAL 3-COLUMN ESSENTIALS -->
-        <section id="funktionen" class="scroll-mt-20 bg-[#0f281c] py-16 sm:py-22 border-t border-white/[0.08]">
+        <section id="funktionen" class="scroll-mt-20 bg-[#0f281c]/92 py-16 sm:py-22 border-t border-white/[0.08]">
             <div class="max-w-[1180px] mx-auto px-5 sm:px-8 grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-12">
                 <div class="reveal-block pt-4 border-t border-[#ff9e2c]/60 space-y-2">
                     <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">01 · Offline &amp; Synchron</div>
                     <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Auf Handy und Laptop</h3>
-                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                    <p class="text-[13.5px] text-[#f7f2e8]/74 leading-relaxed">
                         Änderungen werden direkt in der Cloud synchronisiert und funktionieren auch unterwegs ohne Empfang.
                     </p>
                 </div>
@@ -379,7 +479,7 @@
                 <div class="reveal-block pt-4 border-t border-white/18 space-y-2">
                     <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">02 · 4 Ansichts-Modi</div>
                     <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Hell bis Dunkel</h3>
-                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                    <p class="text-[13.5px] text-[#f7f2e8]/74 leading-relaxed">
                         Warmes Papier, Abend-Modus, Dämmerung oder Dark Mode — inklusive passend eingefärbter Android-Widgets.
                     </p>
                 </div>
@@ -387,7 +487,7 @@
                 <div class="reveal-block pt-4 border-t border-white/18 space-y-2">
                     <div class="text-xs font-extrabold text-[#ff9e2c] tabular-nums">03 · 0 € dauerhaft</div>
                     <h3 class="font-epilogue font-bold text-lg text-[#f7f2e8]">Ohne Abo &amp; Werbung</h3>
-                    <p class="text-[13.5px] text-[#f7f2e8]/72 leading-relaxed">
+                    <p class="text-[13.5px] text-[#f7f2e8]/74 leading-relaxed">
                         Komplett kostenlos für Schülerinnen und Schüler — ohne versteckte Kosten oder Tracking.
                     </p>
                 </div>
@@ -395,14 +495,14 @@
         </section>
 
         <!-- SECTION 4: QUIET DOWNLOAD / START CTA -->
-        <section id="download" class="scroll-mt-20 bg-[#133122] py-16 sm:py-24 border-t border-white/[0.08]">
+        <section id="download" class="scroll-mt-20 bg-[#133122]/94 py-16 sm:py-24 border-t border-white/[0.08]">
             <div class="max-w-[780px] mx-auto px-5 sm:px-8 text-center space-y-7 reveal-block">
                 <div class="space-y-3">
                     <div class="text-xs font-bold text-[#ff9e2c]">Direkt loslegen</div>
                     <h2 class="font-epilogue font-black text-[#f7f2e8] leading-[1.08]" style="font-size: clamp(1.75rem, 3.5vw, 2.8rem); text-wrap: balance;">
                         Bereit für entspanntere Schulwochen.
                     </h2>
-                    <p class="text-[15px] text-[#f7f2e8]/74 max-w-md mx-auto leading-relaxed">
+                    <p class="text-[15px] text-[#f7f2e8]/76 max-w-md mx-auto leading-relaxed">
                         Im Browser öffnen, als Android APK inklusive Widgets laden oder unter iOS zum Home-Bildschirm hinzufügen.
                     </p>
                 </div>
@@ -419,7 +519,7 @@
                         </span>
                         <span class="min-w-0 leading-tight">
                             <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Web-App</span>
-                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Browser &amp; PC</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/62 truncate">Browser &amp; PC</span>
                         </span>
                     </a>
 
@@ -434,7 +534,7 @@
                         </span>
                         <span class="min-w-0 leading-tight">
                             <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">Android APK</span>
-                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Mit Widgets</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/62 truncate">Mit Widgets</span>
                         </span>
                     </a>
 
@@ -448,7 +548,7 @@
                         </span>
                         <span class="min-w-0 leading-tight">
                             <span class="block text-[13px] font-extrabold text-[#f7f2e8] truncate">iPhone</span>
-                            <span class="block text-[11px] font-medium text-[#f7f2e8]/60 truncate">Home-Bildschirm</span>
+                            <span class="block text-[11px] font-medium text-[#f7f2e8]/62 truncate">Home-Bildschirm</span>
                         </span>
                     </button>
                 </div>
@@ -458,7 +558,7 @@
     </main>
 
     <!-- QUIET MINIMAL FOOTER -->
-    <footer class="bg-[#0b2016] text-[#f7f2e8]/70 border-t border-white/[0.08] py-8">
+    <footer class="content-layer bg-[#0b2016] text-[#f7f2e8]/70 border-t border-white/[0.08] py-8">
         <div class="max-w-[1180px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-medium">
             <div class="flex items-center gap-3">
                 <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-4.5 w-auto object-contain" />
@@ -472,15 +572,15 @@
         </div>
     </footer>
 
-    <!-- IOS HOME-SCREEN INSTALL MODAL -->
-    <div id="iosInstallModal" class="hidden fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <!-- IOS HOME-SCREEN INSTALL MODAL (No backdrop-filter over active WebGL) -->
+    <div id="iosInstallModal" class="hidden fixed inset-0 z-[100] bg-[#07130d]/88 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
         <div class="w-full max-w-md rounded-2xl bg-[#133122] border border-white/15 text-[#f7f2e8] p-6 shadow-2xl space-y-4">
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <div class="text-xs font-bold text-[#ff9e2c]">iPhone &amp; iPad</div>
                     <h3 id="iosInstallTitle" class="font-epilogue font-black text-xl text-[#f7f2e8] mt-0.5">Zum Home-Bildschirm</h3>
                 </div>
-                <button type="button" id="closeIosInstallBtn" aria-label="Schließen" class="w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">✕</button>
+                <button type="button" id="closeIosInstallBtn" aria-label="Schließen" class="w-10 h-10 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[#f7f2e8] inline-flex items-center justify-center cursor-pointer">✕</button>
             </div>
             <ol class="space-y-2.5 text-sm text-[#f7f2e8]/85 leading-relaxed">
                 <li class="flex gap-2.5"><span class="font-extrabold text-[#ff9e2c]">1.</span><span>Öffne <strong class="text-[#f7f2e8]">schooly26.vercel.app</strong> in Safari.</span></li>
@@ -497,12 +597,7 @@
     </div>
 
     <script type="module">
-        import {
-            drawStudio3DPhone,
-            drawStudio3DMacBook,
-            sizeCanvas,
-            waitForTextures
-        } from '/landing-hardware.mjs';
+        import { hasWebGL, initSchoolyLanding3D } from '/landing-3d.mjs';
 
         // Mobile Navigation Drawer
         const menuBtn = document.getElementById('mobileMenuBtn');
@@ -517,24 +612,6 @@
                     menuDrawer.classList.add('hidden');
                     menuBtn.setAttribute('aria-expanded', 'false');
                 });
-            });
-        }
-
-        // Hero Light / Dark Toggle
-        const themeBtn = document.getElementById('heroThemeToggle');
-        const lightCanvasEl = document.getElementById('heroPhoneLightCanvas');
-        const darkCanvasEl = document.getElementById('heroPhoneDarkCanvas');
-        const themeText = document.getElementById('heroThemeText');
-        let isDarkPreview = false;
-        if (themeBtn && lightCanvasEl && darkCanvasEl && themeText) {
-            themeBtn.addEventListener('click', () => {
-                isDarkPreview = !isDarkPreview;
-                themeBtn.setAttribute('aria-pressed', String(isDarkPreview));
-                lightCanvasEl.classList.toggle('is-active', !isDarkPreview);
-                lightCanvasEl.classList.toggle('is-hidden', isDarkPreview);
-                darkCanvasEl.classList.toggle('is-active', isDarkPreview);
-                darkCanvasEl.classList.toggle('is-hidden', !isDarkPreview);
-                themeText.textContent = isDarkPreview ? 'Light Mode ansehen' : 'Dark Mode ansehen';
             });
         }
 
@@ -555,60 +632,95 @@
             if (e.key === 'Escape') closeIos();
         });
 
-        // Studio 3D Hardware Canvas Rendering
-        const dpr = Math.min(Math.max(window.devicePixelRatio || 2, 2), 3);
+        // WebGL Capability Fallback + Lazy 3D Initialization after initial paint
+        const canvasEl = document.getElementById('webgl');
+        let scene3d = null;
 
-        const renderPhoneCanvas = (canvasId, texId, yawDeg, pitchDeg = -3.8) => {
-            const cv = document.getElementById(canvasId);
-            const img = document.getElementById(texId);
-            if (!cv) return;
-            const rect = cv.parentElement?.getBoundingClientRect() || cv.getBoundingClientRect();
-            const w = Math.max(120, Math.round(rect.width));
-            const h = Math.max(200, Math.round(rect.height));
-            const ctx = sizeCanvas(cv, w, h, dpr);
-            ctx.clearRect(0, 0, w, h);
-            const sc = Math.min((w * 0.84) / 274, (h * 0.90) / 588);
-            drawStudio3DPhone(ctx, w * 0.5, h * 0.5, sc, 0, img, yawDeg, pitchDeg);
-        };
+        if (!hasWebGL()) {
+            document.body.classList.add('no-webgl');
+        } else {
+            const start3D = () => {
+                if (scene3d || !canvasEl) return;
+                scene3d = initSchoolyLanding3D({
+                    canvas: canvasEl,
+                    onChapterChange: (chapter) => {
+                        if (chapter?.activeChapterId) {
+                            document.body.setAttribute('data-chapter', chapter.activeChapterId);
+                        }
+                    }
+                });
+                if (!scene3d) {
+                    document.body.classList.add('no-webgl');
+                } else {
+                    window.__schoolyLanding3D = scene3d;
+                }
+            };
+            requestAnimationFrame(() => start3D());
+        }
 
-        const renderMacCanvas = (canvasId, texId, yawDeg) => {
-            const cv = document.getElementById(canvasId);
-            const img = document.getElementById(texId);
-            if (!cv) return;
-            const rect = cv.parentElement?.getBoundingClientRect() || cv.getBoundingClientRect();
-            const w = Math.round(rect.width);
-            const h = Math.round(rect.height);
-            if (w < 80 || h < 80) return;
-            const ctx = sizeCanvas(cv, w, h, dpr);
-            ctx.clearRect(0, 0, w, h);
-            const wFrame = Math.min(w * 0.88, h * 1.32);
-            drawStudio3DMacBook(ctx, w * 0.5, h * 0.48, wFrame, img, yawDeg);
-        };
+        // Hero Light / Dark Mode Switcher
+        const themeBtn = document.getElementById('heroThemeToggle');
+        const themeText = document.getElementById('heroThemeText');
+        const heroPosterPhoneImg = document.getElementById('heroPosterPhoneImg');
+        let isDarkPreview = false;
+        if (themeBtn && themeText) {
+            themeBtn.addEventListener('click', () => {
+                isDarkPreview = !isDarkPreview;
+                themeBtn.setAttribute('aria-pressed', String(isDarkPreview));
+                themeText.textContent = isDarkPreview ? 'Light Mode ansehen' : 'Dark Mode ansehen';
+                if (heroPosterPhoneImg) {
+                    heroPosterPhoneImg.src = isDarkPreview
+                        ? '/assets/screenshot_dashboard_dark_mobile.png'
+                        : '/assets/screenshot_dashboard_mobile.png';
+                }
+                scene3d?.setDarkHero(isDarkPreview);
+            });
+        }
 
-        const drawAllHardware = () => {
-            renderMacCanvas('heroMacCanvas', 'tex-dash-laptop', -6.5);
-            renderPhoneCanvas('heroPhoneLightCanvas', 'tex-dash-mobile', 19.0, -3.5);
-            renderPhoneCanvas('heroPhoneDarkCanvas', 'tex-dash-dark-mobile', 19.0, -3.5);
-
-            renderPhoneCanvas('wunschnotePhoneCanvas', 'tex-wunschnote-mobile', 16.0, -3.5);
-
-            renderMacCanvas('kalenderMacCanvas', 'tex-kalender-laptop', 6.5);
-            renderPhoneCanvas('widgetsPhoneCanvas', 'tex-widgets-mobile', -18.0, -3.5);
-
-            renderMacCanvas('abiMacCanvas', 'tex-abi-laptop', -6.5);
-            renderPhoneCanvas('abiPhoneCanvas', 'tex-abi-mobile', 18.0, -3.5);
-        };
-
-        // Draw immediately + redraw as textures load and on resize
-        drawAllHardware();
-        waitForTextures().then(drawAllHardware);
-        let resizeRaf = 0;
-        window.addEventListener('resize', () => {
-            cancelAnimationFrame(resizeRaf);
-            resizeRaf = requestAnimationFrame(drawAllHardware);
+        // 3D Stage Focus Presets
+        const focusButtons = Array.from(document.querySelectorAll('[data-focus-mode]'));
+        focusButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-focus-mode') || 'duo';
+                focusButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+                scene3d?.resetYaw();
+                scene3d?.setFocusMode(mode);
+            });
         });
 
-        // Soft GSAP Animations
+        // Non-scroll-blocking mouse drag yaw inspection on the Hero visual slot
+        const dragSurface = document.getElementById('heroDragSurface');
+        if (dragSurface) {
+            let dragging = false;
+            let lastX = 0;
+            dragSurface.addEventListener('pointerdown', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                dragging = true;
+                lastX = e.clientX;
+                dragSurface.classList.add('is-dragging');
+            });
+            window.addEventListener('pointermove', (e) => {
+                if (!dragging) return;
+                const dx = e.clientX - lastX;
+                lastX = e.clientX;
+                scene3d?.nudgeYaw(dx * 0.0055);
+            }, { passive: true });
+            const endDrag = () => {
+                if (!dragging) return;
+                dragging = false;
+                dragSurface.classList.remove('is-dragging');
+            };
+            window.addEventListener('pointerup', endDrag);
+            window.addEventListener('pointercancel', endDrag);
+        }
+
+        // Clean GPU resource disposal on page unload
+        window.addEventListener('pagehide', () => {
+            scene3d?.destroy();
+            scene3d = null;
+        });
+
+        // Subtle GSAP HTML Entrance (guarded against reduced motion and CDN unavailability)
         const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!reduced && window.gsap) {
             if (window.ScrollTrigger) {
@@ -624,29 +736,12 @@
                 clearProps: 'transform,opacity'
             });
 
-            window.gsap.from('.hero-visual', {
-                y: 18,
-                opacity: 0,
-                duration: 0.82,
-                delay: 0.14,
-                ease: 'power2.out',
-                clearProps: 'transform,opacity'
-            });
-
-            window.gsap.to('#heroFloatPhone', {
-                y: -7,
-                duration: 3.4,
-                repeat: -1,
-                yoyo: true,
-                ease: 'sine.inOut'
-            });
-
             if (window.ScrollTrigger) {
                 document.querySelectorAll('.reveal-block').forEach((el) => {
                     window.gsap.from(el, {
-                        y: 22,
+                        y: 20,
                         opacity: 0,
-                        duration: 0.72,
+                        duration: 0.68,
                         ease: 'power2.out',
                         clearProps: 'transform,opacity',
                         scrollTrigger: {

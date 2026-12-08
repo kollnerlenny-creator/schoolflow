@@ -7462,11 +7462,11 @@
 
                                         <!-- Lead Badge -->
                                         <div v-if="comparisonSummary && comparisonSummary.myOverall !== null && comparisonSummary.friendOverall !== null" class="pt-3 border-t border-[#ede3d8] text-center">
-                                            <span v-if="comparisonSummary.diff > 0.05" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                                🏆 +{{ formatNumber(comparisonSummary.diff) }} Pkt Vorsprung für dich!
+                                            <span v-if="comparisonSummary.leader === 'me'" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                🏆 +{{ formatNumber(comparisonSummary.leadAmount) }} {{ comparisonSummary.unitLabel }} Vorsprung für dich!
                                             </span>
-                                            <span v-else-if="comparisonSummary.diff < -0.05" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-200">
-                                                ⚡ {{ formatNumber(Math.abs(comparisonSummary.diff)) }} Pkt Rückstand — Aufholjagd gestartet!
+                                            <span v-else-if="comparisonSummary.leader === 'friend'" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-200">
+                                                ⚡ {{ formatNumber(comparisonSummary.leadAmount) }} {{ comparisonSummary.unitLabel }} Rückstand — Aufholjagd gestartet!
                                             </span>
                                             <span v-else class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-white text-[#1f1b16]">
                                                 🤝 Absoluter Gleichstand im Schnitt!
@@ -7480,32 +7480,32 @@
                                             <h5 class="text-xs font-extrabold text-[#524d44] flex items-center gap-1.5">
                                                 <i data-lucide="layers" class="w-3.5 h-3.5 text-[#2d694c]"></i> Fachbereichs-Dominanz
                                             </h5>
-                                            <span class="text-[10.5px] text-[#825500] font-bold">Ausbau-Vorschlag ✨</span>
+                                            <span class="text-[10.5px] text-[#825500] font-bold">Alle benoteten Fächer</span>
                                         </div>
                                         <div class="space-y-2">
                                             <div v-for="cat in comparisonSummary.categories" :key="cat.label" class="bg-[#f4ece4] rounded-2xl p-3.5">
                                                 <div class="flex justify-between items-center text-xs mb-1.5 font-bold gap-2">
                                                     <span class="text-[#1f1b16]">{{ cat.label }}</span>
                                                     <span v-if="cat.myAvg !== null && cat.friendAvg !== null"
-                                                          :class="cat.myAvg > cat.friendAvg ? 'text-emerald-600' : (cat.friendAvg > cat.myAvg ? 'text-rose-600' : 'text-[#6E665E]')"
+                                                          :class="cat.leader === 'me' ? 'text-emerald-600' : (cat.leader === 'friend' ? 'text-rose-600' : 'text-[#6E665E]')"
                                                           class="text-[11px] font-extrabold shrink-0">
-                                                        {{ cat.myAvg > cat.friendAvg ? '▲ Du führst' : (cat.friendAvg > cat.myAvg ? '▼ ' + (selectedFriend.displayName || 'Freund') + ' führt' : '= Gleichstand') }}
+                                                        {{ cat.leader === 'me' ? '▲ Du führst' : (cat.leader === 'friend' ? '▼ ' + (selectedFriend.displayName || 'Freund') + ' führt' : '= Gleichstand') }}
                                                     </span>
                                                     <span v-else class="text-[11px] font-bold text-[#6E665E]">Nur einseitig benotet</span>
                                                 </div>
                                                 <div class="flex items-center gap-2.5 text-xs">
                                                     <span class="font-black w-10 text-right font-['Epilogue'] tabular-nums"
-                                                          :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.myAvg > cat.friendAvg ? 'text-emerald-600' : (cat.myAvg < cat.friendAvg ? 'text-rose-600' : 'text-[#1f1b16]')) : 'text-[#1f1b16]'">
+                                                          :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.myOutcome === 'better' ? 'text-emerald-600' : (cat.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#1f1b16]')) : 'text-[#1f1b16]'">
                                                         {{ cat.myAvg !== null ? formatNumber(cat.myAvg) : '–' }}
                                                     </span>
                                                     <div class="flex-1 h-2 bg-[#eae3d7] rounded-full overflow-hidden flex">
                                                         <div class="h-full bg-emerald-500 rounded-l-full transition-all"
-                                                             :style="{ width: (((cat.myAvg || 0) + (cat.friendAvg || 0)) > 0 ? ((cat.myAvg || 0) / ((cat.myAvg || 0) + (cat.friendAvg || 0)) * 100) : 50) + '%' }"></div>
+                                                             :style="{ width: (cat.myBarPct ?? 50) + '%' }"></div>
                                                         <div class="h-full bg-[#c27803] rounded-r-full transition-all"
-                                                             :style="{ width: (((cat.myAvg || 0) + (cat.friendAvg || 0)) > 0 ? ((cat.friendAvg || 0) / ((cat.myAvg || 0) + (cat.friendAvg || 0)) * 100) : 50) + '%' }"></div>
+                                                             :style="{ width: (cat.friendBarPct ?? 50) + '%' }"></div>
                                                     </div>
                                                     <span class="font-black w-10 font-['Epilogue'] tabular-nums"
-                                                          :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.friendAvg > cat.myAvg ? 'text-emerald-600' : (cat.friendAvg < cat.myAvg ? 'text-rose-600' : 'text-[#825500]')) : 'text-[#825500]'">
+                                                          :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.friendOutcome === 'better' ? 'text-emerald-600' : (cat.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#825500]')) : 'text-[#825500]'">
                                                         {{ cat.friendAvg !== null ? formatNumber(cat.friendAvg) : '–' }}
                                                     </span>
                                                 </div>
@@ -7535,12 +7535,12 @@
                                                 <!-- Mein Schnitt -->
                                                 <div class="text-center">
                                                     <div class="text-xl sm:text-2xl font-black leading-none font-['Epilogue'] tabular-nums"
-                                                         :class="row.myAvg !== null && row.friendAvg !== null ? (row.myAvg > row.friendAvg ? 'text-emerald-600' : (row.myAvg < row.friendAvg ? 'text-rose-600' : 'text-[#1f1b16]')) : (row.myAvg !== null ? 'text-[#1f1b16]' : 'text-[#9c9488]')">
+                                                         :class="row.myAvg !== null && row.friendAvg !== null ? (row.myOutcome === 'better' ? 'text-emerald-600' : (row.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#1f1b16]')) : (row.myAvg !== null ? 'text-[#1f1b16]' : 'text-[#9c9488]')">
                                                         {{ row.myAvg !== null ? formatNumber(row.myAvg) : '–' }}
                                                     </div>
                                                     <div v-if="row.myAvg !== null && row.friendAvg !== null" class="text-[10px] font-extrabold mt-1 leading-none"
-                                                         :class="row.myAvg > row.friendAvg ? 'text-emerald-600' : (row.friendAvg > row.myAvg ? 'text-rose-600' : 'text-[#6E665E]')">
-                                                        {{ row.myAvg > row.friendAvg ? '▲ besser' : (row.friendAvg > row.myAvg ? '▼ schlechter' : '= gleich') }}
+                                                         :class="row.myOutcome === 'better' ? 'text-emerald-600' : (row.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#6E665E]')">
+                                                        {{ row.myOutcome === 'better' ? '▲ besser' : (row.myOutcome === 'worse' ? '▼ schlechter' : '= gleich') }}
                                                     </div>
                                                 </div>
 
@@ -7553,12 +7553,12 @@
                                                 <!-- Freund Schnitt -->
                                                 <div class="text-center">
                                                     <div class="text-xl sm:text-2xl font-black leading-none font-['Epilogue'] tabular-nums"
-                                                         :class="row.friendAvg !== null && row.myAvg !== null ? (row.friendAvg > row.myAvg ? 'text-emerald-600' : (row.friendAvg < row.myAvg ? 'text-rose-600' : 'text-[#825500]')) : (row.friendAvg !== null ? 'text-[#825500]' : 'text-[#9c9488]')">
+                                                         :class="row.friendAvg !== null && row.myAvg !== null ? (row.friendOutcome === 'better' ? 'text-emerald-600' : (row.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#825500]')) : (row.friendAvg !== null ? 'text-[#825500]' : 'text-[#9c9488]')">
                                                         {{ row.friendAvg !== null ? formatNumber(row.friendAvg) : '–' }}
                                                     </div>
                                                     <div v-if="row.friendAvg !== null && row.myAvg !== null" class="text-[10px] font-extrabold mt-1 leading-none"
-                                                         :class="row.friendAvg > row.myAvg ? 'text-emerald-600' : (row.myAvg > row.friendAvg ? 'text-rose-600' : 'text-[#6E665E]')">
-                                                        {{ row.friendAvg > row.myAvg ? '▲ besser' : (row.myAvg > row.friendAvg ? '▼ schlechter' : '= gleich') }}
+                                                         :class="row.friendOutcome === 'better' ? 'text-emerald-600' : (row.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#6E665E]')">
+                                                        {{ row.friendOutcome === 'better' ? '▲ besser' : (row.friendOutcome === 'worse' ? '▼ schlechter' : '= gleich') }}
                                                     </div>
                                                 </div>
                                             </div>
@@ -9533,11 +9533,11 @@
 
                                 <!-- Lead Badge Indicator -->
                                 <div v-if="comparisonSummary && comparisonSummary.myOverall !== null && comparisonSummary.friendOverall !== null" class="mt-4 pt-3 border-t border-[#ded5c7] text-center">
-                                    <span v-if="comparisonSummary.diff > 0.05" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                        🏆 +{{ formatNumber(comparisonSummary.diff) }} Pkt Vorsprung für dich!
+                                    <span v-if="comparisonSummary.leader === 'me'" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        🏆 +{{ formatNumber(comparisonSummary.leadAmount) }} {{ comparisonSummary.unitLabel }} Vorsprung für dich!
                                     </span>
-                                    <span v-else-if="comparisonSummary.diff < -0.05" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-200">
-                                        ⚡ {{ formatNumber(Math.abs(comparisonSummary.diff)) }} Pkt Rückstand — Aufholjagd gestartet!
+                                    <span v-else-if="comparisonSummary.leader === 'friend'" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-800 border border-rose-200">
+                                        ⚡ {{ formatNumber(comparisonSummary.leadAmount) }} {{ comparisonSummary.unitLabel }} Rückstand — Aufholjagd gestartet!
                                     </span>
                                     <span v-else class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-black bg-white text-[#1f1b16] border border-[#ede3d8]">
                                         🤝 Absoluter Gleichstand im Schnitt!
@@ -9551,32 +9551,32 @@
                                     <h5 class="text-xs font-bold uppercase tracking-wider text-[#524d44] flex items-center gap-1.5">
                                         <i data-lucide="layers" class="w-3.5 h-3.5 text-[#2d694c]"></i> Fachbereichs-Dominanz
                                     </h5>
-                                    <span class="text-[10.5px] text-[#825500] font-bold">Ausbau-Vorschlag ✨</span>
+                                    <span class="text-[10.5px] text-[#825500] font-bold">Alle benoteten Fächer</span>
                                 </div>
                                 <div class="space-y-2.5">
                                     <div v-for="cat in comparisonSummary.categories" :key="cat.label" class="bg-white rounded-2xl p-3 border border-[#ede3d8] shadow-2xs">
                                         <div class="flex justify-between items-center text-xs mb-1.5 font-bold gap-2">
                                             <span class="text-[#1f1b16]">{{ cat.label }}</span>
                                             <span v-if="cat.myAvg !== null && cat.friendAvg !== null"
-                                                  :class="cat.myAvg > cat.friendAvg ? 'text-emerald-600' : (cat.friendAvg > cat.myAvg ? 'text-rose-600' : 'text-[#6E665E]')"
+                                                  :class="cat.leader === 'me' ? 'text-emerald-600' : (cat.leader === 'friend' ? 'text-rose-600' : 'text-[#6E665E]')"
                                                   class="text-[11px] font-extrabold shrink-0">
-                                                {{ cat.myAvg > cat.friendAvg ? '▲ Du führst' : (cat.friendAvg > cat.myAvg ? '▼ ' + (selectedFriend.displayName || 'Freund') + ' führt' : '= Gleichstand') }}
+                                                {{ cat.leader === 'me' ? '▲ Du führst' : (cat.leader === 'friend' ? '▼ ' + (selectedFriend.displayName || 'Freund') + ' führt' : '= Gleichstand') }}
                                             </span>
                                             <span v-else class="text-[11px] font-bold text-[#6E665E]">Nur einseitig benotet</span>
                                         </div>
                                         <div class="flex items-center gap-2 text-xs">
                                             <span class="font-black w-9 text-right font-['Epilogue'] tabular-nums"
-                                                  :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.myAvg > cat.friendAvg ? 'text-emerald-600' : (cat.myAvg < cat.friendAvg ? 'text-rose-600' : 'text-[#1f1b16]')) : 'text-[#1f1b16]'">
+                                                  :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.myOutcome === 'better' ? 'text-emerald-600' : (cat.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#1f1b16]')) : 'text-[#1f1b16]'">
                                                 {{ cat.myAvg !== null ? formatNumber(cat.myAvg) : '–' }}
                                             </span>
                                             <div class="flex-1 h-2 bg-[#eae3d7] rounded-full overflow-hidden flex">
                                                 <div class="h-full bg-emerald-500 rounded-l-full transition-all"
-                                                     :style="{ width: (((cat.myAvg || 0) + (cat.friendAvg || 0)) > 0 ? ((cat.myAvg || 0) / ((cat.myAvg || 0) + (cat.friendAvg || 0)) * 100) : 50) + '%' }"></div>
+                                                     :style="{ width: (cat.myBarPct ?? 50) + '%' }"></div>
                                                 <div class="h-full bg-[#c27803] rounded-r-full transition-all"
-                                                     :style="{ width: (((cat.myAvg || 0) + (cat.friendAvg || 0)) > 0 ? ((cat.friendAvg || 0) / ((cat.myAvg || 0) + (cat.friendAvg || 0)) * 100) : 50) + '%' }"></div>
+                                                     :style="{ width: (cat.friendBarPct ?? 50) + '%' }"></div>
                                             </div>
                                             <span class="font-black w-9 font-['Epilogue'] tabular-nums"
-                                                  :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.friendAvg > cat.myAvg ? 'text-emerald-600' : (cat.friendAvg < cat.myAvg ? 'text-rose-600' : 'text-[#825500]')) : 'text-[#825500]'">
+                                                  :class="cat.myAvg !== null && cat.friendAvg !== null ? (cat.friendOutcome === 'better' ? 'text-emerald-600' : (cat.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#825500]')) : 'text-[#825500]'">
                                                 {{ cat.friendAvg !== null ? formatNumber(cat.friendAvg) : '–' }}
                                             </span>
                                         </div>
@@ -9605,12 +9605,12 @@
                                     <!-- Mein Schnitt -->
                                     <div class="text-center">
                                         <div class="text-xl sm:text-2xl font-black leading-none font-['Epilogue'] tabular-nums"
-                                             :class="row.myAvg !== null && row.friendAvg !== null ? (row.myAvg > row.friendAvg ? 'text-emerald-600' : (row.myAvg < row.friendAvg ? 'text-rose-600' : 'text-[#1f1b16]')) : (row.myAvg !== null ? 'text-[#1f1b16]' : 'text-[#9c9488]')">
+                                             :class="row.myAvg !== null && row.friendAvg !== null ? (row.myOutcome === 'better' ? 'text-emerald-600' : (row.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#1f1b16]')) : (row.myAvg !== null ? 'text-[#1f1b16]' : 'text-[#9c9488]')">
                                             {{ row.myAvg !== null ? formatNumber(row.myAvg) : '–' }}
                                         </div>
                                         <div v-if="row.myAvg !== null && row.friendAvg !== null" class="text-[10px] font-extrabold mt-1 leading-none"
-                                             :class="row.myAvg > row.friendAvg ? 'text-emerald-600' : (row.friendAvg > row.myAvg ? 'text-rose-600' : 'text-[#6E665E]')">
-                                            {{ row.myAvg > row.friendAvg ? '▲ besser' : (row.friendAvg > row.myAvg ? '▼ schlechter' : '= gleich') }}
+                                             :class="row.myOutcome === 'better' ? 'text-emerald-600' : (row.myOutcome === 'worse' ? 'text-rose-600' : 'text-[#6E665E]')">
+                                            {{ row.myOutcome === 'better' ? '▲ besser' : (row.myOutcome === 'worse' ? '▼ schlechter' : '= gleich') }}
                                         </div>
                                     </div>
 
@@ -9623,12 +9623,12 @@
                                     <!-- Freund Schnitt -->
                                     <div class="text-center">
                                         <div class="text-xl sm:text-2xl font-black leading-none font-['Epilogue'] tabular-nums"
-                                             :class="row.friendAvg !== null && row.myAvg !== null ? (row.friendAvg > row.myAvg ? 'text-emerald-600' : (row.friendAvg < row.myAvg ? 'text-rose-600' : 'text-[#825500]')) : (row.friendAvg !== null ? 'text-[#825500]' : 'text-[#9c9488]')">
+                                             :class="row.friendAvg !== null && row.myAvg !== null ? (row.friendOutcome === 'better' ? 'text-emerald-600' : (row.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#825500]')) : (row.friendAvg !== null ? 'text-[#825500]' : 'text-[#9c9488]')">
                                             {{ row.friendAvg !== null ? formatNumber(row.friendAvg) : '–' }}
                                         </div>
                                         <div v-if="row.friendAvg !== null && row.myAvg !== null" class="text-[10px] font-extrabold mt-1 leading-none"
-                                             :class="row.friendAvg > row.myAvg ? 'text-emerald-600' : (row.myAvg > row.friendAvg ? 'text-rose-600' : 'text-[#6E665E]')">
-                                            {{ row.friendAvg > row.myAvg ? '▲ besser' : (row.myAvg > row.friendAvg ? '▼ schlechter' : '= gleich') }}
+                                             :class="row.friendOutcome === 'better' ? 'text-emerald-600' : (row.friendOutcome === 'worse' ? 'text-rose-600' : 'text-[#6E665E]')">
+                                            {{ row.friendOutcome === 'better' ? '▲ besser' : (row.friendOutcome === 'worse' ? '▼ schlechter' : '= gleich') }}
                                         </div>
                                     </div>
                                 </div>
@@ -9949,7 +9949,8 @@
         import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, getAdditionalUserInfo, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
         import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
-        import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
+        import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, classifySyncError, isPermanentAuthInvalidationError, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
+        import { buildComparisonReport, normalizeSubjectName, findEquivalentPair, subjectNamesMatch } from "/src/comparison-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -10131,7 +10132,44 @@
             }
         });
 
+        const freeNonEssentialLocalStorageCache = () => {
+            try {
+                if (typeof localStorage === 'undefined') return 0;
+                const keysToDelete = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (!k) continue;
+                    // Nur große, jederzeit vom Server wiederherstellbare Cache-Keys freigeben;
+                    // Offline-Outbox (sf_pending_ops_*), eigene Daten und Auth-Keys bleiben unangetastet.
+                    if (
+                        k.startsWith('sf_friend_subjects_') ||
+                        k.startsWith('sf_friend_avatar_') ||
+                        k === 'sf_cached_members'
+                    ) {
+                        keysToDelete.push(k);
+                    }
+                }
+                for (const k of keysToDelete) {
+                    try { localStorage.removeItem(k); } catch (_) {}
+                }
+                return keysToDelete.length;
+            } catch (_) {
+                return 0;
+            }
+        };
+
+        const hasStoredFirebaseAuthSession = () => {
+            try {
+                if (typeof localStorage === 'undefined') return false;
+                const authStorageKey = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+                return Boolean(localStorage.getItem(authStorageKey));
+            } catch (_) {
+                return false;
+            }
+        };
+
         let auth;
+        let authStateSettled = false;
         const authBootstrapPromise = migrateIdbAuthToLocalStorage(firebaseConfig.apiKey)
             .catch(() => {})
             .finally(() => {
@@ -10229,7 +10267,7 @@
                 const syncingNow = ref(false);
                 const syncNeedsRelogin = ref(false);
                 const refreshPendingSyncCount = (targetUid) => {
-                    const checkUid = targetUid || user.value?.uid || auth.currentUser?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
+                    const checkUid = targetUid || user.value?.uid || auth?.currentUser?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
                     pendingSyncCount.value = checkUid ? readPendingOps(checkUid).length : 0;
                 };
                 const enqueuePendingOp = (uid, op) => {
@@ -11767,8 +11805,9 @@
                     }
                 };
 
-                const waitForFirebaseAuth = async (timeoutMs = 4000) => {
+                const waitForFirebaseAuth = async (timeoutMs = 4500) => {
                     try {
+                        await authBootstrapPromise;
                         if (auth && auth.currentUser) return auth.currentUser;
                         if (auth && typeof auth.authStateReady === 'function') {
                             await Promise.race([
@@ -13494,234 +13533,24 @@
                     await loadSelectedFriendSubjects(friendUid, true);
                 }, { immediate: true });
 
-                // Fächernamen-Matching: Aliase + Fuzzy + Äquivalente Wahlfächer (Religion <-> Ethik, Kunst <-> Musik)
-                const subjectAliases = [
-                    ['mathe', 'mathematik', 'math'],
-                    ['deutsch', 'deutsche sprache', 'deu'],
-                    ['englisch', 'english', 'eng'],
-                    ['französisch', 'franzoesisch', 'französich', 'franz', 'français'],
-                    ['spanisch', 'español', 'span'],
-                    ['latein', 'lat'],
-                    ['physik', 'phy'],
-                    ['chemie', 'che'],
-                    ['biologie', 'bio'],
-                    ['geschichte', 'gesch', 'history'],
-                    ['geographie', 'geo', 'erdkunde', 'geogr', 'geography'],
-                    ['informatik', 'info', 'it'],
-                    ['musik', 'mus', 'mu'],
-                    ['kunst', 'bildende kunst', 'bk', 'bildkunst', 'ku'],
-                    ['sport', 'spo', 'sportkunde'],
-                    ['religion', 'reli', 'rel', 'religionslehre', 'ev. religion', 'kath. religion', 'evangelische religion', 'katholische religion', 'evangelische religionslehre', 'katholische religionslehre', 'ev religion', 'kath religion'],
-                    ['ethik', 'eth', 'ethiklehre', 'werte und normen'],
-                    ['wirtschaft', 'wirt', 'wirtschaftslehre', 'grw', 'wirtschaft und recht'],
-                    ['gemeinschaftskunde', 'gk', 'sozialkunde', 'sozi', 'gemeinschafts- und wirtschaftskunde'],
-                    ['politik', 'politikwissenschaft', 'pol'],
-                    ['philosophie', 'philo', 'phil'],
-                    ['theater', 'darstellendes spiel', 'ds'],
-                    ['pädagogik', 'päd', 'erziehungswissenschaft'],
-                    ['psychologie', 'psy'],
-                ];
-
-                // Paarweise äquivalente Wahl-/Pflichtfächer für den Vergleich (Religion <-> Ethik, Kunst <-> Musik)
-                const equivalentSubjectPairs = [
-                    ['religion', 'ethik'],
-                    ['kunst', 'musik'],
-                ];
-
-                // Normalisiert einen Namen auf den ersten Eintrag seiner Alias-Gruppe
-                const normalizeSubjectName = (name) => {
-                    const n = String(name || '').toLowerCase().trim().replace(/\s+/g, ' ');
-                    const group = subjectAliases.find(g => g.some(alias => n === alias || n.startsWith(alias + ' ') || n.endsWith(' ' + alias)));
-                    return group ? group[0] : n;
-                };
-
-                const findEquivalentPair = (name) => {
-                    const norm = normalizeSubjectName(name);
-                    return equivalentSubjectPairs.find(pair => pair.includes(norm)) || null;
-                };
-
-                const subjectNamesMatch = (a, b) => {
-                    const na = String(a || '').toLowerCase().trim().replace(/\s+/g, ' ');
-                    const nb = String(b || '').toLowerCase().trim().replace(/\s+/g, ' ');
-                    if (!na || !nb) return false;
-                    if (na === nb) return true;
-                    // Alias-Gruppe prüfen (exakter Treffer in der Gruppe)
-                    const group = subjectAliases.find(g => g.includes(na) && g.includes(nb));
-                    if (group) return true;
-                    // Normalisierung: beide auf Hauptname reduzieren und vergleichen
-                    if (normalizeSubjectName(na) === normalizeSubjectName(nb)) return true;
-                    // Fuzzy: einer enthält den anderen (mindestens 4 Zeichen)
-                    if (na.length >= 4 && nb.includes(na)) return true;
-                    if (nb.length >= 4 && na.includes(nb)) return true;
-                    return false;
-                };
-
-                // Vergleichsdaten berechnen
-                const comparisonData = computed(() => {
-                    if (!selectedFriend.value) return [];
-                    const result = [];
-
-                    // Relevante Semester – identisch zu processedData
-                    let relevantSems = [selectedHalfYear.value];
-                    if (selectedHalfYear.value && selectedHalfYear.value.includes('/')) {
-                        const [cls, hj] = selectedHalfYear.value.split('/').map(Number);
-                        if (hj === 2 && currentClass.value <= 10) relevantSems = [`${cls}/1`, `${cls}/2`];
-                    }
-
-                    // Gewichteter Durchschnitt (Klausur/Sonstiges) – exakt wie processedData
-                    const calcFinalPoints = (grades, examWeight) => {
-                        const g = (grades || []).filter(g => !g.pending && relevantSems.includes(g.semester));
-                        if (!g.length) return null;
-                        const wE = (examWeight || 50) / 100;
-                        const exams  = g.filter(x => x.type === 'Klausur');
-                        const others = g.filter(x => x.type !== 'Klausur');
-                        const avgE = exams.length  ? exams.reduce((a, b)  => a + b.points, 0) / exams.length  : null;
-                        const avgO = others.length ? others.reduce((a, b) => a + b.points, 0) / others.length : null;
-                        if (avgE !== null && avgO !== null) return (avgE * wE) + (avgO * (1 - wE));
-                        if (avgE !== null) return avgE;
-                        if (avgO !== null) return avgO;
-                        return null;
-                    };
-
-                    const mySubjects = processedData.value?.semesterSubjects || [];
-                    const friendSubjects = friendSubjectsLoaded.value || [];
-                    const usedFriendKeys = new Set();
-                    const friendKey = (fs, idx) => fs?.id ? `id:${fs.id}` : `idx:${idx}`;
-                    const matchedFriendBySubjIdx = new Map();
-
-                    // Hilfsfunktion: bestes passendes Freund-Fach auswählen (bevorzugt mit Noten im aktuellen Halbjahr)
-                    const pickBestFriendMatch = (predicate) => {
-                        let bestIdx = -1;
-                        let bestAvg = null;
-                        friendSubjects.forEach((fs, idx) => {
-                            if (usedFriendKeys.has(friendKey(fs, idx))) return;
-                            if (!predicate(fs)) return;
-                            const avg = calcFinalPoints(fs.grades || fs.semesterGrades || [], fs.examWeight);
-                            if (bestIdx === -1 || (bestAvg === null && avg !== null)) {
-                                bestIdx = idx;
-                                bestAvg = avg;
-                            }
-                        });
-                        return bestIdx;
-                    };
-
-                    // Durchgang 1: Direkte Namens- & Alias-Treffer zuerst zuordnen (z.B. Kunst<->Kunst vor Kunst<->Musik)
-                    mySubjects.forEach((s, idx) => {
-                        const fIdx = pickBestFriendMatch(fs => subjectNamesMatch(fs.name, s.name));
-                        if (fIdx !== -1) {
-                            const fs = friendSubjects[fIdx];
-                            usedFriendKeys.add(friendKey(fs, fIdx));
-                            matchedFriendBySubjIdx.set(idx, { fs, isCrossPair: false });
-                        }
+                // Vergleichsdaten & Gesamtauswertung über die reine Comparison-Engine (inkl. LK x2, Zeugnisnoten, alle Fächer, 1-6 System)
+                const comparisonReport = computed(() => {
+                    if (!selectedFriend.value) return { rows: [], summary: null };
+                    return buildComparisonReport({
+                        mySubjects: processedData.value?.semesterSubjects || [],
+                        friendSubjects: friendSubjectsLoaded.value || [],
+                        halfYear: selectedHalfYear.value,
+                        myClass: currentClass.value,
+                        friendClass: selectedFriend.value?.currentClass ?? null,
+                        lkBonusActive: Boolean(lkBonusActive.value),
+                        gradeSystem: gradeSystem.value === '6' ? '6' : '15',
+                        dateToSemesterFn: (dateStr, targetCls) => determineSemesterFromDate(dateStr, targetCls),
+                        usePrecomputedMyStats: true
                     });
-
-                    // Durchgang 2: Äquivalente Wahlfächer (Religion <-> Ethik, Kunst <-> Musik)
-                    mySubjects.forEach((s, idx) => {
-                        if (matchedFriendBySubjIdx.has(idx)) return;
-                        const pair = findEquivalentPair(s.name);
-                        if (!pair) return;
-                        const myNorm = normalizeSubjectName(s.name);
-                        const fIdx = pickBestFriendMatch(fs => {
-                            const fNorm = normalizeSubjectName(fs.name);
-                            return pair.includes(fNorm) && fNorm !== myNorm;
-                        });
-                        if (fIdx !== -1) {
-                            const fs = friendSubjects[fIdx];
-                            usedFriendKeys.add(friendKey(fs, fIdx));
-                            matchedFriendBySubjIdx.set(idx, { fs, isCrossPair: true });
-                        }
-                    });
-
-                    // Eigene Fächer aus processedData auswerten (finalPoints ist bereits korrekt berechnet)
-                    mySubjects.forEach((s, idx) => {
-                        const match = matchedFriendBySubjIdx.get(idx);
-                        const friendSubject = match ? match.fs : null;
-                        const myAvg = s.finalPoints; // bereits korrekt gewichtet für selectedHalfYear
-
-                        // Freund: rohe grades aus Firestore mit gleicher Gewichtungs-Logik
-                        const friendAvg = friendSubject
-                            ? calcFinalPoints(
-                                friendSubject.grades || friendSubject.semesterGrades || [],
-                                friendSubject.examWeight
-                              )
-                            : null;
-
-                        // Zeile nur anzeigen wenn mindestens einer Noten hat
-                        if (myAvg !== null || friendAvg !== null) {
-                            const label = (match && match.isCrossPair && friendSubject?.name)
-                                ? `${s.name} / ${friendSubject.name}`
-                                : s.name;
-                            result.push({ subjectName: label, color: s.color, myAvg, friendAvg });
-                        }
-                    });
-                    return result;
                 });
 
-                // Aggregierte Vergleichsauswertung & Duell-Berechnung (Overall GPA, Lead, Fachbereiche)
-                const comparisonSummary = computed(() => {
-                    if (!selectedFriend.value) return null;
-                    const rows = comparisonData.value;
-                    if (!rows.length) return null;
-
-                    let mySum = 0, myCount = 0;
-                    let friendSum = 0, friendCount = 0;
-                    let myWins = 0, friendWins = 0, ties = 0;
-
-                    const mintAliases = ['mathe', 'mathematik', 'math', 'physik', 'phy', 'chemie', 'che', 'biologie', 'bio', 'informatik', 'info', 'it'];
-                    const langAliases = ['deutsch', 'eng', 'englisch', 'english', 'französisch', 'franzoesisch', 'franz', 'spanisch', 'span', 'latein', 'lat'];
-
-                    const categories = {
-                        mint: { label: 'MINT-Fächer', mySum: 0, myCount: 0, friendSum: 0, friendCount: 0 },
-                        lang: { label: 'Sprachen', mySum: 0, myCount: 0, friendSum: 0, friendCount: 0 },
-                        social: { label: 'Gesellschaft & Kreativ', mySum: 0, myCount: 0, friendSum: 0, friendCount: 0 }
-                    };
-
-                    rows.forEach(r => {
-                        const norm = normalizeSubjectName(r.subjectName).toLowerCase();
-                        let cat = 'social';
-                        if (mintAliases.some(a => norm.includes(a))) cat = 'mint';
-                        else if (langAliases.some(a => norm.includes(a))) cat = 'lang';
-
-                        if (r.myAvg !== null) {
-                            mySum += r.myAvg;
-                            myCount++;
-                            categories[cat].mySum += r.myAvg;
-                            categories[cat].myCount++;
-                        }
-                        if (r.friendAvg !== null) {
-                            friendSum += r.friendAvg;
-                            friendCount++;
-                            categories[cat].friendSum += r.friendAvg;
-                            categories[cat].friendCount++;
-                        }
-                        if (r.myAvg !== null && r.friendAvg !== null) {
-                            if (r.myAvg > r.friendAvg) myWins++;
-                            else if (r.myAvg < r.friendAvg) friendWins++;
-                            else ties++;
-                        }
-                    });
-
-                    const myOverall = myCount ? (mySum / myCount) : null;
-                    const friendOverall = friendCount ? (friendSum / friendCount) : null;
-                    const diff = (myOverall !== null && friendOverall !== null) ? (myOverall - friendOverall) : 0;
-
-                    const catList = Object.values(categories).map(c => ({
-                        label: c.label,
-                        myAvg: c.myCount ? (c.mySum / c.myCount) : null,
-                        friendAvg: c.friendCount ? (c.friendSum / c.friendCount) : null
-                    })).filter(c => c.myAvg !== null || c.friendAvg !== null);
-
-                    return {
-                        myOverall,
-                        friendOverall,
-                        diff,
-                        myWins,
-                        friendWins,
-                        ties,
-                        totalSubjects: rows.length,
-                        categories: catList
-                    };
-                });
+                const comparisonData = computed(() => comparisonReport.value?.rows || []);
+                const comparisonSummary = computed(() => comparisonReport.value?.summary || null);
 
                 // CALENDAR & SELECTED DAY STATE
                 const calendarViewMode = ref('month'); // 'month' | 'week' | 'day'
@@ -14302,37 +14131,44 @@
                     // Online/Offline-Status überwachen & Cloud-Daten sowie Offline-Outbox bei Reconnect sofort synchronisieren
                     window.addEventListener('online', async () => {
                         isOnline.value = true;
+                        await authBootstrapPromise;
                         if (firestoreQueueBroken || window.__firestoreQueueBroken) {
                             tryRecoverFirestoreQueue();
                         }
-                        if (user.value && (!auth.currentUser || auth.currentUser.uid !== user.value.uid)) {
-                            const restored = await waitForFirebaseAuth(5000);
+                        if (user.value && (!auth?.currentUser || auth.currentUser.uid !== user.value.uid)) {
+                            const restored = await waitForFirebaseAuth(5500);
                             if (!restored || restored.uid !== user.value.uid) {
                                 const pendingCount = readPendingOps(user.value.uid).length;
                                 if (pendingCount > 0) {
-                                    // Offline-Noten in sf_pending_ops_<uid> bewahren & Nutzer gezielt zum Neuanmelden auffordern
-                                    syncNeedsRelogin.value = true;
-                                    showToast(`${pendingCount} Offline-Änderung(en) warten – bitte neu anmelden`, {
-                                        actionLabel: 'Anmelden',
-                                        duration: 6000,
-                                        onAction: () => handleReloginPrompt()
-                                    });
+                                    // Nur zur Neuanmeldung auffordern, wenn Auth fertig geladen hat und wirklich keine gültige Sitzung mehr vorliegt
+                                    if (authStateSettled && !hasStoredFirebaseAuthSession()) {
+                                        syncNeedsRelogin.value = true;
+                                        showToast(`${pendingCount} Offline-Änderung(en) warten – bitte neu anmelden`, {
+                                            actionLabel: 'Anmelden',
+                                            duration: 6000,
+                                            onAction: () => handleReloginPrompt()
+                                        });
+                                    } else {
+                                        schedulePendingOpsRetry(user.value.uid, 2000);
+                                    }
                                     return;
                                 }
-                                user.value = null;
-                                isOnboarding.value = false;
-                                unsubscribeAllListeners();
-                                try { localStorage.removeItem('sf_cached_user'); } catch (_) {}
-                                showToast('Sitzung abgelaufen – bitte neu anmelden');
+                                if (authStateSettled && !hasStoredFirebaseAuthSession()) {
+                                    user.value = null;
+                                    isOnboarding.value = false;
+                                    unsubscribeAllListeners();
+                                    try { localStorage.removeItem('sf_cached_user'); } catch (_) {}
+                                    showToast('Sitzung abgelaufen – bitte neu anmelden');
+                                }
                                 return;
                             }
                         }
                         syncNeedsRelogin.value = false;
-                        const uid = user.value?.uid || auth.currentUser?.uid;
+                        const uid = user.value?.uid || auth?.currentUser?.uid;
                         if (uid) {
                             pendingOpsRetryCounts.delete(uid);
                             clearPendingOpsRetry(uid);
-                            try { await auth.currentUser?.getIdToken(false); } catch (_) {}
+                            try { await auth?.currentUser?.getIdToken(false); } catch (_) {}
                         }
                         await handleAppResumeSync(true);
                         if (uid && readPendingOps(uid).length > 0) {
@@ -14343,15 +14179,26 @@
                         isOnline.value = false;
                     });
 
-                    // Falls vorher per signInWithRedirect zu Google weitergeleitet wurde, Redirect-Ergebnis zuerst abschließen
+                    // Falls vorher per signInWithRedirect zu Google weitergeleitet wurde, Redirect-Ergebnis zuerst mit Timeout abschließen
                     let hasPendingGoogleRedirect = false;
                     try {
-                        hasPendingGoogleRedirect = Boolean(sessionStorage.getItem('sf_pending_google_auth'));
-                    } catch (_) {}
+                        const rawPendingRedirect = sessionStorage.getItem('sf_pending_google_auth');
+                        if (rawPendingRedirect) {
+                            const parsedPending = JSON.parse(rawPendingRedirect);
+                            const isFresh = parsedPending && (Date.now() - Number(parsedPending.ts || 0)) < 5 * 60 * 1000;
+                            if (isFresh) {
+                                hasPendingGoogleRedirect = true;
+                            } else {
+                                sessionStorage.removeItem('sf_pending_google_auth');
+                            }
+                        }
+                    } catch (_) {
+                        try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
+                    }
                     if (hasPendingGoogleRedirect) {
                         authFlowValidationPending = true;
                     }
-                    getRedirectResult(auth).then(async (redirectRes) => {
+                    withTimeout(getRedirectResult(auth), 6000, 'redirect-result-timeout').then(async (redirectRes) => {
                         if (redirectRes && redirectRes.user) {
                             let pendingMeta = null;
                             try {
@@ -14363,19 +14210,20 @@
                         } else if (hasPendingGoogleRedirect) {
                             try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
                             authFlowValidationPending = false;
-                            if (auth.currentUser) {
+                            if (auth?.currentUser) {
                                 await activateAuthenticatedUser(auth.currentUser);
                             }
                         }
                     }).catch((err) => {
                         try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
                         authFlowValidationPending = false;
-                        if (err && err.code && err.code !== 'auth/no-auth-event') {
+                        if (err && err.code && err.code !== 'auth/no-auth-event' && err.code !== 'deadline-exceeded') {
                             authError.value = mapFirebaseAuthError(err);
                         }
                     });
 
                     onAuthStateChanged(auth, async (currentUser) => {
+                        authStateSettled = true;
                         authLoading.value = false;
                         hideSplash();
 
@@ -14391,7 +14239,7 @@
                             const hasPending = activeUid ? readPendingOps(activeUid).length > 0 : false;
                             if (hasPending && user.value) {
                                 // Offline-Änderungen niemals durch automatischen Auto-Logout verdecken;
-                                // bei bestehender Verbindung gezielt zur erneuten Anmeldung auffordern.
+                                // erst nach prüfen der Verbindung gezielt zur erneuten Anmeldung auffordern.
                                 if (navigator.onLine !== false) {
                                     syncNeedsRelogin.value = true;
                                 }
@@ -14485,14 +14333,24 @@
                         }
 
                         refreshPendingSyncCount(uid);
-                        try {
-                            localStorage.setItem('sf_cached_user', JSON.stringify({
+                        const saveCachedAuthSnapshot = () => {
+                            const cachedPayload = JSON.stringify({
                                 uid,
                                 email: currentUser.email,
                                 displayName: currentUser.displayName
-                            }));
-                            localStorage.setItem('sf_last_uid', uid);
-                        } catch (_) {}
+                            });
+                            try {
+                                localStorage.setItem('sf_cached_user', cachedPayload);
+                                localStorage.setItem('sf_last_uid', uid);
+                            } catch (_) {
+                                freeNonEssentialLocalStorageCache();
+                                try {
+                                    localStorage.setItem('sf_cached_user', cachedPayload);
+                                    localStorage.setItem('sf_last_uid', uid);
+                                } catch (_) {}
+                            }
+                        };
+                        saveCachedAuthSnapshot();
 
                         const pendingOps = readPendingOps(uid);
                         // Lokale zwischengespeicherte Einstellungen sofort anwenden (gemerged mit ausstehenden Änderungen)
@@ -15002,20 +14860,25 @@
 
                 // Passwort vergessen
                 const handleForgotPassword = async () => {
+                    await authBootstrapPromise;
                     const emailVal = email.value.trim();
                     if (!emailVal) {
                         authError.value = 'Bitte zuerst deine E-Mail eingeben.';
                         return;
                     }
+                    if (!auth) {
+                        authError.value = 'Authentifizierung wird noch geladen. Bitte kurz warten.';
+                        return;
+                    }
                     try {
                         await sendPasswordResetEmail(auth, emailVal);
                         authError.value = '';
-                        alert(`Eine E-Mail zum Zurücksetzen des Passworts wurde an ${emailVal} gesendet.`);
+                        showToast(`Passwort-Reset-E-Mail an ${emailVal} gesendet ✓`, { duration: 4500 });
                     } catch (err) {
                         if (err.code === 'auth/user-not-found') {
                             authError.value = 'Kein Konto mit dieser E-Mail gefunden.';
                         } else {
-                            authError.value = 'Fehler beim Senden der E-Mail.';
+                            authError.value = mapFirebaseAuthError(err);
                         }
                     }
                 };
@@ -15079,7 +14942,7 @@
                             : Math.min(15000, 900 * Math.pow(2, Math.min(attempt - 1, 4))));
                     pendingOpsRetryTimers.set(uid, setTimeout(async () => {
                         pendingOpsRetryTimers.delete(uid);
-                        if ((user.value?.uid || auth.currentUser?.uid) !== uid) return;
+                        if ((user.value?.uid || auth?.currentUser?.uid) !== uid) return;
                         if (readPendingOps(uid).length === 0) return;
                         await flushPendingUserOps(uid);
                     }, delay));
@@ -15088,7 +14951,7 @@
                 const buildFirestoreRestConfig = (uid) => ({
                     projectId: firebaseConfig.projectId,
                     getIdToken: async (forceRefresh = false) => {
-                        const cur = auth.currentUser;
+                        const cur = auth?.currentUser;
                         if (!cur || cur.uid !== uid) return '';
                         return await cur.getIdToken(Boolean(forceRefresh));
                     },
@@ -15117,17 +14980,18 @@
                     }
 
                     // Bei Kaltstart / Offline-Aufwachen sauber warten bis Firebase Auth Session geladen hat
-                    if (!auth.currentUser || auth.currentUser.uid !== uid) {
-                        await waitForFirebaseAuth(4500);
+                    await authBootstrapPromise;
+                    if (!auth?.currentUser || auth.currentUser.uid !== uid) {
+                        await waitForFirebaseAuth(5500);
                     }
 
-                    if (auth.currentUser?.uid !== uid) {
-                        if (navigator.onLine !== false) {
+                    if (auth?.currentUser?.uid !== uid) {
+                        if (navigator.onLine !== false && authStateSettled && !hasStoredFirebaseAuthSession()) {
                             syncNeedsRelogin.value = true;
                         }
                         registerBackgroundSyncIfSupported();
                         schedulePendingOpsRetry(uid, 2000);
-                        return { flushed: 0, remaining: opsBefore.length, deferred: opsBefore.length, hadAuthError: true };
+                        return { flushed: 0, remaining: opsBefore.length, deferred: opsBefore.length, hadAuthError: false, hadNetworkError: true };
                     }
 
                     syncNeedsRelogin.value = false;
@@ -15136,7 +15000,7 @@
 
                     try {
                         if (hadDeferredOps || forceReset) {
-                            try { await auth.currentUser.getIdToken(false); } catch (_) {}
+                            try { await withTimeout(auth.currentUser.getIdToken(false), 5000, 'preflight-token-timeout'); } catch (_) {}
                         }
 
                         const flushDeps = {
@@ -15152,19 +15016,24 @@
                             readTimeoutMs: 6500,
                             writeTimeoutMs: 6500,
                             isOnline: () => navigator.onLine !== false,
-                            getCurrentUid: () => auth.currentUser?.uid || null,
+                            getCurrentUid: () => auth?.currentUser?.uid || null,
                             getLocalSubjectFallback: (subId) => (subjects.value || []).find((s) => s && s.id === subId) || null,
                             restConfig: buildFirestoreRestConfig(uid)
                         };
 
                         let res = await flushPendingOpsQueue(uid, flushDeps);
 
-                        if ((res?.hadAuthError || res?.hadNetworkError) && auth.currentUser?.uid === uid && (res?.remaining || 0) > 0) {
+                        if ((res?.hadAuthError || res?.hadNetworkError) && auth?.currentUser?.uid === uid && (res?.remaining || 0) > 0) {
                             try {
-                                await auth.currentUser.getIdToken(true);
+                                await withTimeout(auth.currentUser.getIdToken(true), 6000, 'refresh-token-timeout');
                                 res = await flushPendingOpsQueue(uid, { ...flushDeps, forceReset: true, preferRest: true });
                             } catch (tokErr) {
-                                res = { ...res, hadAuthError: true };
+                                const cls = classifySyncError(tokErr);
+                                res = {
+                                    ...res,
+                                    hadAuthError: Boolean(cls.isAuth && isPermanentAuthInvalidationError(tokErr)),
+                                    hadNetworkError: Boolean(cls.isNetwork || !cls.isAuth)
+                                };
                             }
                         }
 
@@ -15197,11 +15066,12 @@
                         showToast('Aktuell offline – Änderungen sind lokal gesichert');
                         return;
                     }
-                    const uid = user.value?.uid || auth.currentUser?.uid || getActiveUid();
+                    await authBootstrapPromise;
+                    const uid = user.value?.uid || auth?.currentUser?.uid || getActiveUid();
                     if (!uid) return;
                     syncingNow.value = true;
                     try {
-                        if (!auth.currentUser || auth.currentUser.uid !== uid) {
+                        if (!auth?.currentUser || auth.currentUser.uid !== uid) {
                             const restored = await waitForFirebaseAuth(5500);
                             if (!restored || restored.uid !== uid) {
                                 syncNeedsRelogin.value = true;
@@ -15242,19 +15112,29 @@
                 };
 
                 const handleReloginPrompt = async () => {
+                    if (navigator.onLine === false) {
+                        showToast('Aktuell offline – Änderungen bleiben lokal gespeichert');
+                        return;
+                    }
+                    await authBootstrapPromise;
                     // Erst prüfen, ob Firebase Auth sich inzwischen doch noch wiederhergestellt hat -> dann direkt synchronisieren statt ausloggen!
                     const activeUid = user.value?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
-                    if (!auth.currentUser) {
-                        await waitForFirebaseAuth(1500);
+                    if (!auth?.currentUser) {
+                        await waitForFirebaseAuth(2000);
                     }
-                    if (auth.currentUser && (!activeUid || auth.currentUser.uid === activeUid)) {
+                    if (auth?.currentUser && (!activeUid || auth.currentUser.uid === activeUid)) {
                         try {
-                            await auth.currentUser.getIdToken(true);
+                            await withTimeout(auth.currentUser.getIdToken(true), 6000, 'relogin-token-check-timeout');
                             await activateAuthenticatedUser(auth.currentUser);
                             showToast('Sitzung wiederhergestellt – synchronisiere …');
                             return;
-                        } catch (_) {
-                            // Token wirklich abgelaufen -> regulär zum Login wechseln
+                        } catch (tokErr) {
+                            // Bei reinem Netzwerk-Timeout nicht ausloggen, sondern Hinweis geben
+                            if (!isPermanentAuthInvalidationError(tokErr)) {
+                                showToast('Verbindung instabil – Synchronisation wird erneut versucht');
+                                return;
+                            }
+                            // Token wirklich abgelaufen -> Auth-Session sauber zurücksetzen vor Login-Screen
                         }
                     }
                     const knownEmail = user.value?.email || initialCachedUser?.email || '';
@@ -15263,13 +15143,19 @@
                     }
                     serverAdminVerified.value = false;
                     isRegistering.value = false;
+                    authFlowValidationPending = false;
+                    lastActivatedUid = '';
                     authError.value = '';
                     loading.value = false;
                     authLoading.value = false;
                     syncNeedsRelogin.value = false;
                     unsubscribeAllListeners();
+                    if (auth) {
+                        await signOut(auth).catch(() => {});
+                    }
                     user.value = null;
                     isOnboarding.value = false;
+                    freeNonEssentialLocalStorageCache();
                     try { localStorage.removeItem('sf_cached_user'); } catch (_) {}
                 };
 
@@ -15669,7 +15555,7 @@
                                     isOnboarding.value = true;
                                 }
                             } else {
-                                if (cfgRes.reason?.code === 'unauthenticated' || cfgRes.reason?.code === 'permission-denied') {
+                                if (isPermanentAuthInvalidationError(cfgRes.reason)) {
                                     syncNeedsRelogin.value = true;
                                 }
                                 console.warn('[Schooly Server-Sync] config pull:', cfgRes.reason?.code || cfgRes.reason?.message || cfgRes.reason);
@@ -16313,22 +16199,43 @@
                 const isToday = (dateStr) => { const d = new Date(); return dateStr === `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
                 const performAuthWithPersistenceFallback = async (authOperation) => {
+                    await authBootstrapPromise;
+                    if (!auth) {
+                        throw new Error('auth-not-initialized');
+                    }
+                    // Wenn localStorage bereits am Limit ist, große Cache-Daten vor dem Auth-Write räumen
+                    try {
+                        const probeKey = '__sf_ls_probe__';
+                        localStorage.setItem(probeKey, '1');
+                        localStorage.removeItem(probeKey);
+                    } catch (_) {
+                        freeNonEssentialLocalStorageCache();
+                    }
+
                     try {
                         return await withTimeout(authOperation(), 15000, 'auth-timeout');
                     } catch (firstErr) {
+                        const name = String(firstErr?.name || '').toLowerCase();
                         const code = String(firstErr?.code || '').toLowerCase();
                         const msg = String(firstErr?.message || '').toLowerCase();
                         const isStorageOrTimeout =
                             code === 'deadline-exceeded' ||
                             code.includes('internal-error') ||
+                            name.includes('quota') ||
+                            firstErr?.code === 22 ||
+                            msg.includes('quota') ||
+                            msg.includes('exceeded') ||
+                            msg.includes('setitem') ||
                             msg.includes('indexeddb') ||
                             msg.includes('idb') ||
                             msg.includes('persistence') ||
                             msg.includes('storage');
                         if (!isStorageOrTimeout) throw firstErr;
 
-                        // Falls IndexedDB in PWA/Safari blockiert oder hängt: auf localStorage / Session / Memory ausweichen
-                        const fallbacks = [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence];
+                        freeNonEssentialLocalStorageCache();
+
+                        // IndexedDB zuerst versuchen (bleibt über Neustarts erhalten), erst dann localStorage / Session / Memory
+                        const fallbacks = [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence];
                         let lastErr = firstErr;
                         for (const p of fallbacks) {
                             try {
@@ -16339,12 +16246,16 @@
                                 const retryCode = String(retryErr?.code || '').toLowerCase();
                                 if (
                                     retryCode.includes('invalid-credential') ||
+                                    retryCode.includes('invalid-login-credentials') ||
                                     retryCode.includes('wrong-password') ||
                                     retryCode.includes('user-not-found') ||
                                     retryCode.includes('invalid-email') ||
                                     retryCode.includes('email-already-in-use') ||
                                     retryCode.includes('too-many-requests') ||
-                                    retryCode.includes('user-disabled')
+                                    retryCode.includes('user-disabled') ||
+                                    retryCode.includes('popup-closed-by-user') ||
+                                    retryCode.includes('popup-blocked') ||
+                                    retryCode.includes('cancelled-popup-request')
                                 ) {
                                     throw retryErr;
                                 }
@@ -16359,10 +16270,12 @@
 
                 const mapFirebaseAuthError = (err) => {
                     const code = String(err?.code || '');
+                    const name = String(err?.name || '').toLowerCase();
+                    const msg = String(err?.message || '').toLowerCase();
                     if (code === 'auth/email-already-in-use') return 'Diese E-Mail ist bereits registriert. Bitte oben auf „Anmelden“ wechseln.';
                     if (code === 'auth/weak-password') return 'Passwort muss mindestens 6 Zeichen haben.';
                     if (code === 'auth/invalid-email') return 'Ungültige E-Mail-Adresse.';
-                    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'E-Mail-Adresse oder Passwort ist falsch.';
+                    if (code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials' || code === 'auth/wrong-password' || code === 'auth/user-not-found') return 'E-Mail-Adresse oder Passwort ist falsch.';
                     if (code === 'auth/too-many-requests') return 'Zu viele Versuche. Bitte kurz warten und erneut versuchen.';
                     if (code === 'auth/network-request-failed' || code === 'deadline-exceeded') return 'Keine stabile Internetverbindung. Bitte Verbindung prüfen und erneut versuchen.';
                     if (code === 'auth/user-disabled') return 'Dieses Konto wurde deaktiviert.';
@@ -16371,7 +16284,9 @@
                     if (code === 'auth/unauthorized-domain') return 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.';
                     if (code === 'auth/operation-not-allowed') return 'Google-Anmeldung muss in der Firebase-Konsole unter Authentication aktiviert werden.';
                     if (code === 'auth/account-exists-with-different-credential') return 'Für diese E-Mail existiert bereits ein Konto mit einer anderen Anmeldeart.';
-                    return code ? `Fehler bei der Anmeldung (${code}).` : 'Fehler bei der Anmeldung.';
+                    if (code === 'auth/internal-error') return 'Anmeldung konnte wegen Browser-Speicher oder Verbindung nicht abgeschlossen werden. Bitte Seite neu laden und erneut versuchen.';
+                    if (name.includes('quota') || msg.includes('quota') || msg.includes('storage')) return 'Gerätespeicher für App-Daten voll. Nicht benötigter Cache wurde geleert – bitte erneut tippen.';
+                    return code ? `Fehler bei der Anmeldung (${code}).` : 'Fehler bei der Anmeldung. Bitte erneut versuchen.';
                 };
 
                 const toggleAdminRegisterMode = () => {
@@ -16524,7 +16439,7 @@
                     try {
                         const provider = new GoogleAuthProvider();
                         provider.setCustomParameters({ prompt: 'select_account' });
-                        const res = await signInWithPopup(auth, provider);
+                        const res = await performAuthWithPersistenceFallback(() => signInWithPopup(auth, provider));
                         await completeGoogleAuthResult(res, { mode, enteredCode, adminMode });
                     } catch (err) {
                         const code = String(err?.code || '');
@@ -16550,6 +16465,11 @@
                 };
 
                 const handleAuth = async () => {
+                    await authBootstrapPromise;
+                    if (!auth) {
+                        authError.value = 'Authentifizierung wird noch geladen. Bitte kurz warten.';
+                        return;
+                    }
                     const domEmail = typeof document !== 'undefined' ? (document.getElementById('auth-email')?.value || '') : '';
                     const domPassword = typeof document !== 'undefined' ? (document.getElementById('auth-password')?.value || '') : '';
                     const cleanEmail = (email.value || domEmail || '').trim();
@@ -16662,15 +16582,16 @@
                             authFlowValidationPending = false;
                             if (userCredential?.user) {
                                 loading.value = false;
-                                activateAuthenticatedUser(userCredential.user);
+                                await activateAuthenticatedUser(userCredential.user);
                             }
                         } else {
+                            authFlowValidationPending = false;
                             const userCredential = await performAuthWithPersistenceFallback(() =>
                                 signInWithEmailAndPassword(auth, cleanEmail, activePassword)
                             );
                             if (userCredential?.user) {
                                 loading.value = false;
-                                activateAuthenticatedUser(userCredential.user);
+                                await activateAuthenticatedUser(userCredential.user);
                             }
                         }
                     } catch (err) {
@@ -16766,7 +16687,7 @@
                     return { grade: '6', label: 'Ungenügend', color: 'text-red-500', bg: 'bg-red-500/20 border-red-500/30' };
                 };
 
-                const determineSemesterFromDate = (dateStr) => {
+                const determineSemesterFromDate = (dateStr, targetClassOverride = null) => {
                     if (!dateStr) return selectedHalfYear.value;
                     const raw = String(dateStr).slice(0, 10);
                     let y, m;
@@ -16779,13 +16700,17 @@
                         y = d.getFullYear();
                     }
 
-                    if (currentClass.value >= 11) {
+                    const effectiveClass = (targetClassOverride !== null && targetClassOverride !== undefined && Number.isFinite(Number(targetClassOverride)))
+                        ? Number(targetClassOverride)
+                        : Number(currentClass.value);
+
+                    if (effectiveClass >= 11) {
                         const now = new Date();
                         const nowM = now.getMonth() + 1;
                         const currentSchoolYear = nowM >= 8 ? now.getFullYear() : now.getFullYear() - 1;
                         const dateSchoolYear = m >= 8 ? y : y - 1;
 
-                        const sy = Number(startYear.value) || (Number(currentClass.value) === 12 ? currentSchoolYear - 1 : currentSchoolYear);
+                        const sy = Number(startYear.value) || (effectiveClass === 12 ? currentSchoolYear - 1 : currentSchoolYear);
                         const semGrade = (dateSchoolYear - sy) >= 1 ? 12 : 11;
                         // 12/2 beginnt immer schon am 01.01. des Abiturjahres
                         const halfNum = semGrade === 12
@@ -16794,7 +16719,7 @@
                         return `${semGrade}/${halfNum}`;
                     } else {
                         const halfNum = (m >= 8 || m === 1) ? 1 : 2;
-                        return `${currentClass.value}/${halfNum}`;
+                        return `${effectiveClass}/${halfNum}`;
                     }
                 };
 

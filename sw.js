@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v86';
+const CACHE_NAME = 'schooly-cache-v87';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   '/lucide.min.js',
   '/tailwindcss.js',
   '/src/sync-engine.js',
+  '/src/comparison-engine.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js',
@@ -45,7 +46,7 @@ self.addEventListener('install', (event) => {
             if (url === '/index.html') {
               try {
                 const htmlText = await res.clone().text();
-                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/sync-engine\.js)"/g);
+                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/(?:sync|comparison)-engine\.js)"/g);
                 for (const m of assetMatches) {
                   if (m && m[1]) discoveredAssetUrls.add(m[1]);
                 }
@@ -128,8 +129,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Landing, Pitchdeck, Social-Studio, API- & Vite-Dev-Interna (außer /src/sync-engine.js) niemals durch SW abfangen/cachen
-  const isSyncEngineSrc = url.pathname === '/src/sync-engine.js';
+  // Landing, Pitchdeck, Social-Studio, API- & Vite-Dev-Interna (außer /src/*-engine.js) niemals durch SW abfangen/cachen
+  const isEngineSrc = url.pathname === '/src/sync-engine.js' || url.pathname === '/src/comparison-engine.js';
   if (
     url.pathname === '/sw.js' ||
     url.pathname === '/firebase-messaging-sw.js' ||
@@ -138,7 +139,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/social') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/@') ||
-    (url.pathname.startsWith('/src/') && !isSyncEngineSrc) ||
+    (url.pathname.startsWith('/src/') && !isEngineSrc) ||
     url.search.includes('html-proxy') ||
     url.search.includes('t=') ||
     url.pathname.includes('node_modules')
@@ -146,32 +147,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // A0. /src/sync-engine.js: bei Offline sofort aus Cache, sonst Network-First mit kurzem Timeout
-  if (isSyncEngineSrc) {
+  // A0. /src/sync-engine.js & /src/comparison-engine.js: bei Offline sofort aus Cache, sonst Network-First mit kurzem Timeout
+  if (isEngineSrc) {
+    const enginePath = url.pathname;
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
         if (self.navigator && self.navigator.onLine === false) {
-          const offlineCached = await cache.match('/src/sync-engine.js') || await cache.match(req);
+          const offlineCached = await cache.match(enginePath) || await cache.match(req);
           if (offlineCached) return offlineCached;
         }
         try {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 3500);
-          const networkRes = await fetch('/src/sync-engine.js', {
+          const networkRes = await fetch(enginePath, {
             cache: 'no-store',
             credentials: 'same-origin',
             signal: controller.signal
           });
           clearTimeout(timer);
           if (networkRes && networkRes.status === 200) {
-            await cache.put('/src/sync-engine.js', networkRes.clone());
+            await cache.put(enginePath, networkRes.clone());
             return networkRes;
           }
         } catch (_) {}
-        const cached = await cache.match('/src/sync-engine.js') || await cache.match(req);
+        const cached = await cache.match(enginePath) || await cache.match(req);
         if (cached) return cached;
-        return fetch('/src/sync-engine.js', { credentials: 'same-origin' });
+        return fetch(enginePath, { credentials: 'same-origin' });
       })()
     );
     return;

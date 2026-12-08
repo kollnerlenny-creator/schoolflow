@@ -695,20 +695,45 @@ function isFirestoreAssertionMsg(err) {
     return msg.includes('INTERNAL ASSERTION FAILED') || (msg.includes('FIRESTORE') && msg.includes('Unexpected state'));
 }
 
-function classifySyncError(err) {
+export function isPermanentAuthInvalidationError(err) {
     const code = String(err?.code || '').toLowerCase();
     const msg = String(err?.message || '').toLowerCase();
     const status = Number(err?.status || 0);
-    const isAuth =
-        status === 401 ||
-        status === 403 ||
-        code.includes('unauthenticated') ||
-        code.includes('permission-denied') ||
-        msg.includes('permission') ||
-        msg.includes('token') ||
-        msg.includes('credential') ||
-        msg.includes('auth');
-    const isNetwork = !isAuth && (
+    if (status === 401 || status === 403) return true;
+    const permanentCodes = [
+        'auth/user-token-expired',
+        'auth/invalid-user-token',
+        'auth/user-disabled',
+        'auth/user-not-found',
+        'auth/token-revoked',
+        'auth/invalid-refresh-token',
+        'auth/requires-recent-login',
+        'auth/invalid-credential',
+        'auth/null-user'
+    ];
+    if (permanentCodes.some((c) => code.includes(c))) return true;
+    if (code === 'unauthenticated' || code === 'permission-denied' || code === 'firestore/unauthenticated' || code === 'firestore/permission-denied') {
+        return true;
+    }
+    if (
+        msg.includes('missing or insufficient permissions') ||
+        msg.includes('invalid id token') ||
+        msg.includes('firebase id token has expired') ||
+        msg.includes('user-token-expired')
+    ) {
+        return true;
+    }
+    return false;
+}
+
+export function classifySyncError(err) {
+    const code = String(err?.code || '').toLowerCase();
+    const msg = String(err?.message || '').toLowerCase();
+    const status = Number(err?.status || 0);
+
+    // Network/timeout/transient errors MUST NEVER trigger false "Neu anmelden zum Sync" prompts
+    // (e.g. 'rest-token-timeout', 'auth/network-request-failed', 'auth/internal-error', offline fetch failures).
+    const isTransient =
         status === 408 ||
         status === 429 ||
         status >= 500 ||
@@ -716,13 +741,32 @@ function classifySyncError(err) {
         code.includes('deadline-exceeded') ||
         code.includes('aborted') ||
         code.includes('cancelled') ||
+        code.includes('network-request-failed') ||
+        code.includes('too-many-requests') ||
+        code.includes('auth/internal-error') ||
+        msg.includes('rest-token-timeout') ||
         msg.includes('offline') ||
         msg.includes('network') ||
         msg.includes('timeout') ||
+        msg.includes('timed out') ||
         msg.includes('failed to get document') ||
+        msg.includes('failed to fetch') ||
         msg.includes('fetch') ||
-        isFirestoreAssertionMsg(err)
-    );
+        msg.includes('abort') ||
+        isFirestoreAssertionMsg(err);
+
+    if (isTransient && status !== 401 && status !== 403) {
+        return { isAuth: false, isNetwork: true };
+    }
+
+    const isAuth =
+        isPermanentAuthInvalidationError(err) ||
+        code.includes('unauthenticated') ||
+        code.includes('permission-denied') ||
+        msg.includes('missing or insufficient permissions') ||
+        msg.includes('permission-denied');
+
+    const isNetwork = !isAuth && isTransient;
     return { isAuth, isNetwork };
 }
 
@@ -765,6 +809,7 @@ export async function flushPendingOpsQueue(uid, deps) {
     const smartReadDoc = async (segments, timeoutLabel) => {
         const docPath = segments.join('/');
         const { db, doc, getDoc, getDocFromServer } = deps;
+        let forceTokenRefresh = false;
         const canSdkRead = Boolean(db && doc && (getDocFromServer || getDoc) && !shouldUseRestDirectly());
         if (canSdkRead) {
             try {
@@ -779,25 +824,41 @@ export async function flushPendingOpsQueue(uid, deps) {
                     restConfig?.onSdkBroken?.(sdkErr);
                 }
                 const cls = classifySyncError(sdkErr);
-                if (!canUseRest() || cls.isAuth) throw sdkErr;
+                if (!canUseRest()) throw sdkErr;
+                if (cls.isAuth) forceTokenRefresh = true;
             }
         }
         if (!canUseRest()) {
             return { exists: false, data: null };
         }
-        const idToken = await getRestToken(false);
-        return await fetchFirestoreDocRest({
-            projectId: restConfig.projectId,
-            path: docPath,
-            idToken,
-            fetchImpl: restConfig.fetchImpl || fetch,
-            timeoutMs: readTimeoutMs
-        });
+        let idToken = await getRestToken(forceTokenRefresh);
+        try {
+            return await fetchFirestoreDocRest({
+                projectId: restConfig.projectId,
+                path: docPath,
+                idToken,
+                fetchImpl: restConfig.fetchImpl || fetch,
+                timeoutMs: readTimeoutMs
+            });
+        } catch (restErr) {
+            if (!forceTokenRefresh && (restErr?.status === 401 || restErr?.code === 'unauthenticated')) {
+                idToken = await getRestToken(true);
+                return await fetchFirestoreDocRest({
+                    projectId: restConfig.projectId,
+                    path: docPath,
+                    idToken,
+                    fetchImpl: restConfig.fetchImpl || fetch,
+                    timeoutMs: readTimeoutMs
+                });
+            }
+            throw restErr;
+        }
     };
 
     const smartWriteDoc = async (segments, cleanData, { sdkPayload = null, replaceTopLevelFields = false, merge = true, timeoutLabel = 'write-timeout' } = {}) => {
         const docPath = segments.join('/');
         const { db, doc, setDoc, updateDoc } = deps;
+        let forceTokenRefresh = false;
         const canSdkWrite = Boolean(db && doc && setDoc && !shouldUseRestDirectly());
         if (canSdkWrite) {
             try {
@@ -820,24 +881,43 @@ export async function flushPendingOpsQueue(uid, deps) {
                     restConfig?.onSdkBroken?.(sdkErr);
                 }
                 const cls = classifySyncError(sdkErr);
-                if (!canUseRest() || cls.isAuth) throw sdkErr;
+                if (!canUseRest()) throw sdkErr;
+                if (cls.isAuth) forceTokenRefresh = true;
             }
         }
-        const idToken = await getRestToken(false);
-        await writeFirestoreDocRest({
-            projectId: restConfig.projectId,
-            path: docPath,
-            data: cleanData,
-            merge,
-            idToken,
-            fetchImpl: restConfig.fetchImpl || fetch,
-            timeoutMs: writeTimeoutMs
-        });
+        let idToken = await getRestToken(forceTokenRefresh);
+        try {
+            await writeFirestoreDocRest({
+                projectId: restConfig.projectId,
+                path: docPath,
+                data: cleanData,
+                merge,
+                idToken,
+                fetchImpl: restConfig.fetchImpl || fetch,
+                timeoutMs: writeTimeoutMs
+            });
+        } catch (restErr) {
+            if (!forceTokenRefresh && (restErr?.status === 401 || restErr?.code === 'unauthenticated')) {
+                idToken = await getRestToken(true);
+                await writeFirestoreDocRest({
+                    projectId: restConfig.projectId,
+                    path: docPath,
+                    data: cleanData,
+                    merge,
+                    idToken,
+                    fetchImpl: restConfig.fetchImpl || fetch,
+                    timeoutMs: writeTimeoutMs
+                });
+                return;
+            }
+            throw restErr;
+        }
     };
 
     const smartDeleteDoc = async (segments, timeoutLabel = 'delete-timeout') => {
         const docPath = segments.join('/');
         const { db, doc, deleteDoc } = deps;
+        let forceTokenRefresh = false;
         const canSdkDelete = Boolean(db && doc && deleteDoc && !shouldUseRestDirectly());
         if (canSdkDelete) {
             try {
@@ -849,17 +929,33 @@ export async function flushPendingOpsQueue(uid, deps) {
                     restConfig?.onSdkBroken?.(sdkErr);
                 }
                 const cls = classifySyncError(sdkErr);
-                if (!canUseRest() || cls.isAuth) throw sdkErr;
+                if (!canUseRest()) throw sdkErr;
+                if (cls.isAuth) forceTokenRefresh = true;
             }
         }
-        const idToken = await getRestToken(false);
-        await deleteFirestoreDocRest({
-            projectId: restConfig.projectId,
-            path: docPath,
-            idToken,
-            fetchImpl: restConfig.fetchImpl || fetch,
-            timeoutMs: writeTimeoutMs
-        });
+        let idToken = await getRestToken(forceTokenRefresh);
+        try {
+            await deleteFirestoreDocRest({
+                projectId: restConfig.projectId,
+                path: docPath,
+                idToken,
+                fetchImpl: restConfig.fetchImpl || fetch,
+                timeoutMs: writeTimeoutMs
+            });
+        } catch (restErr) {
+            if (!forceTokenRefresh && (restErr?.status === 401 || restErr?.code === 'unauthenticated')) {
+                idToken = await getRestToken(true);
+                await deleteFirestoreDocRest({
+                    projectId: restConfig.projectId,
+                    path: docPath,
+                    idToken,
+                    fetchImpl: restConfig.fetchImpl || fetch,
+                    timeoutMs: writeTimeoutMs
+                });
+                return;
+            }
+            throw restErr;
+        }
     };
 
     let runnerRef = null;
