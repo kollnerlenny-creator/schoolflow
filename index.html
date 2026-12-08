@@ -9951,6 +9951,7 @@
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
         import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, classifySyncError, isPermanentAuthInvalidationError, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
         import { buildComparisonReport, normalizeSubjectName, findEquivalentPair, subjectNamesMatch } from "/src/comparison-engine.js";
+        import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -10132,40 +10133,21 @@
             }
         });
 
-        const freeNonEssentialLocalStorageCache = () => {
-            try {
-                if (typeof localStorage === 'undefined') return 0;
-                const keysToDelete = [];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (!k) continue;
-                    // Nur große, jederzeit vom Server wiederherstellbare Cache-Keys freigeben;
-                    // Offline-Outbox (sf_pending_ops_*), eigene Daten und Auth-Keys bleiben unangetastet.
-                    if (
-                        k.startsWith('sf_friend_subjects_') ||
-                        k.startsWith('sf_friend_avatar_') ||
-                        k === 'sf_cached_members'
-                    ) {
-                        keysToDelete.push(k);
-                    }
-                }
-                for (const k of keysToDelete) {
-                    try { localStorage.removeItem(k); } catch (_) {}
-                }
-                return keysToDelete.length;
-            } catch (_) {
-                return 0;
-            }
+        const freeNonEssentialLocalStorageCache = (keepUid = '') => {
+            if (typeof localStorage === 'undefined') return 0;
+            const activeKeepUid = keepUid || (() => {
+                try { return localStorage.getItem('sf_last_uid') || ''; } catch (_) { return ''; }
+            })();
+            return freeNonEssentialLocalStorageCacheHelper(localStorage, activeKeepUid);
         };
 
         const hasStoredFirebaseAuthSession = () => {
-            try {
-                if (typeof localStorage === 'undefined') return false;
-                const authStorageKey = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
-                return Boolean(localStorage.getItem(authStorageKey));
-            } catch (_) {
-                return false;
-            }
+            return hasValidStoredAuthSessionHelper({
+                auth,
+                apiKey: firebaseConfig.apiKey,
+                localStorageObj: typeof localStorage !== 'undefined' ? localStorage : null,
+                sessionStorageObj: typeof sessionStorage !== 'undefined' ? sessionStorage : null
+            });
         };
 
         let auth;
@@ -10173,6 +10155,9 @@
         const authBootstrapPromise = migrateIdbAuthToLocalStorage(firebaseConfig.apiKey)
             .catch(() => {})
             .finally(() => {
+                if (typeof localStorage !== 'undefined') {
+                    sanitizeStoredFirebaseAuthEntry(localStorage, firebaseConfig.apiKey);
+                }
                 try {
                     auth = initializeAuth(app, {
                         persistence: [browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence, inMemoryPersistence],
@@ -14212,6 +14197,8 @@
                             authFlowValidationPending = false;
                             if (auth?.currentUser) {
                                 await activateAuthenticatedUser(auth.currentUser);
+                            } else if (!user.value) {
+                                authError.value = 'Google-Anmeldung wurde vom Browser-Speicher nicht übertragen. Bitte Pop-ups erlauben oder mit E-Mail & Passwort anmelden.';
                             }
                         }
                     }).catch((err) => {
@@ -14227,7 +14214,7 @@
                         authLoading.value = false;
                         hideSplash();
 
-                        if (authFlowValidationPending) {
+                        if (authFlowValidationPending || (!currentUser && (loading.value || googleAuthLoading.value))) {
                             refreshIcons();
                             return;
                         }
@@ -14860,8 +14847,10 @@
 
                 // Passwort vergessen
                 const handleForgotPassword = async () => {
-                    await authBootstrapPromise;
-                    const emailVal = email.value.trim();
+                    if (!auth) await authBootstrapPromise;
+                    const domEmail = typeof document !== 'undefined' ? (document.getElementById('auth-email')?.value || '') : '';
+                    const emailVal = (email.value || domEmail || '').trim();
+                    if (emailVal && !email.value) email.value = emailVal;
                     if (!emailVal) {
                         authError.value = 'Bitte zuerst deine E-Mail eingeben.';
                         return;
@@ -16198,71 +16187,26 @@
                 };
                 const isToday = (dateStr) => { const d = new Date(); return dateStr === `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 
-                const performAuthWithPersistenceFallback = async (authOperation) => {
-                    await authBootstrapPromise;
+                const performAuthWithPersistenceFallback = async (authOperation, { isInteractivePopup = false } = {}) => {
                     if (!auth) {
-                        throw new Error('auth-not-initialized');
+                        await authBootstrapPromise;
                     }
-                    // Wenn localStorage bereits am Limit ist, große Cache-Daten vor dem Auth-Write räumen
-                    try {
-                        const probeKey = '__sf_ls_probe__';
-                        localStorage.setItem(probeKey, '1');
-                        localStorage.removeItem(probeKey);
-                    } catch (_) {
-                        freeNonEssentialLocalStorageCache();
-                    }
-
-                    try {
-                        return await withTimeout(authOperation(), 15000, 'auth-timeout');
-                    } catch (firstErr) {
-                        const name = String(firstErr?.name || '').toLowerCase();
-                        const code = String(firstErr?.code || '').toLowerCase();
-                        const msg = String(firstErr?.message || '').toLowerCase();
-                        const isStorageOrTimeout =
-                            code === 'deadline-exceeded' ||
-                            code.includes('internal-error') ||
-                            name.includes('quota') ||
-                            firstErr?.code === 22 ||
-                            msg.includes('quota') ||
-                            msg.includes('exceeded') ||
-                            msg.includes('setitem') ||
-                            msg.includes('indexeddb') ||
-                            msg.includes('idb') ||
-                            msg.includes('persistence') ||
-                            msg.includes('storage');
-                        if (!isStorageOrTimeout) throw firstErr;
-
-                        freeNonEssentialLocalStorageCache();
-
-                        // IndexedDB zuerst versuchen (bleibt über Neustarts erhalten), erst dann localStorage / Session / Memory
-                        const fallbacks = [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence];
-                        let lastErr = firstErr;
-                        for (const p of fallbacks) {
-                            try {
-                                await withTimeout(setPersistence(auth, p), 4000, 'persistence-timeout');
-                                return await withTimeout(authOperation(), 15000, 'auth-retry-timeout');
-                            } catch (retryErr) {
-                                lastErr = retryErr;
-                                const retryCode = String(retryErr?.code || '').toLowerCase();
-                                if (
-                                    retryCode.includes('invalid-credential') ||
-                                    retryCode.includes('invalid-login-credentials') ||
-                                    retryCode.includes('wrong-password') ||
-                                    retryCode.includes('user-not-found') ||
-                                    retryCode.includes('invalid-email') ||
-                                    retryCode.includes('email-already-in-use') ||
-                                    retryCode.includes('too-many-requests') ||
-                                    retryCode.includes('user-disabled') ||
-                                    retryCode.includes('popup-closed-by-user') ||
-                                    retryCode.includes('popup-blocked') ||
-                                    retryCode.includes('cancelled-popup-request')
-                                ) {
-                                    throw retryErr;
-                                }
-                            }
+                    return executeAuthWithResilience({
+                        auth,
+                        authOperation,
+                        setPersistenceFn: setPersistence,
+                        persistences: [indexedDBLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserLocalPersistence],
+                        isInteractivePopup,
+                        timeoutMs: 20000,
+                        freeCacheFn: freeNonEssentialLocalStorageCache,
+                        withTimeoutFn: withTimeout,
+                        probeStorageFn: () => {
+                            if (typeof localStorage === 'undefined') return;
+                            const probeKey = '__sf_ls_probe__';
+                            localStorage.setItem(probeKey, '1');
+                            localStorage.removeItem(probeKey);
                         }
-                        throw lastErr;
-                    }
+                    });
                 };
 
                 let inviteFailCount = 0;
@@ -16280,8 +16224,11 @@
                     if (code === 'auth/network-request-failed' || code === 'deadline-exceeded') return 'Keine stabile Internetverbindung. Bitte Verbindung prüfen und erneut versuchen.';
                     if (code === 'auth/user-disabled') return 'Dieses Konto wurde deaktiviert.';
                     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google-Anmeldung wurde abgebrochen.';
-                    if (code === 'auth/popup-blocked') return 'Pop-up wurde vom Browser blockiert. Bitte Pop-ups erlauben oder erneut versuchen.';
-                    if (code === 'auth/unauthorized-domain') return 'Diese Domain ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben.';
+                    if (code === 'auth/popup-blocked') return 'Pop-up wurde vom Browser blockiert. Bitte Pop-ups erlauben oder mit E-Mail & Passwort anmelden.';
+                    if (code === 'auth/unauthorized-domain') {
+                        const host = (typeof window !== 'undefined' && window.location?.hostname) ? ` (${window.location.hostname})` : '';
+                        return `Diese Domain${host} ist in Firebase Authentication noch nicht als autorisierte Domain freigegeben. Alternativ kannst du dich mit E-Mail & Passwort anmelden.`;
+                    }
                     if (code === 'auth/operation-not-allowed') return 'Google-Anmeldung muss in der Firebase-Konsole unter Authentication aktiviert werden.';
                     if (code === 'auth/account-exists-with-different-credential') return 'Für diese E-Mail existiert bereits ein Konto mit einer anderen Anmeldeart.';
                     if (code === 'auth/internal-error') return 'Anmeldung konnte wegen Browser-Speicher oder Verbindung nicht abgeschlossen werden. Bitte Seite neu laden und erneut versuchen.';
@@ -16410,7 +16357,9 @@
                 };
 
                 const handleGoogleAuth = async () => {
-                    await authBootstrapPromise;
+                    if (!auth) {
+                        await authBootstrapPromise;
+                    }
                     if (!auth) {
                         authError.value = 'Authentifizierung wird noch geladen. Bitte kurz warten.';
                         return;
@@ -16439,20 +16388,29 @@
                     try {
                         const provider = new GoogleAuthProvider();
                         provider.setCustomParameters({ prompt: 'select_account' });
-                        const res = await performAuthWithPersistenceFallback(() => signInWithPopup(auth, provider));
+                        // Wichtig: signInWithPopup direkt im User-Click aufrufen (ohne await davor & ohne 15s Timeout)
+                        const res = await performAuthWithPersistenceFallback(
+                            () => signInWithPopup(auth, provider),
+                            { isInteractivePopup: true }
+                        );
                         await completeGoogleAuthResult(res, { mode, enteredCode, adminMode });
                     } catch (err) {
                         const code = String(err?.code || '');
                         if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-                            try {
-                                sessionStorage.setItem('sf_pending_google_auth', JSON.stringify({ mode, enteredCode, adminMode, ts: Date.now() }));
-                                const redirectProvider = new GoogleAuthProvider();
-                                redirectProvider.setCustomParameters({ prompt: 'select_account' });
-                                await signInWithRedirect(auth, redirectProvider);
-                                return;
-                            } catch (redErr) {
+                            if (isInIframe.value) {
                                 authFlowValidationPending = false;
-                                authError.value = mapFirebaseAuthError(redErr);
+                                authError.value = 'Google-Pop-up wurde im Vorschaufenster blockiert. Bitte Pop-ups erlauben, App in neuem Tab öffnen oder E-Mail & Passwort verwenden.';
+                            } else {
+                                try {
+                                    sessionStorage.setItem('sf_pending_google_auth', JSON.stringify({ mode, enteredCode, adminMode, ts: Date.now() }));
+                                    const redirectProvider = new GoogleAuthProvider();
+                                    redirectProvider.setCustomParameters({ prompt: 'select_account' });
+                                    await signInWithRedirect(auth, redirectProvider);
+                                    return;
+                                } catch (redErr) {
+                                    authFlowValidationPending = false;
+                                    authError.value = mapFirebaseAuthError(redErr);
+                                }
                             }
                         } else {
                             authFlowValidationPending = false;
@@ -16465,7 +16423,9 @@
                 };
 
                 const handleAuth = async () => {
-                    await authBootstrapPromise;
+                    if (!auth) {
+                        await authBootstrapPromise;
+                    }
                     if (!auth) {
                         authError.value = 'Authentifizierung wird noch geladen. Bitte kurz warten.';
                         return;
@@ -16585,10 +16545,11 @@
                                 await activateAuthenticatedUser(userCredential.user);
                             }
                         } else {
-                            authFlowValidationPending = false;
+                            authFlowValidationPending = true;
                             const userCredential = await performAuthWithPersistenceFallback(() =>
                                 signInWithEmailAndPassword(auth, cleanEmail, activePassword)
                             );
+                            authFlowValidationPending = false;
                             if (userCredential?.user) {
                                 loading.value = false;
                                 await activateAuthenticatedUser(userCredential.user);

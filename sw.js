@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v87';
+const CACHE_NAME = 'schooly-cache-v88';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   '/tailwindcss.js',
   '/src/sync-engine.js',
   '/src/comparison-engine.js',
+  '/src/auth-resilience.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js',
@@ -46,7 +47,7 @@ self.addEventListener('install', (event) => {
             if (url === '/index.html') {
               try {
                 const htmlText = await res.clone().text();
-                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/(?:sync|comparison)-engine\.js)"/g);
+                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/(?:sync|comparison|auth)-(?:engine|resilience)\.js)"/g);
                 for (const m of assetMatches) {
                   if (m && m[1]) discoveredAssetUrls.add(m[1]);
                 }
@@ -116,7 +117,7 @@ self.addEventListener('fetch', (event) => {
   // Nicht-HTTP oder Nicht-GET Anfragen ignorieren
   if (!url.protocol.startsWith('http') || req.method !== 'GET') return;
 
-  // Firebase Firestore/Auth/Google APIs direkt durchleiten
+  // Firebase Firestore/Auth/Google APIs & Auth Handler direkt durchleiten
   if (
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('identitytoolkit.googleapis.com') ||
@@ -124,13 +125,16 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('firebaseinstallations.googleapis.com') ||
     url.hostname.includes('fcmregistrations.googleapis.com') ||
     url.hostname.includes('googleapis.com') ||
-    url.hostname.includes('accounts.google.com')
+    url.hostname.includes('accounts.google.com') ||
+    url.hostname.includes('apis.google.com') ||
+    url.hostname.includes('firebaseapp.com') ||
+    url.pathname.startsWith('/__/')
   ) {
     return;
   }
 
-  // Landing, Pitchdeck, Social-Studio, API- & Vite-Dev-Interna (außer /src/*-engine.js) niemals durch SW abfangen/cachen
-  const isEngineSrc = url.pathname === '/src/sync-engine.js' || url.pathname === '/src/comparison-engine.js';
+  // Landing, Pitchdeck, Social-Studio, API- & Vite-Dev-Interna (außer /src/*-engine.js / auth-resilience.js) niemals durch SW abfangen/cachen
+  const isEngineSrc = url.pathname === '/src/sync-engine.js' || url.pathname === '/src/comparison-engine.js' || url.pathname === '/src/auth-resilience.js';
   if (
     url.pathname === '/sw.js' ||
     url.pathname === '/firebase-messaging-sw.js' ||
