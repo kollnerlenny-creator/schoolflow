@@ -18,6 +18,7 @@ import {
   computeAverageProgressRatio,
 } from './_reminder-rules.js';
 import { getClientIp, checkRateLimit } from './_rate-limit.js';
+import { computePendingGradesList, normalizeYmdDate } from '../src/pending-grades-engine.js';
 
 const WIDGET_TOKEN_RE = /^sf_w_[a-f0-9]{48}$/;
 
@@ -102,11 +103,12 @@ function computeCurrentHalfYearBerlin(currentClassNum, startYear) {
 
 function determineSemesterFromDate(dateStr, fallbackHalfYear, currentClassNum, startYear) {
   if (!dateStr) return fallbackHalfYear;
-  const raw = String(dateStr).slice(0, 10);
+  const normalizedYmd = normalizeYmdDate(dateStr);
   let y, m;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    [y, m] = raw.split('-').map(Number);
+  if (normalizedYmd) {
+    [y, m] = normalizedYmd.split('-').map(Number);
   } else {
+    const raw = String(dateStr).slice(0, 10);
     const d = new Date(`${raw}T12:00:00Z`);
     if (Number.isNaN(d.getTime())) return fallbackHalfYear;
     m = d.getUTCMonth() + 1;
@@ -222,58 +224,27 @@ async function buildWidgetSummaryForUser(projectId, accessToken, uid) {
 
   const nextExam = upcomingOpenTasks.find((t) => t.type === 'Klausur' || t.type === 'Test') || null;
 
-  // Offene Noten (vorgemerkte Noten + vergangene/heutige Klausuren/Tests ohne eingetragene Note im aktuellen Halbjahr)
-  const gradedTaskIds = new Set();
-  const pendingGradesItems = [];
-  for (const s of subjects) {
-    const allGrades = Array.isArray(s?.grades) ? s.grades : [];
-    for (const g of allGrades) {
-      if (!g) continue;
-      const gSem = g.semester ? String(g.semester).replace('.', '/') : '';
-      const inCurrentSem = relevantSemesters.includes(gSem) || (!gSem && g.date && determineSemesterFromDate(g.date, halfYear, currentClass, startYear) === halfYear);
-      if (!inCurrentSem) continue;
-      if (g.sourceTaskId) gradedTaskIds.add(String(g.sourceTaskId));
-      if (g.pending) {
-        pendingGradesItems.push({
-          key: `pg-${s.id}-${g.id || g.date || ''}`,
-          isFromPlanner: false,
-          taskId: String(g.sourceTaskId || ''),
-          gradeId: String(g.id || ''),
-          subjectId: String(s.id || ''),
-          subjectName: String(s.name || ''),
-          subjectColor: String(s.color || '#2d694c'),
-          label: String(g.label || g.type || 'Offene Note'),
-          type: String(g.type || 'Klausur'),
-          date: String(g.date || ''),
-          dateFormatted: formatGermanShortDate(g.date),
-        });
-      }
-    }
-  }
-  for (const t of tasks) {
-    if (!t || (t.type !== 'Klausur' && t.type !== 'Test')) continue;
-    const tId = String(t.id || '');
-    if (!tId || gradedTaskIds.has(tId)) continue;
-    const tDate = String(t.date || '');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tDate) || tDate > todayStr) continue;
-    if (determineSemesterFromDate(tDate, halfYear, currentClass, startYear) !== halfYear) continue;
-    const subj = subjectsById[t.subjectId];
-    if (!subj) continue;
-    pendingGradesItems.push({
-      key: `pt-${tId}`,
-      isFromPlanner: true,
-      taskId: tId,
-      gradeId: '',
-      subjectId: String(subj.id || ''),
-      subjectName: String(subj.name || ''),
-      subjectColor: String(subj.color || '#2d694c'),
-      label: String(t.title || t.type || 'Note'),
-      type: String(t.type || 'Klausur'),
-      date: tDate,
-      dateFormatted: formatGermanShortDate(tDate),
-    });
-  }
-  pendingGradesItems.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  // Offene Noten (vorgemerkte Noten + vergangene/heutige Klausuren/Tests ohne eingetragene Note)
+  const pendingGradesItems = computePendingGradesList({
+    subjects,
+    tasks,
+    selectedHalfYear: halfYear,
+    todayStr,
+    determineSemesterFromDate: (d) => determineSemesterFromDate(d, halfYear, currentClass, startYear),
+  }).map((item) => ({
+    key: String(item.key || ''),
+    isFromPlanner: Boolean(item.isFromPlanner),
+    taskId: String(item.taskId || ''),
+    gradeId: String(item.gradeId || ''),
+    subjectId: String(item.subjectId || ''),
+    subjectName: String(item.subjectName || ''),
+    subjectColor: String(item.subjectColor || '#2d694c'),
+    label: String(item.label || item.type || 'Offene Note'),
+    type: String(item.type || 'Klausur'),
+    date: String(item.date || ''),
+    dateFormatted: formatGermanShortDate(item.date),
+    isOverdue: Boolean(item.isOverdue),
+  }));
 
   const resolvedColorMode = (config.colorMode === 'light' || config.colorMode === 'evening' || config.colorMode === 'dim' || config.colorMode === 'dark')
     ? config.colorMode

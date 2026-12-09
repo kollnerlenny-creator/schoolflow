@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v88';
+const CACHE_NAME = 'schooly-cache-v89';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   '/tailwindcss.js',
   '/src/sync-engine.js',
   '/src/comparison-engine.js',
+  '/src/pending-grades-engine.js',
   '/src/auth-resilience.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js',
@@ -47,7 +48,7 @@ self.addEventListener('install', (event) => {
             if (url === '/index.html') {
               try {
                 const htmlText = await res.clone().text();
-                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/(?:sync|comparison|auth)-(?:engine|resilience)\.js)"/g);
+                const assetMatches = htmlText.matchAll(/(?:src|href)="(\/assets\/[^"?#]+\.(?:js|css)|\/src\/(?:sync|comparison|pending-grades|auth)-(?:engine|resilience)\.js)"/g);
                 for (const m of assetMatches) {
                   if (m && m[1]) discoveredAssetUrls.add(m[1]);
                 }
@@ -134,7 +135,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Landing, Pitchdeck, Social-Studio, API- & Vite-Dev-Interna (außer /src/*-engine.js / auth-resilience.js) niemals durch SW abfangen/cachen
-  const isEngineSrc = url.pathname === '/src/sync-engine.js' || url.pathname === '/src/comparison-engine.js' || url.pathname === '/src/auth-resilience.js';
+  const isEngineSrc = url.pathname === '/src/sync-engine.js' || url.pathname === '/src/comparison-engine.js' || url.pathname === '/src/pending-grades-engine.js' || url.pathname === '/src/auth-resilience.js';
   if (
     url.pathname === '/sw.js' ||
     url.pathname === '/firebase-messaging-sw.js' ||

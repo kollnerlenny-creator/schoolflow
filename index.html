@@ -95,6 +95,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
     <!-- Kritische ES-Module frühzeitig parallel vorladen -->
     <link rel="modulepreload" href="/src/sync-engine.js">
+    <link rel="modulepreload" href="/src/pending-grades-engine.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
@@ -3977,7 +3978,7 @@
                                                 <div class="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#6E665E] mt-0.5 truncate">
                                                     <span class="truncate">{{ item.subjectName }}</span>
                                                     <span class="schooly-type-badge px-1.5 py-0.2 rounded-full text-[9.5px] font-bold shrink-0">{{ item.type }}</span>
-                                                    <span v-if="item.date" class="shrink-0">· {{ formatDate(item.date) }}</span>
+                                                    <span v-if="item.date" class="shrink-0" :class="item.isOverdue ? 'text-[#b45309] font-bold' : ''">· {{ formatDate(item.date) }}{{ item.isOverdue ? ' · fällig' : '' }}</span>
                                                 </div>
                                             </div>
                                             <span class="text-[11px] font-extrabold text-[#2d694c] inline-flex items-center gap-0.5 shrink-0">
@@ -9952,6 +9953,7 @@
         import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, classifySyncError, isPermanentAuthInvalidationError, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
         import { buildComparisonReport, normalizeSubjectName, findEquivalentPair, subjectNamesMatch } from "/src/comparison-engine.js";
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
+        import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -16650,10 +16652,10 @@
 
                 const determineSemesterFromDate = (dateStr, targetClassOverride = null) => {
                     if (!dateStr) return selectedHalfYear.value;
-                    const raw = String(dateStr).slice(0, 10);
+                    const normalizedYmd = normalizeYmdDate(dateStr);
                     let y, m;
-                    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-                        [y, m] = raw.split('-').map(Number);
+                    if (normalizedYmd) {
+                        [y, m] = normalizedYmd.split('-').map(Number);
                     } else {
                         const d = new Date(dateStr);
                         if (Number.isNaN(d.getTime())) return selectedHalfYear.value;
@@ -19701,17 +19703,19 @@
                     }
                     
                     const dbGrades = (activeSubjectData.value?.semesterGrades || []);
-                    const gradedTaskIds = new Set(dbGrades.map(g => g.sourceTaskId).filter(Boolean));
+                    const allSubjectGrades = (activeSubjectData.value?.grades || selectedSubject.value?.grades || dbGrades);
+                    const gradedTaskIds = new Set(allSubjectGrades.map(g => g?.sourceTaskId).filter(Boolean).map(String));
 
                     const plannerUpcoming = tasks.value
                         .filter(t => {
+                            if (!t || !isExamTaskType(t.type)) return false;
                             const belongsToSubject = t.subjectId === selectedSubject.value?.id;
-                            const isExamOrTest = t.type === 'Test' || t.type === 'Klausur';
-                            const belongsToCurrentSemester = determineSemesterFromDate(t.date) === selectedHalfYear.value;
+                            const taskSem = determineSemesterFromDate(t.date);
+                            const belongsToCurrentSemester = relevantSemesters.includes(taskSem) || taskSem === selectedHalfYear.value;
                             // Bewusst NICHT nach t.done filtern: auch wenn man die Aufgabe im Planer
                             // abgehakt hat, soll sie hier stehen bleiben, bis die Note eingetragen wurde.
                             // Sobald aber eine Note für sie existiert, nicht mehr zusätzlich als Platzhalter zeigen.
-                            return belongsToSubject && isExamOrTest && belongsToCurrentSemester && !gradedTaskIds.has(t.id);
+                            return belongsToSubject && belongsToCurrentSemester && !gradedTaskIds.has(String(t.id));
                         })
                         .map(t => ({
                             id: 'task-' + t.id,
@@ -19719,7 +19723,7 @@
                             pending: true,
                             label: t.title + ' (' + t.type + ')',
                             type: t.type,
-                            date: t.date,
+                            date: normalizeYmdDate(t.date) || t.date,
                             isFromPlanner: true
                         }));
 
@@ -19824,53 +19828,13 @@
                     nextTick(refreshIcons); 
                 };
                 const pendingGradesList = computed(() => {
-                    const sem = selectedHalfYear.value;
-                    const today = new Date();
-                    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-                    const semSubjects = processedData.value?.semesterSubjects || [];
-                    const gradedTaskIds = new Set();
-                    const items = [];
-
-                    semSubjects.forEach((s) => {
-                        (s.semesterGrades || []).forEach((g) => {
-                            if (g?.sourceTaskId) gradedTaskIds.add(g.sourceTaskId);
-                            if (g?.pending) {
-                                items.push({
-                                    key: 'pg-' + s.id + '-' + (g.id || g.date || ''),
-                                    isFromPlanner: false,
-                                    subjectId: s.id,
-                                    subjectName: s.name,
-                                    subjectColor: s.color || '#2d694c',
-                                    label: g.label || g.type || 'Offene Note',
-                                    type: g.type || 'Klausur',
-                                    date: g.date || '',
-                                    grade: g
-                                });
-                            }
-                        });
+                    return computePendingGradesList({
+                        subjects: subjects.value || [],
+                        tasks: tasks.value || [],
+                        selectedHalfYear: selectedHalfYear.value,
+                        todayStr: formatLocalYmd(new Date()),
+                        determineSemesterFromDate
                     });
-
-                    (tasks.value || []).forEach((t) => {
-                        if (!t || (t.type !== 'Klausur' && t.type !== 'Test')) return;
-                        if (gradedTaskIds.has(t.id)) return;
-                        if (!t.date || t.date > todayStr) return;
-                        if (determineSemesterFromDate(t.date) !== sem) return;
-                        const subj = (subjects.value || []).find(s => s.id === t.subjectId);
-                        if (!subj) return;
-                        items.push({
-                            key: 'pt-' + t.id,
-                            isFromPlanner: true,
-                            taskId: t.id,
-                            subjectId: subj.id,
-                            subjectName: subj.name,
-                            subjectColor: subj.color || '#2d694c',
-                            label: t.title || t.type,
-                            type: t.type,
-                            date: t.date
-                        });
-                    });
-
-                    return items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
                 });
                 const openAddPendingGradeModal = () => {
                     if (!selectedSubject.value) {
