@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
+    private var pendingLaunchIntent: Intent? = null
     private var splashOverlay: NativeSplashOverlayView? = null
     private var splashShownAtMs: Long = 0L
     private var splashDismissed: Boolean = false
@@ -82,23 +83,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(initialTheme.appBgColor)
             clipToPadding = true
         }
-        webView = WebView(this).apply {
-            setBackgroundColor(initialTheme.appBgColor)
-            overScrollMode = View.OVER_SCROLL_NEVER
-            isHapticFeedbackEnabled = true
-            isVerticalScrollBarEnabled = false
-            isHorizontalScrollBarEnabled = false
-        }
-        rootContainer.addView(
-            webView,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
         val splash = NativeSplashOverlayView(this, initialTheme)
         splashOverlay = splash
-        splashShownAtMs = SystemClock.elapsedRealtime()
         rootContainer.addView(
             splash,
             FrameLayout.LayoutParams(
@@ -106,13 +92,6 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-        splash.startAnimation()
-        rootContainer.postDelayed({
-            if (!splashDismissed) {
-                webAppReady = true
-                scheduleSplashDismissIfReady()
-            }
-        }, MAX_SPLASH_HOLD_MS)
         setContentView(rootContainer)
         applyFullscreenBars(initialTheme.isLightAppearance)
 
@@ -134,6 +113,58 @@ class MainActivity : AppCompatActivity() {
             insets
         }
         ViewCompat.requestApplyInsets(rootContainer)
+
+        pendingLaunchIntent = intent
+        rootContainer.post {
+            if (!isFinishing && !isDestroyed) {
+                initializeWebViewAndStartSplash(initialTheme, pendingLaunchIntent)
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) {
+                    finish()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(function(){ try { return window.__schoolyHandleNativeBack ? String(window.__schoolyHandleNativeBack()) : 'no_bridge'; } catch(e) { return 'no_bridge'; } })()"
+                ) { rawResult ->
+                    val result = rawResult?.trim('"')
+                    when (result) {
+                        "handled" -> Unit
+                        "exit" -> finish()
+                        else -> {
+                            if (webView.canGoBack()) {
+                                webView.goBack()
+                            } else {
+                                finish()
+                            }
+                        }
+                    }
+                }
+            }
+        })
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun initializeWebViewAndStartSplash(initialTheme: WidgetTheme, launchIntent: Intent?) {
+        if (::webView.isInitialized) return
+        webView = WebView(this).apply {
+            setBackgroundColor(initialTheme.appBgColor)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isHapticFeedbackEnabled = true
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+        }
+        rootContainer.addView(
+            webView,
+            0,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
 
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
@@ -211,32 +242,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (!::webView.isInitialized) {
-                    finish()
-                    return
-                }
-                webView.evaluateJavascript(
-                    "(function(){ try { return window.__schoolyHandleNativeBack ? String(window.__schoolyHandleNativeBack()) : 'no_bridge'; } catch(e) { return 'no_bridge'; } })()"
-                ) { rawResult ->
-                    val result = rawResult?.trim('"')
-                    when (result) {
-                        "handled" -> Unit
-                        "exit" -> finish()
-                        else -> {
-                            if (webView.canGoBack()) {
-                                webView.goBack()
-                            } else {
-                                finish()
-                            }
-                        }
-                    }
-                }
+        loadTargetUrl(launchIntent)
+        splashShownAtMs = SystemClock.elapsedRealtime()
+        splashOverlay?.startAnimation()
+        rootContainer.postDelayed({
+            if (!splashDismissed) {
+                webAppReady = true
+                scheduleSplashDismissIfReady()
             }
-        })
-
-        loadTargetUrl(intent)
+        }, MAX_SPLASH_HOLD_MS)
         webView.postDelayed({
             WidgetSyncWorker.schedulePeriodic(applicationContext)
         }, 2500L)
@@ -253,7 +267,10 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        loadTargetUrl(intent)
+        pendingLaunchIntent = intent
+        if (::webView.isInitialized) {
+            loadTargetUrl(intent)
+        }
     }
 
     override fun onResume() {
@@ -313,7 +330,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyFullscreenBars(isLightAppearance: Boolean) {
-        val controller = WindowCompat.getInsetsController(window, webView)
+        val anchorView: View = if (::rootContainer.isInitialized) rootContainer else window.decorView
+        val controller = WindowCompat.getInsetsController(window, anchorView)
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.isAppearanceLightStatusBars = isLightAppearance
@@ -337,7 +355,9 @@ class MainActivity : AppCompatActivity() {
         if (::rootContainer.isInitialized) {
             rootContainer.setBackgroundColor(theme.appBgColor)
         }
-        webView.setBackgroundColor(theme.appBgColor)
+        if (::webView.isInitialized) {
+            webView.setBackgroundColor(theme.appBgColor)
+        }
         applyFullscreenBars(theme.isLightAppearance)
     }
 
@@ -358,11 +378,17 @@ class MainActivity : AppCompatActivity() {
         if (splashDismissed) return
         splashDismissed = true
         val overlay = splashOverlay ?: return
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript(
+                "window.__onNativeSplashDismissStart && window.__onNativeSplashDismissStart();",
+                null
+            )
+        }
         overlay.animate()
             .alpha(0f)
             .scaleX(1.035f)
             .scaleY(1.035f)
-            .setDuration(360L)
+            .setDuration(300L)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
                 overlay.stopAnimation()
@@ -639,7 +665,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "schooly_target_tab"
         const val EXTRA_PENDING_GRADE_KEY = "schooly_pending_grade_key"
-        private const val MIN_SPLASH_DURATION_MS = 1450L
-        private const val MAX_SPLASH_HOLD_MS = 4800L
+        private const val MIN_SPLASH_DURATION_MS = 1200L
+        private const val MAX_SPLASH_HOLD_MS = 4500L
     }
 }

@@ -110,15 +110,15 @@
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
-    <!-- Tailwind CSS (Lokal für 100% Offline-Verfügbarkeit) -->
-    <script src="/tailwindcss.js"></script>
+    <!-- Tailwind CSS (Lokal für 100% Offline-Verfügbarkeit, nicht parser-blockierend für sofortige Splash-Anzeige) -->
+    <script src="/tailwindcss.js" defer></script>
     <!-- Google Identity Services (für Google Kalender Anbindung) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <!-- jsPDF (für PDF-Export von Notenspiegel/Statistiken, nicht blockierend) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-    <!-- Vue.js 3 Production Build (Lokal für 100% Offline-Verfügbarkeit) -->
-    <script src="/vue.global.prod.js"></script>
+    <!-- Vue.js 3 Production Build (Lokal, nicht parser-blockierend für sofortige Splash-Anzeige) -->
+    <script src="/vue.global.prod.js" defer></script>
     <!-- Lucide Icons (Lokal, nicht blockierend geladen — Hot-Path-Icons nutzen direktes Inline-SVG) -->
     <script src="/lucide.min.js" defer></script>
     <!-- Chart.js (nicht blockierend geladen) -->
@@ -164,7 +164,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v90';
+        const CURRENT_BUILD = 'schooly-v91';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -1574,15 +1574,20 @@
 
         /* ── STAGGERED HOME KACHELN & SMOOTH POST-SPLASH REVEAL ── */
         @keyframes cardSlideUp {
-            from { opacity: 0; transform: translateY(32px) scale(0.96); filter: blur(2px); }
-            to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+            from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.974); }
+            to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
-        .card-enter { animation: cardSlideUp 0.56s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .card-enter {
+            animation: cardSlideUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+            will-change: transform, opacity;
+        }
+        .card-enter-0 { animation-delay: 0.00s; }
         .card-enter-1 { animation-delay: 0.04s; }
-        .card-enter-2 { animation-delay: 0.10s; }
-        .card-enter-3 { animation-delay: 0.17s; }
-        .card-enter-4 { animation-delay: 0.24s; }
-        .card-enter-5 { animation-delay: 0.31s; }
+        .card-enter-2 { animation-delay: 0.09s; }
+        .card-enter-3 { animation-delay: 0.14s; }
+        .card-enter-4 { animation-delay: 0.19s; }
+        .card-enter-5 { animation-delay: 0.24s; }
+        .card-enter-6 { animation-delay: 0.29s; }
         #splash {
             transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
             will-change: opacity, transform;
@@ -3744,29 +3749,47 @@
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
         <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(0.75rem,calc(0.4rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] sm:pt-5 md:pt-7">
             <div class="schooly-app-stage" :class="{ 'schooly-stage-receded': isAnyModalOpen }">
-            <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: Schooly Logo + Design/Benachrichtigungen/Einstellungen) -->
+            <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: bündig zum Bento-Grid ausgerichtet) -->
             <header v-if="!selectedSubject && currentTab === 'home'"
-                    class="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
-                <!-- Left: Auf Handy nur das vergrößerte Symbol, ab Tablet/Laptop vergrößertes Gesamtlogo -->
-                <div class="flex items-center min-w-0">
-                    <div class="shrink-0 cursor-pointer select-none group flex items-center" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
-                        <!-- Mobile (< sm): Nur das Bubble-Stapel-Symbol ohne Schriftzug -->
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="28 22 200 212" aria-label="Schooly"
-                             class="block sm:hidden w-11 h-11 shrink-0 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
-                            <path d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z M 96 121 C 88.82 121, 83 126.82, 83 134 C 83 141.18, 88.82 147, 96 147 C 103.18 147, 109 141.18, 109 134 C 109 126.82, 103.18 121, 96 121 Z M 160 121 C 152.82 121, 147 126.82, 147 134 C 147 141.18, 152.82 147, 160 147 C 167.18 147, 173 141.18, 173 134 C 173 126.82, 167.18 121, 160 121 Z M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z"
-                                  :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" fill-rule="evenodd" />
-                            <path d="M 90 26 H 166 C 175.0 26, 182 33.0, 182 41.0 C 182 44.0, 179.5 46, 176 46 H 80 C 76.5 46, 74 44.0, 74 41.0 C 74 33.0, 81.0 26, 90 26 Z"
-                                  :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" />
-                        </svg>
-                        <!-- Tablet & Laptop (>= sm): Vergrößertes Wort-Bild-Logo -->
-                        <img :src="(colorMode === 'dark' || colorMode === 'dim') ? '/assets/schooly_logo_light.png?v=56' : '/assets/schooly_logo_transparent.png?v=56'"
-                             alt="Schooly Logo"
-                             class="hidden sm:block h-12 md:h-14 lg:h-16 w-auto max-w-none object-contain cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
+                    :key="'dash-hdr-' + dashboardEnterKey"
+                    class="mb-4 sm:mb-6 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 card-enter card-enter-0">
+                <div class="max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full flex justify-between items-center gap-2 sm:gap-3">
+                    <!-- Left: Passende Schooly-Markenkapsel (Handy: nur vergrößertes Symbol | Laptop: vollwertiges Vektor-Logo) -->
+                    <div class="flex items-center min-w-0">
+                        <button type="button"
+                                @click="currentTab = 'home'; selectedSubject = null"
+                                title="Schooly Dashboard"
+                                aria-label="Schooly Dashboard"
+                                class="schooly-header-capsule group inline-flex items-center justify-center shrink-0 cursor-pointer select-none active:scale-95 transition-transform duration-200 w-12 h-12 rounded-[1.15rem] sm:w-auto sm:h-13.5 lg:h-15 sm:px-5 sm:rounded-full">
+                            <!-- Mobile (< sm): Nur das Bubble-Stapel-Symbol ohne Schriftzug -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="28 22 200 212" aria-hidden="true"
+                                 class="block sm:hidden w-8 h-8 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                                <path d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z M 96 121 C 88.82 121, 83 126.82, 83 134 C 83 141.18, 88.82 147, 96 147 C 103.18 147, 109 141.18, 109 134 C 109 126.82, 103.18 121, 96 121 Z M 160 121 C 152.82 121, 147 126.82, 147 134 C 147 141.18, 152.82 147, 160 147 C 167.18 147, 173 141.18, 173 134 C 173 126.82, 167.18 121, 160 121 Z M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z"
+                                      :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" fill-rule="evenodd" />
+                                <path d="M 90 26 H 166 C 175.0 26, 182 33.0, 182 41.0 C 182 44.0, 179.5 46, 176 46 H 80 C 76.5 46, 74 44.0, 74 41.0 C 74 33.0, 81.0 26, 90 26 Z"
+                                      :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" />
+                            </svg>
+                            <!-- Tablet & Laptop (>= sm): Gestochen scharfes Vektor-Lockup ohne Beschnitt-Ränder -->
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="36 34 832 186" aria-hidden="true"
+                                 class="hidden sm:block h-8.5 md:h-9.5 lg:h-10.5 w-auto shrink-0 transition-transform duration-300 group-hover:scale-[1.03]">
+                                <g transform="translate(14, 18) scale(0.86)">
+                                    <path d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z M 96 121 C 88.82 121, 83 126.82, 83 134 C 83 141.18, 88.82 147, 96 147 C 103.18 147, 109 141.18, 109 134 C 109 126.82, 103.18 121, 96 121 Z M 160 121 C 152.82 121, 147 126.82, 147 134 C 147 141.18, 152.82 147, 160 147 C 167.18 147, 173 141.18, 173 134 C 173 126.82, 167.18 121, 160 121 Z M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z"
+                                          :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" fill-rule="evenodd" />
+                                    <path d="M 90 26 H 166 C 175.0 26, 182 33.0, 182 41.0 C 182 44.0, 179.5 46, 176 46 H 80 C 76.5 46, 74 44.0, 74 41.0 C 74 33.0, 81.0 26, 90 26 Z"
+                                          :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" />
+                                </g>
+                                <g transform="translate(256, 46) scale(1.52)">
+                                    <path d="M 51.5 34.0 C 54.0 39.5, 47.0 45.0, 40.5 41.5 C 36.0 39.0, 31.5 37.5, 26.5 37.5 C 22.5 37.5, 20.5 39.0, 20.5 40.8 C 20.5 43.2, 24.5 44.2, 33.0 45.6 C 48.0 48.0, 56.0 54.0, 56.0 64.5 C 56.0 75.5, 45.0 81.5, 29.0 81.5 C 15.5 81.5, 5.5 75.8, 3.0 67.2 C 1.4 61.8, 7.2 56.5, 13.5 59.5 C 18.0 61.6, 22.5 66.5, 29.5 66.5 C 35.0 66.5, 37.5 64.8, 37.5 62.6 C 37.5 59.8, 33.5 58.6, 24.5 57.0 C 10.5 54.5, 2.5 49.0, 2.5 38.8 C 2.5 28.5, 13.0 22.0, 28.0 22.0 C 40.5 22.0, 48.8 26.8, 51.5 34.0 Z M 111.5 34.5 C 115.5 39.5, 110.0 46.5, 103.5 44.0 C 99.0 42.2, 94.5 38.5, 88.5 38.5 C 81.5 38.5, 77.5 43.5, 77.5 51.8 C 77.5 60.0, 81.5 65.0, 88.5 65.0 C 94.5 65.0, 99.0 61.3, 103.5 59.5 C 110.0 57.0, 115.5 64.0, 111.5 69.0 C 105.5 76.5, 96.5 81.5, 86.5 81.5 C 70.0 81.5, 59.5 69.0, 59.5 51.8 C 59.5 34.5, 70.0 22.0, 86.5 22.0 C 96.5 22.0, 105.5 27.0, 111.5 34.5 Z M 129.0 5.0 C 134.8 5.0, 139.0 9.4, 139.0 15.0 V 29.5 C 143.8 24.5, 150.5 22.0, 158.0 22.0 C 171.0 22.0, 179.0 31.0, 179.0 46.5 V 70.5 C 179.0 76.0, 174.5 80.5, 169.0 80.5 C 163.5 80.5, 159.0 76.0, 159.0 70.5 V 48.5 C 159.0 42.0, 154.8 38.5, 148.8 38.5 C 142.2 38.5, 139.0 43.0, 139.0 50.5 V 70.5 C 139.0 76.0, 134.5 80.5, 129.0 80.5 C 123.5 80.5, 119.0 76.0, 119.0 70.5 V 15.0 C 119.0 9.4, 123.5 5.0, 129.0 5.0 Z M 317.0 5.0 C 322.5 5.0, 327.0 9.5, 327.0 15.0 V 70.5 C 327.0 76.0, 322.5 80.5, 317.0 80.5 C 311.5 80.5, 307.0 76.0, 307.0 70.5 V 15.0 C 307.0 9.5, 311.5 5.0, 317.0 5.0 Z M 344.0 22.5 C 349.5 22.5, 354.0 27.0, 354.0 32.5 V 51.5 C 354.0 58.0, 358.5 62.0, 366.0 62.0 C 373.5 62.0, 378.0 58.0, 378.0 51.5 V 32.5 C 378.0 27.0, 382.5 22.5, 388.0 22.5 C 393.5 22.5, 398.0 27.0, 398.0 32.5 V 68.5 C 398.0 90.0, 383.5 102.0, 362.0 102.0 C 351.5 102.0, 342.8 99.0, 337.5 93.8 C 333.6 90.0, 334.0 83.8, 338.2 80.2 C 342.2 76.8, 348.2 77.5, 352.0 80.8 C 355.2 83.5, 358.8 84.8, 363.5 84.8 C 372.5 84.8, 378.0 79.5, 378.0 70.0 V 67.5 C 373.2 73.2, 366.0 76.5, 358.0 76.5 C 343.5 76.5, 334.0 66.5, 334.0 51.5 V 32.5 C 334.0 27.0, 338.5 22.5, 344.0 22.5 Z"
+                                          :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" />
+                                    <path d="M 212 19.5 C 228.02 19.5, 241 32.48, 241 48.5 C 241 64.52, 228.02 77.5, 212 77.5 C 195.98 77.5, 183 64.52, 183 48.5 C 183 32.48, 195.98 19.5, 212 19.5 Z M 209 37.5 C 204.86 37.5, 201.5 41.31, 201.5 46 C 201.5 50.69, 204.86 54.5, 209 54.5 C 213.14 54.5, 216.5 50.69, 216.5 46 C 216.5 41.31, 213.14 37.5, 209 37.5 Z M 272 25.5 C 288.02 25.5, 301 38.48, 301 54.5 C 301 70.52, 288.02 83.5, 272 83.5 C 255.98 83.5, 243 70.52, 243 54.5 C 243 38.48, 255.98 25.5, 272 25.5 Z M 269 43.5 C 264.86 43.5, 261.5 47.31, 261.5 52 C 261.5 56.69, 264.86 60.5, 269 60.5 C 273.14 60.5, 276.5 56.69, 276.5 52 C 276.5 47.31, 273.14 43.5, 269 43.5 Z"
+                                          :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" fill-rule="evenodd" />
+                                </g>
+                            </svg>
+                        </button>
                     </div>
-                </div>
-                
-                <!-- Right Actions: Aktionen, Steuerkapsel & Profil-Avatar sauber rechts verankert -->
-                <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+
+                    <!-- Right Actions: Aktionen, Steuerkapsel & Profil-Avatar sauber rechts verankert -->
+                    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
                     <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-9.5 sm:h-11 shadow-2xs">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-[#2d694c]"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
@@ -3831,14 +3854,15 @@
                         </div>
                     </button>
                 </div>
+                </div>
             </header>
 
             <div class="md:pl-28 md:pr-8 xl:pl-32 xl:pr-10">
                 <!-- MAIN INHALT -->
                 <main class="min-h-[60vh] pb-36 md:pb-14">
                 
-                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid für Mobile & Desktop) -->
-                <div v-if="currentTab === 'home' && !selectedSubject" class="space-y-4 sm:space-y-5 animate-fade-in max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
+                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid für Mobile & Desktop mit gestaffelter Eröffnungs-Kaskade) -->
+                <div v-if="currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
 
                     <!-- APK UPDATE HINWEIS BANNER (vom Admin gesendet) -->
                     <div v-if="shouldShowApkAnnouncement" role="region" aria-label="App-Update Hinweis"
@@ -3885,7 +3909,7 @@
                     </div>
 
                     <!-- EINHEITLICHE HERO-BOX: Begrüßung + Halbjahr-Wechsler & Notendurchschnitt in einer geschlossenen Karte -->
-                    <div class="w-full"
+                    <div class="w-full card-enter card-enter-1"
                          :class="weeklyRecapWeekReady ? ['schooly-avg-story-ring', weeklyRecapAvailable ? 'is-unseen' : 'is-seen'] : ''">
                         <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
                             <div class="schooly-avg-card p-5 sm:p-6 lg:p-7 rounded-[1.75rem] sm:rounded-[2rem] w-full relative overflow-hidden">
@@ -3919,7 +3943,7 @@
                                         </nav>
                                     </div>
 
-                                    <!-- Rechts: Prominenter Notendurchschnitt (mit Wochenrückblick-Aktion auf dieser Sektion) -->
+                                    <!-- Rechts: Prominenter Notendurchschnitt (auf Handy deutlich größer & markanter) -->
                                     <div class="lg:col-span-5 pt-4 border-t lg:pt-0 lg:border-t-0 lg:border-l lg:pl-7 schooly-avg-divider flex flex-col justify-between min-w-0 rounded-xl transition-transform"
                                          :class="weeklyRecapWeekReady ? 'cursor-pointer active:scale-[0.99]' : ''"
                                          :role="weeklyRecapWeekReady ? 'button' : null"
@@ -3929,30 +3953,30 @@
                                          @click="weeklyRecapWeekReady && openWeeklyRecap()"
                                          @keydown.enter.prevent="weeklyRecapWeekReady && openWeeklyRecap()"
                                          @keydown.space.prevent="weeklyRecapWeekReady && openWeeklyRecap()">
-                                        <div class="flex items-center justify-between gap-2 mb-2.5">
-                                            <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shrink-0">
+                                        <div class="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
+                                            <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold shrink-0">
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                                                 <span>Notendurchschnitt · HJ {{ selectedHalfYear }}</span>
                                             </span>
-                                            <span v-if="gradeSystem !== '6'" class="schooly-avg-meta text-[11px] font-bold">
+                                            <span v-if="gradeSystem !== '6'" class="schooly-avg-meta text-xs font-bold">
                                                 {{ lkBonusActive ? 'inkl. LK ×2' : 'ohne LK ×2' }}
                                             </span>
                                         </div>
 
                                         <div class="my-2 sm:my-2.5 flex items-center justify-between gap-4">
-                                            <div class="flex items-baseline gap-2.5">
-                                                <span class="schooly-avg-score text-4xl sm:text-5xl xl:text-[3.25rem] font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
+                                            <div class="flex items-baseline gap-2.5 sm:gap-3">
+                                                <span class="schooly-avg-score text-[3.5rem] min-[380px]:text-6xl sm:text-[3.5rem] xl:text-[3.85rem] font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
                                                     {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
                                                 </span>
-                                                <span class="schooly-avg-unit text-xs sm:text-sm font-bold tracking-wide">
+                                                <span class="schooly-avg-unit text-sm sm:text-base font-extrabold tracking-wide">
                                                     {{ gradeSystem === '6' ? 'Schnitt' : 'Punkte' }}
                                                 </span>
                                             </div>
 
                                             <div v-if="gradeSystem !== '6'"
-                                                 class="schooly-avg-grade-badge inline-flex flex-col items-center justify-center px-4 py-2 sm:px-5 sm:py-2.5 rounded-2xl shrink-0">
-                                                <span class="text-[10px] font-bold opacity-85 leading-none mb-0.5">Note</span>
-                                                <span class="font-black text-xl sm:text-2xl leading-none font-['Epilogue'] tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
+                                                 class="schooly-avg-grade-badge inline-flex flex-col items-center justify-center px-4.5 py-2.5 sm:px-5 sm:py-3 rounded-2xl shrink-0">
+                                                <span class="text-[11px] font-bold opacity-85 leading-none mb-1">Note</span>
+                                                <span class="font-black text-2xl sm:text-[1.75rem] leading-none font-['Epilogue'] tabular-nums">{{ processedData?.avgGrade ? formatNumber(processedData.avgGrade) : '–' }}</span>
                                             </div>
                                         </div>
 
@@ -3984,7 +4008,7 @@
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
 
                         <!-- SCHNELLZUGRIFF WIDGET (Mobile direkt oben nach Hero/Test, Desktop in unterer Utility-Leiste) -->
-                        <div class="order-2 lg:order-4 bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ded5c7] shadow-xs space-y-2.5 sm:space-y-3 card-enter card-enter-2"
+                        <div class="order-2 lg:order-4 bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ded5c7] shadow-xs space-y-2.5 sm:space-y-3 card-enter card-enter-3"
                              :class="gradeSystem !== '6' ? 'lg:col-span-7' : 'lg:col-span-12'">
                             <div class="flex items-center justify-between px-0.5">
                                 <h4 class="text-xs font-extrabold text-[#6E665E]">Schnellzugriff</h4>
@@ -4065,7 +4089,7 @@
                             </div>
 
                             <!-- OFFENE NOTEN WIDGET (Direkt antippen zum Eintragen) -->
-                            <div class="order-3 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between flex-1 card-enter card-enter-2">
+                            <div class="order-3 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between flex-1 card-enter card-enter-4">
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-3">
                                         <div class="flex items-center gap-2 min-w-0">
@@ -4116,7 +4140,7 @@
                         </div>
 
                         <!-- 1. Heute-Widget ("Fokus heute") -->
-                        <div class="order-4 lg:order-1 lg:col-span-4 card-enter card-enter-2 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between">
+                        <div class="order-4 lg:order-1 lg:col-span-4 card-enter card-enter-3 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between">
                             <div>
                                 <div class="flex items-start justify-between gap-2 mb-3.5">
                                     <div class="flex items-center gap-2.5 min-w-0">
@@ -4186,7 +4210,7 @@
                         </div>
 
                         <!-- 3. Anstehende Aufgaben Vorschau -->
-                        <div class="order-5 lg:order-3 lg:col-span-4 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between card-enter card-enter-3">
+                        <div class="order-5 lg:order-3 lg:col-span-4 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between card-enter card-enter-5">
                             <div>
                                 <div class="flex items-center justify-between mb-3.5">
                                     <h3 class="font-bold text-[#1f1b16] text-sm sm:text-base font-['Epilogue'] flex items-center gap-2">
@@ -4233,7 +4257,7 @@
 
                         <!-- LK-Bonus Toggle Widget -->
                         <div v-if="gradeSystem !== '6'" @click="lkBonusActive = !lkBonusActive"
-                             class="order-6 lg:order-5 lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow card-enter card-enter-3">
+                             class="order-6 lg:order-5 lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow card-enter card-enter-6">
                             <div class="flex items-center gap-3.5 min-w-0">
                                 <div class="w-11 h-11 rounded-2xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0 shadow-xs">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
@@ -10389,6 +10413,10 @@
                     ? { type: initialUrlTab, gradeKey: initialUrlGradeKey }
                     : null;
                 const currentTab = ref(resolvedInitialTab);
+                const dashboardEnterKey = ref(0);
+                window.__onNativeSplashDismissStart = () => {
+                    dashboardEnterKey.value += 1;
+                };
                 const activeNavIndex = computed(() => {
                     if (currentTab.value === 'home') return 0;
                     if (currentTab.value === 'subjects') return 1;
@@ -21864,7 +21892,7 @@
                 ));
 
                 return {
-                    isAnyModalOpen,
+                    isAnyModalOpen, dashboardEnterKey,
                     isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, adminInviteError, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
                     adminMembersList, adminMembersLoading, adminMembersError, adminMembersAuthVerified, adminCleanupRunning, adminRestoreRunning, adminCleanupMsg, purgeAdminStudentTrace, restoreHiddenStudentProfiles, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile, isAdminEmailAddress,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,

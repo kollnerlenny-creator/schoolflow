@@ -117,6 +117,7 @@ class NativeSplashOverlayView(
     }
 
     private var elapsedMs: Float = 0f
+    private var hasStartedTimeline: Boolean = false
     private var timelineAnimator: ValueAnimator? = null
     private var pulseAnimator: ValueAnimator? = null
     private var pulsePhase: Float = 0f
@@ -128,8 +129,9 @@ class NativeSplashOverlayView(
 
     fun startAnimation() {
         stopAnimation()
-        timelineAnimator = ValueAnimator.ofFloat(0f, 1300f).apply {
-            duration = 1300L
+        hasStartedTimeline = true
+        timelineAnimator = ValueAnimator.ofFloat(0f, 1150f).apply {
+            duration = 1150L
             interpolator = DecelerateInterpolator(1.0f)
             addUpdateListener { anim ->
                 elapsedMs = anim.animatedValue as Float
@@ -185,14 +187,14 @@ class NativeSplashOverlayView(
         val originX = (w - lockupW) / 2f
         val originY = (h - lockupH) / 2f - 14f * density
 
-        val baseP = progress(0f, 380f)
-        val midP = progress(140f, 340f)
-        val topP = progress(260f, 340f)
-        val wordP = progress(200f, 380f)
-        val ooP = progress(310f, 380f)
+        val baseP = 1f
+        val midP = if (hasStartedTimeline) progress(40f, 300f) else 1f
+        val topP = if (hasStartedTimeline) progress(130f, 300f) else 1f
+        val wordP = if (hasStartedTimeline) progress(90f, 340f) else 0f
+        val ooP = if (hasStartedTimeline) progress(190f, 340f) else 0f
 
-        val winkRatio = if (elapsedMs in 700f..1040f) {
-            val wt = (elapsedMs - 700f) / 340f
+        val winkRatio = if (hasStartedTimeline && elapsedMs in 560f..900f) {
+            val wt = (elapsedMs - 560f) / 340f
             val distFromMid = abs(wt - 0.5f) * 2f
             0.14f + 0.86f * distFromMid * distFromMid
         } else {
@@ -210,17 +212,11 @@ class NativeSplashOverlayView(
         canvas.translate(14f, 18f)
         canvas.scale(0.86f, 0.86f)
 
-        // 1. Base smiling face bubble
+        // 1. Base smiling face bubble (sofort sichtbar ab Frame 0)
         if (baseP > 0f) {
             canvas.save()
-            val dy = (1f - baseP) * 14f
-            val sc = 0.94f + 0.06f * baseP
-            canvas.translate(128f, 230f + dy)
-            canvas.scale(sc, sc)
-            canvas.translate(-128f, -230f)
-
-            primaryPaint.alpha = (baseP * 255).toInt().coerceIn(0, 255)
-            cutoutPaint.alpha = primaryPaint.alpha
+            primaryPaint.alpha = 255
+            cutoutPaint.alpha = 255
             canvas.drawPath(baseBodyPath, primaryPaint)
             canvas.drawCircle(96f, 134f, 13f, cutoutPaint)
 
