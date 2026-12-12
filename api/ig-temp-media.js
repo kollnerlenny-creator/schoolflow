@@ -1,4 +1,4 @@
-import { get } from '@vercel/blob';
+import { get } from './_blob-stub.js';
 import crypto from 'node:crypto';
 
 function findBlobToken() {

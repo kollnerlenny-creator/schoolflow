@@ -1,4 +1,4 @@
-import { put, del } from '@vercel/blob';
+import { put, del } from './_blob-stub.js';
 import crypto from 'node:crypto';
 import {
   getClientIp,

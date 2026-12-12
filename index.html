@@ -12,6 +12,15 @@
         window.__splashStartAt = Date.now();
         (function() {
             try {
+                var isNativeAndroidSplash = !!(
+                    window.SchoolyAndroidWidget &&
+                    typeof window.SchoolyAndroidWidget.isNativeAndroid === 'function' &&
+                    window.SchoolyAndroidWidget.isNativeAndroid()
+                );
+                if (isNativeAndroidSplash) {
+                    window.__isNativeAndroidSplash = true;
+                    document.documentElement.classList.add('native-android-splash');
+                }
                 if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.getSafeTopInsetPx === 'function') {
                     var safeTopPx = Number(window.SchoolyAndroidWidget.getSafeTopInsetPx()) || 0;
                     if (safeTopPx > 0) {
@@ -39,6 +48,8 @@
     <style>
         :root { --schooly-safe-top: env(safe-area-inset-top, 0px); --splash-bg: #f7f3eb; --splash-primary: #21543a; --splash-accent: #cf6500; }
         #splash { background-color: var(--splash-bg); }
+        html.native-android-splash #splash { display: none !important; }
+        html.native-android-splash.splash-pending #app { opacity: 1 !important; transform: none !important; }
         html.evening { --splash-bg: #eadcc7; --splash-primary: #21543a; --splash-accent: #cf6500; }
         html.dark { --splash-bg: #111412; --splash-primary: #ffffff; --splash-accent: #f59614; }
         html.dark.dim { --splash-bg: #252b28; --splash-primary: #ffffff; --splash-accent: #f59614; }
@@ -153,7 +164,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v87';
+        const CURRENT_BUILD = 'schooly-v89';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -943,6 +954,54 @@
             border: 1px solid rgba(255, 255, 255, 0.14);
             color: #eefbf3;
         }
+        /* Integrierter Halbjahr-Wechsler innerhalb der einheitlichen Hero-Karte */
+        .schooly-hero-hy-track {
+            background: rgba(45, 105, 76, 0.09);
+            border: 1px solid rgba(45, 105, 76, 0.18);
+        }
+        .schooly-hero-hy-thumb {
+            background: #ffffff;
+            box-shadow: 0 3px 10px -2px rgba(21, 53, 38, 0.16), 0 1px 2px rgba(0, 0, 0, 0.05);
+            transition: left 0.42s cubic-bezier(0.32, 1.15, 0.45, 1), width 0.35s ease;
+        }
+        .schooly-hero-hy-btn {
+            color: #3a5d4b;
+            font-weight: 700;
+        }
+        .schooly-hero-hy-btn:hover {
+            color: #153526;
+        }
+        .schooly-hero-hy-btn.is-active {
+            color: #153526;
+            font-weight: 900;
+        }
+        html.evening .schooly-hero-hy-track,
+        html.dark .schooly-hero-hy-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.16);
+        }
+        html.evening .schooly-hero-hy-thumb {
+            background: #f3c471;
+            box-shadow: 0 4px 14px -2px rgba(243, 196, 113, 0.4);
+        }
+        html.dark .schooly-hero-hy-thumb {
+            background: #6ee7b7;
+            box-shadow: 0 4px 14px -2px rgba(110, 231, 183, 0.3);
+        }
+        html.evening .schooly-hero-hy-btn,
+        html.dark .schooly-hero-hy-btn {
+            color: rgba(255, 255, 255, 0.72);
+        }
+        html.evening .schooly-hero-hy-btn:hover,
+        html.dark .schooly-hero-hy-btn:hover {
+            color: #ffffff;
+        }
+        html.evening .schooly-hero-hy-btn.is-active {
+            color: #1f1b16;
+        }
+        html.dark .schooly-hero-hy-btn.is-active {
+            color: #0b2217;
+        }
 
         /* ── INSTAGRAM-STORY-RING FÜR WOCHENRÜCKBLICK UM NOTENDURCHSCHNITT ── */
         .schooly-avg-story-ring {
@@ -1398,13 +1457,32 @@
             to   { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        /* ── MODAL OVERLAY BACKDROP ── */
+        /* ── MODAL OVERLAY BACKDROP & BACKGROUND STAGE ANIMATION ── */
         .modal-backdrop-enter {
             animation: backdropFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         @keyframes backdropFadeIn {
             from { opacity: 0; backdrop-filter: blur(0px); }
             to   { opacity: 1; backdrop-filter: blur(12px); }
+        }
+        .schooly-app-stage {
+            transform-origin: center 18%;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+        }
+        .schooly-app-stage.schooly-stage-receded {
+            transform: translateY(6px) scale(0.976);
+            opacity: 0.86;
+            filter: blur(1.5px);
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .schooly-app-stage,
+            .schooly-app-stage.schooly-stage-receded {
+                transition: none !important;
+                transform: none !important;
+                filter: none !important;
+            }
         }
 
         /* Liquid Glass — Modals */
@@ -1976,29 +2054,29 @@
         .splash-a2-base {
             transform-box: fill-box;
             transform-origin: center bottom;
-            animation: splashCardIn 290ms cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: splashCardIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .splash-a2-mid {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splashLayerDrop 250ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+            animation: splashLayerDrop 280ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
         }
         .splash-a2-top {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splashLayerDrop 250ms cubic-bezier(0.22, 1, 0.36, 1) 155ms both;
+            animation: splashLayerDrop 280ms cubic-bezier(0.22, 1, 0.36, 1) 195ms both;
         }
         .splash-a2-eye-r {
             transform-origin: 160px 140px;
-            animation: splashEyeWink 250ms ease-in-out 430ms 1 both;
+            animation: splashEyeWink 280ms ease-in-out 540ms 1 both;
         }
         .splash-word-primary {
-            animation: splashWordIn 280ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+            animation: splashWordIn 320ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
         }
         .splash-word-accent {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splashOoPop 290ms cubic-bezier(0.22, 1, 0.36, 1) 185ms both;
+            animation: splashOoPop 330ms cubic-bezier(0.22, 1, 0.36, 1) 235ms both;
         }
         @media (prefers-reduced-motion: reduce) {
             .splash-a2-base,
@@ -2942,6 +3020,11 @@
     </div>
     <script>
         if (!window.__splashStartAt) window.__splashStartAt = Date.now();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function() {
+                if (!window.__splashVisibleAt) window.__splashVisibleAt = Date.now();
+            });
+        }
         window.clearSchoolyCacheAndReload = function() {
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.getRegistrations().then(function(regs) {
@@ -3019,7 +3102,7 @@
         <div v-if="authLoading" class="auth-screen fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-[#0f281c]">
             <div class="auth-grid-bg pointer-events-none fixed inset-0" aria-hidden="true"></div>
             <div class="relative z-10 flex flex-col items-center gap-4">
-                <img src="/assets/schooly_logo_light.png?v=55" alt="schooly" class="h-9 w-auto object-contain opacity-95" />
+                <img src="/assets/schooly_logo_light.png?v=56" alt="schooly" class="h-9 w-auto object-contain opacity-95" />
                 <svg class="animate-spin w-7 h-7 text-[#ff9e2c]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5"></circle>
                     <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v2.5A5.5 5.5 0 006.5 12H4z"></path>
@@ -3092,7 +3175,7 @@
                     <p v-if="onboardingError" class="text-rose-600 text-sm font-bold text-center bg-rose-500/10 py-4 px-6 rounded-full border border-rose-500/20">{{ onboardingError }}</p>
 
                     <button @click="submitOnboarding" class="w-full hero-block hover:opacity-90 active:scale-95 text-white py-5 rounded-full font-black uppercase tracking-widest text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md">
-                        Schooly starten 🚀
+                        Schooly starten
                     </button>
                 </div>
             </div>
@@ -3107,7 +3190,7 @@
                 <!-- Minimal Single-Row Header -->
                 <header class="flex items-center justify-between gap-4">
                     <a href="/landing.html" class="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
-                        <img src="/assets/schooly_logo_light.png?v=55" alt="schooly" class="h-7 w-auto object-contain" />
+                        <img src="/assets/schooly_logo_light.png?v=56" alt="schooly" class="h-7 w-auto object-contain" />
                     </a>
                     <a href="/landing.html" class="auth-top-link inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 min-h-[40px] px-1">
                         <span>Website</span>
@@ -3660,44 +3743,27 @@
 
         <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
         <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(0.75rem,calc(0.4rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] sm:pt-5 md:pt-7">
+            <div class="schooly-app-stage" :class="{ 'schooly-stage-receded': isAnyModalOpen }">
             <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: Schooly Logo + Design/Benachrichtigungen/Einstellungen) -->
             <header v-if="!selectedSubject && currentTab === 'home'"
                     class="flex justify-between items-center gap-2 mb-3.5 sm:mb-6 md:pl-4 md:pr-8 xl:pl-6 xl:pr-10">
-                <!-- Left: Profile Avatar + Class Subtitle + Schooly Title -->
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                    <!-- Klickbarer Avatar mit Profilbild-Wechsel -->
-                    <button type="button" @click="isAvatarModalOpen = true" title="Profilbild anpassen" class="group relative w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] shrink-0 flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ring-1 ring-[#ede3d8]">
-                        <!-- Wenn ein Bild (Data URL oder URL) hochgeladen/hinterlegt ist -->
-                        <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" alt="Profilbild" class="w-full h-full object-cover" />
-                        <!-- Wenn ein Emoji gewählt ist -->
-                        <div v-else-if="userAvatar" class="w-full h-full flex items-center justify-center text-lg sm:text-2xl bg-[#ede4dc]">
-                            {{ userAvatar }}
-                        </div>
-                        <!-- Fallback: Schicke Initialen im Salbeiton -->
-                        <div v-else class="w-full h-full flex items-center justify-center font-extrabold text-xs sm:text-sm text-[#2d694c] bg-[#f4ece4]">
-                            {{ displayName ? displayName.slice(0,2).toUpperCase() : 'SC' }}
-                        </div>
-                        <!-- Dezenter Foto-Hinweis beim Hover ohne doppeltes Kamera-Symbol -->
-                        <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
-                        <div class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#2d694c] text-white flex items-center justify-center border border-white shadow-2xs">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-2 h-2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                        </div>
-                    </button>
-                    <div class="min-w-0 cursor-pointer select-none group flex items-center" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
-                        <img :src="(colorMode === 'dark' || colorMode === 'dim') ? '/assets/schooly_logo_light.png?v=55' : '/assets/schooly_logo_transparent.png?v=55'"
-                             alt="Schooly Logo" 
-                             class="h-7 sm:h-9 md:h-10 w-auto object-contain cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
+                <!-- Left: Freistehendes Schooly-Logo -->
+                <div class="flex items-center min-w-0">
+                    <div class="shrink-0 cursor-pointer select-none group flex items-center" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
+                        <img :src="(colorMode === 'dark' || colorMode === 'dim') ? '/assets/schooly_logo_light.png?v=56' : '/assets/schooly_logo_transparent.png?v=56'"
+                             alt="Schooly Logo"
+                             class="h-7 sm:h-9 md:h-10 w-auto max-w-none object-contain cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
                     </div>
                 </div>
                 
-                <!-- Right Actions: Einheitlicher abgerundeter Rahmen um Design-Modus, Benachrichtigungen & Einstellungen -->
+                <!-- Right Actions: Aktionen, Steuerkapsel & Profil-Avatar sauber rechts verankert -->
                 <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
-                    <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-10 sm:h-11 shadow-2xs">
+                    <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-9.5 sm:h-11 shadow-2xs">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-[#2d694c]"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
                         <span class="hidden sm:inline whitespace-nowrap">Admin</span>
                     </button>
-                    <button v-if="!isInstalled" @click="triggerInstall" title="App jetzt direkt installieren" aria-label="App installieren" class="install-btn relative flex items-center justify-center gap-1.5 h-10 sm:h-11 px-3 sm:px-3.5 bg-[#2d694c] hover:bg-[#23533c] rounded-full border border-[#23533c] text-white font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer active:scale-95 shadow-sm">
+                    <button v-if="!isInstalled" @click="triggerInstall" title="App jetzt direkt installieren" aria-label="App installieren" class="install-btn relative flex items-center justify-center gap-1.5 h-9.5 sm:h-11 px-2.5 sm:px-3.5 bg-[#2d694c] hover:bg-[#23533c] rounded-full border border-[#23533c] text-white font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer active:scale-95 shadow-sm">
                         <span class="relative flex h-2 w-2 shrink-0">
                             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ffe6b9] opacity-90"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-[#f3c471]"></span>
@@ -3710,19 +3776,19 @@
                         <button @click="toggleDarkMode"
                                 :title="colorMode === 'light' ? 'Modus: Light — Klick für Abendpapier' : (colorMode === 'evening' ? 'Modus: Abendpapier — Klick für Dämmerung' : (colorMode === 'dim' ? 'Modus: Dämmerung — Klick für Dark' : 'Modus: Dark — Klick für Light'))"
                                 :aria-label="colorMode === 'light' ? 'Abendpapier aktivieren' : (colorMode === 'evening' ? 'Dämmerung aktivieren' : (colorMode === 'dim' ? 'Dark Mode aktivieren' : 'Light Mode aktivieren'))"
-                                class="schooly-header-capsule-btn w-10 h-10 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
-                            <svg v-if="colorMode === 'light'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] text-[#825500]"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-                            <svg v-else-if="colorMode === 'evening'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] text-[#6d4500]"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
-                            <svg v-else-if="colorMode === 'dim'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] text-[#f3c471]"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
-                            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px] text-[#6ee7b7]"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                                class="schooly-header-capsule-btn w-9 h-9 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg v-if="colorMode === 'light'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] text-[#825500]"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                            <svg v-else-if="colorMode === 'evening'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] text-[#6d4500]"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+                            <svg v-else-if="colorMode === 'dim'" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] text-[#f3c471]"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+                            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px] text-[#6ee7b7]"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
                         </button>
                         <span class="schooly-header-capsule-divider" aria-hidden="true"></span>
                         <!-- Benachrichtigungen Button mit Live-Badge -->
                         <button @click="isNotificationsOpen = true; refreshSocialData({ quiet: true })"
                                 :title="notificationBadgeCount > 0 ? `${notificationBadgeCount} offene Benachrichtigung(en)` : 'Benachrichtigungen'"
                                 aria-label="Benachrichtigungen"
-                                class="schooly-header-capsule-btn relative w-10 h-10 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                class="schooly-header-capsule-btn relative w-9 h-9 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             <span v-if="notificationBadgeCount > 0"
                                   style="color: #ffffff"
                                   class="schooly-header-badge-ring absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-[10px] font-black leading-none flex items-center justify-center border-2 shadow-xs">
@@ -3733,10 +3799,28 @@
                         <!-- Einstellungen Button -->
                         <button @click="tempWeeklyRecapWeekday = weeklyRecapWeekday; tempFederalState = federalState; isAppSettingsModalOpen = true"
                                 title="Einstellungen" aria-label="Einstellungen"
-                                class="schooly-header-capsule-btn w-10 h-10 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-[18px] h-[18px]"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                                class="schooly-header-capsule-btn w-9 h-9 sm:w-10.5 sm:h-10.5 rounded-full flex items-center justify-center active:scale-95 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                         </button>
                     </div>
+                    <!-- Klickbarer Avatar mit Profilbild-Wechsel (rechts am Header-Ende) -->
+                    <button type="button" @click="isAvatarModalOpen = true" title="Profilbild anpassen" aria-label="Profilbild anpassen" class="group relative w-9.5 h-9.5 sm:w-11 sm:h-11 rounded-full overflow-hidden border-2 border-white bg-[#f0e6df] shrink-0 flex items-center justify-center shadow-sm cursor-pointer active:scale-95 transition-all ring-1 ring-[#ede3d8]">
+                        <!-- Wenn ein Bild (Data URL oder URL) hochgeladen/hinterlegt ist -->
+                        <img v-if="userAvatar && isImageAvatar(userAvatar)" :src="userAvatar" alt="Profilbild" class="w-full h-full object-cover" />
+                        <!-- Wenn ein Emoji gewählt ist -->
+                        <div v-else-if="userAvatar" class="w-full h-full flex items-center justify-center text-base sm:text-xl bg-[#ede4dc]">
+                            {{ userAvatar }}
+                        </div>
+                        <!-- Fallback: Schicke Initialen im Salbeiton -->
+                        <div v-else class="w-full h-full flex items-center justify-center font-extrabold text-xs sm:text-sm text-[#2d694c] bg-[#f4ece4]">
+                            {{ displayName ? displayName.slice(0,2).toUpperCase() : 'SC' }}
+                        </div>
+                        <!-- Dezenter Foto-Hinweis beim Hover ohne doppeltes Kamera-Symbol -->
+                        <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
+                        <div class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#2d694c] text-white flex items-center justify-center border border-white shadow-2xs">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-2 h-2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                        </div>
+                    </button>
                 </div>
             </header>
 
@@ -3791,45 +3875,52 @@
                         </div>
                     </div>
 
-                    <!-- HERO BEREICH: Links (Desktop: Begrüßung + Halbjahr-Wechsler; Mobile: nur Halbjahr-Wechsler) | Rechts: Notendurchschnitt mit Story-Ring -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 lg:gap-8 items-center">
-                        <div class="lg:col-span-7 flex flex-col gap-3 sm:gap-4 min-w-0 px-0.5">
-                            <!-- Begrüßung & Klasse nur auf Tablet/Desktop (am Handy ausgeblendet für ruhiges UI) -->
-                            <div class="hidden md:block space-y-1.5">
-                                <p class="text-xs font-bold text-[#6E665E]">
-                                    Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
-                                </p>
-                                <h2 class="text-3xl xl:text-4xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight">
-                                    {{ welcomeMessage }}
-                                </h2>
-                            </div>
+                    <!-- EINHEITLICHE HERO-BOX: Begrüßung + Halbjahr-Wechsler & Notendurchschnitt in einer geschlossenen Karte -->
+                    <div class="w-full"
+                         :class="weeklyRecapWeekReady ? ['schooly-avg-story-ring', weeklyRecapAvailable ? 'is-unseen' : 'is-seen'] : ''">
+                        <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
+                            <div class="schooly-avg-card p-5 sm:p-6 lg:p-7 rounded-[1.75rem] sm:rounded-[2rem] w-full relative overflow-hidden">
+                                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
+                                    <!-- Links: Klasse, Begrüßung & integrierter Halbjahr-Wechsler -->
+                                    <div class="lg:col-span-7 flex flex-col justify-between gap-3.5 sm:gap-4 min-w-0">
+                                        <div class="space-y-1">
+                                            <p class="schooly-avg-meta text-xs font-bold tracking-wide">
+                                                Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
+                                            </p>
+                                            <h2 class="schooly-avg-score text-2xl sm:text-3xl xl:text-[2.25rem] font-black font-['Epilogue'] tracking-tight leading-tight">
+                                                {{ welcomeMessage }}
+                                            </h2>
+                                        </div>
 
-                            <!-- HALBJAHR SLIDER (Mobile zentriert kompakt, Desktop linksbündig im Hero) -->
-                            <div class="bg-[#ede4dc] border border-[#ded5c7] p-1 sm:p-1.5 flex relative z-10 w-full max-w-xs md:max-w-[340px] mx-auto md:mx-0 rounded-full shadow-xs">
-                                <div class="absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 bg-white rounded-full shadow-xs transition-all duration-300"
-                                     :style="{ width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears || []).length || 1})` }"></div>
-                                <button v-for="s in halfYears" :key="s" @click="setHalfYear(s)"
-                                        :class="selectedHalfYear === s ? 'text-[#1f1b16] font-extrabold' : 'text-[#6E665E] font-semibold hover:text-[#1f1b16]'"
-                                        class="flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer">
-                                    {{ s }}
-                                </button>
-                            </div>
-                        </div>
+                                        <!-- Integrierter Halbjahr-Wechsler -->
+                                        <nav aria-label="Halbjahr auswählen"
+                                             class="schooly-hero-hy-track p-1 sm:p-1.5 flex relative z-10 w-full max-w-xs sm:max-w-[340px] rounded-full select-none">
+                                            <div class="schooly-hero-hy-thumb absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 rounded-full pointer-events-none"
+                                                 :style="{
+                                                     width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`,
+                                                     left: `calc(4px + ${Math.max(0, (halfYears || []).indexOf(selectedHalfYear))} * (100% - 8px) / ${(halfYears?.length || 1)})`
+                                                 }"></div>
+                                            <button v-for="s in halfYears" :key="s" type="button"
+                                                    @click.stop="setHalfYear(s)"
+                                                    @keydown.stop
+                                                    :class="selectedHalfYear === s ? 'is-active' : ''"
+                                                    class="schooly-hero-hy-btn flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer rounded-full active:scale-95">
+                                                {{ s }}
+                                            </button>
+                                        </nav>
+                                    </div>
 
-                        <!-- PROMINENTER NOTENSCHNITT-KASTEN (Mit Insta-Story-Ring für Wochenrückblick) -->
-                        <div class="lg:col-span-5 flex justify-end w-full">
-                            <div class="w-full"
-                                 :class="weeklyRecapWeekReady ? ['schooly-avg-story-ring is-interactive', weeklyRecapAvailable ? 'is-unseen' : 'is-seen'] : ''"
-                                 :role="weeklyRecapWeekReady ? 'button' : null"
-                                 :tabindex="weeklyRecapWeekReady ? 0 : null"
-                                 :aria-label="weeklyRecapWeekReady ? 'Wochenrückblick öffnen' : null"
-                                 :title="weeklyRecapWeekReady ? 'Tippen für deinen Wochenrückblick' : null"
-                                 @click="weeklyRecapWeekReady && openWeeklyRecap()"
-                                 @keydown.enter.prevent="weeklyRecapWeekReady && openWeeklyRecap()"
-                                 @keydown.space.prevent="weeklyRecapWeekReady && openWeeklyRecap()">
-                                <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
-                                    <div class="schooly-avg-card p-5 sm:p-6 rounded-[1.75rem] sm:rounded-[2rem] w-full relative overflow-hidden">
-                                        <div class="relative z-10 flex items-center justify-between gap-2 mb-2.5">
+                                    <!-- Rechts: Prominenter Notendurchschnitt (mit Wochenrückblick-Aktion auf dieser Sektion) -->
+                                    <div class="lg:col-span-5 pt-4 border-t lg:pt-0 lg:border-t-0 lg:border-l lg:pl-7 schooly-avg-divider flex flex-col justify-between min-w-0 rounded-xl transition-transform"
+                                         :class="weeklyRecapWeekReady ? 'cursor-pointer active:scale-[0.99]' : ''"
+                                         :role="weeklyRecapWeekReady ? 'button' : null"
+                                         :tabindex="weeklyRecapWeekReady ? 0 : null"
+                                         :aria-label="weeklyRecapWeekReady ? 'Wochenrückblick öffnen' : null"
+                                         :title="weeklyRecapWeekReady ? 'Tippen für deinen Wochenrückblick' : null"
+                                         @click="weeklyRecapWeekReady && openWeeklyRecap()"
+                                         @keydown.enter.prevent="weeklyRecapWeekReady && openWeeklyRecap()"
+                                         @keydown.space.prevent="weeklyRecapWeekReady && openWeeklyRecap()">
+                                        <div class="flex items-center justify-between gap-2 mb-2.5">
                                             <span class="schooly-avg-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shrink-0">
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
                                                 <span>Notendurchschnitt · HJ {{ selectedHalfYear }}</span>
@@ -3839,9 +3930,9 @@
                                             </span>
                                         </div>
 
-                                        <div class="relative z-10 my-2.5 sm:my-3 flex items-center justify-between gap-4">
+                                        <div class="my-2 sm:my-2.5 flex items-center justify-between gap-4">
                                             <div class="flex items-baseline gap-2.5">
-                                                <span class="schooly-avg-score text-5xl sm:text-6xl font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
+                                                <span class="schooly-avg-score text-4xl sm:text-5xl xl:text-[3.25rem] font-black font-['Epilogue'] tracking-tight leading-none tabular-nums">
                                                     {{ processedData?.overallAvg ? formatNumber(processedData.overallAvg) : '0,0' }}
                                                 </span>
                                                 <span class="schooly-avg-unit text-xs sm:text-sm font-bold tracking-wide">
@@ -3856,7 +3947,7 @@
                                             </div>
                                         </div>
 
-                                        <div class="schooly-avg-divider relative z-10 flex items-center justify-between gap-2 mt-3 pt-2.5 border-t flex-wrap">
+                                        <div class="schooly-avg-divider flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t flex-wrap">
                                             <div class="flex items-center gap-2 flex-wrap">
                                                 <span class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold">
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -4153,24 +4244,29 @@
 
                 <!-- 2. FÄCHER LISTE -->
                 <div v-if="currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1180px] xl:max-w-[1320px] 2xl:max-w-[1480px] mx-auto w-full md:pl-6 lg:pl-8 xl:pl-10 md:pr-2 xl:pr-4 animate-fade-in pb-10">
-                    <!-- Kompakte Steuerleiste (Ohne redundante Überschrift) -->
-                    <div class="flex items-center justify-between gap-2.5 max-w-md md:max-w-lg mx-auto px-1">
-                        <!-- HALBJAHR WECHSLER (Interaktiv & Gleitender Indikator) -->
-                        <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs select-none flex-1 sm:flex-initial">
-                                <div class="absolute top-1 bottom-1 bg-[#2d694c] rounded-full shadow-xs transition-all duration-300 ease-out pointer-events-none"
-                                     :style="{ 
-                                         width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`, 
-                                         left: `calc(4px + ${(halfYears || []).indexOf(selectedHalfYear)} * (100% - 8px) / ${(halfYears?.length || 1)})` 
-                                     }"></div>
+                    <!-- Kompakte Steuerleiste: Symmetrisches 3-Spalten-Grid zentriert den Halbjahr-Wechsler exakt über dem Filter-Dock -->
+                    <div class="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2.5 max-w-md md:max-w-lg mx-auto px-1">
+                        <div class="w-11 h-11 shrink-0 pointer-events-none" aria-hidden="true"></div>
+                        <!-- HALBJAHR WECHSLER (Zentriert & Liquid-Glass Slider passend zum Filter-Dock) -->
+                        <nav aria-label="Halbjahr wechseln"
+                             class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-xs bg-[#ede4dc] border border-[#ded5c7] w-full max-w-[300px] sm:max-w-[330px] justify-self-center">
+                            <div class="liquid-glass-glider pointer-events-none"
+                                 :style="{
+                                     width: `calc((100% - 12px) / ${(halfYears?.length || 1)})`,
+                                     left: `calc(6px + ${Math.max(0, (halfYears || []).indexOf(selectedHalfYear))} * ((100% - 12px) / ${(halfYears?.length || 1)}))`
+                                 }">
+                                <div class="glider-specular-top"></div>
+                                <div class="glider-dot-glow"></div>
+                            </div>
                             <button v-for="hy in halfYears" :key="hy"
                                     @click="setHalfYear(hy)"
                                     type="button"
-                                    class="relative z-10 flex-1 sm:flex-initial px-2.5 sm:px-3.5 md:px-4 py-1.5 rounded-full text-xs md:text-[13px] font-black transition-colors duration-200 cursor-pointer min-h-[36px] md:min-h-[38px] text-center"
-                                    :class="selectedHalfYear === hy ? 'text-white' : 'text-[#6E665E] hover:text-[#1f1b16]'">
-                                {{ hy }}
+                                    class="relative z-10 flex-1 py-1.5 md:py-2 px-1.5 rounded-full text-xs md:text-[13px] transition-all flex items-center justify-center cursor-pointer whitespace-nowrap active:scale-95"
+                                    :class="selectedHalfYear === hy ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
+                                <span>{{ hy }}</span>
                             </button>
-                        </div>
-                        <button @click="openAddSubjectModal" title="Neues Fach anlegen" aria-label="Neues Fach anlegen" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#2d694c] hover:bg-[#23533c] !text-white flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer shrink-0">
+                        </nav>
+                        <button @click="openAddSubjectModal" title="Neues Fach anlegen" aria-label="Neues Fach anlegen" class="w-11 h-11 rounded-full bg-[#2d694c] hover:bg-[#23533c] !text-white flex items-center justify-center shadow-xs active:scale-95 transition-all cursor-pointer shrink-0 justify-self-end">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 !text-white"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
                         </button>
                     </div>
@@ -4217,7 +4313,7 @@
                     </div>
 
                     <!-- Fächer Grid (Auf einen Blick, nutzt Bildschirmbreite & -höhe optimal aus) -->
-                    <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-3.5 xl:gap-4">
+                    <div v-else :key="'subj-grid-' + subjectFilter + '-' + selectedHalfYear" class="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-3.5 xl:gap-4 animate-fade-in">
                         <div v-for="(s, idx) in sortedSubjectsList" :key="s.id" @click="openSubject(s, $event)"
                              class="bg-white hover:bg-[#faf7f2] rounded-full px-4 py-3.5 sm:px-5 sm:py-3.5 lg:px-5 lg:py-3.5 xl:px-6 xl:py-4 min-h-[70px] lg:min-h-[clamp(76px,8.8vh,102px)] border border-[#ede3d8] flex items-center justify-between gap-3 md:gap-4 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-md hover:border-[#2d694c]/35 transition-all cursor-pointer active:scale-[0.985] relative overflow-hidden"
                              :style="{ animationDelay: (idx * 0.03) + 's' }">
@@ -4654,7 +4750,7 @@
                     </div>
 
                     <!-- Planer Filter-Leiste: Mobile einzeilig inkl. Symbol-Buttons, Laptop extrabreit mit Text-Buttons -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-2 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full">
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" :key="'planner-bar-' + plannerTab" class="space-y-2 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full animate-fade-in">
                         <div class="flex items-center justify-between gap-1.5 sm:gap-3" @touchstart.stop @touchmove.stop @touchend.stop>
                             <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-0.5 min-w-0 flex-1">
                                 <button @click="plannerFilter = ['Klausur','Test','Hausaufgabe']" :class="plannerFilter.length === 3 ? 'toggle-accent-on bg-[#2d694c] text-white font-black shadow-xs' : 'bg-[#f4ece4] text-[#6E665E] border border-[#ede3d8] font-bold hover:text-[#1f1b16]'" class="shrink-0 min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide cursor-pointer filter-pill transition-colors whitespace-nowrap active:scale-95">Alle</button>
@@ -4683,7 +4779,7 @@
                     </div>
 
                     <!-- Listenansichten (Runder & auf Laptop breiter) -->
-                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" class="space-y-4 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full">
+                    <div v-if="plannerTab === 'upcoming' || plannerTab === 'past'" :key="'planner-list-' + plannerTab" class="space-y-4 max-w-2xl md:max-w-[920px] lg:max-w-[1040px] mx-auto w-full animate-fade-in">
                         <!-- Auswahlmodus-Leiste -->
                         <div v-if="taskSelectionMode" class="flex items-center justify-between bg-[#f4ece4] border border-[#ede3d8] rounded-full px-5 py-3 min-h-[48px] sticky top-2 z-20 shadow-sm">
                             <button @click="exitTaskSelectionMode" class="text-xs font-extrabold text-[#6E665E] hover:text-[#1f1b16] cursor-pointer py-1 px-2">Abbrechen</button>
@@ -4797,7 +4893,7 @@
 
                     <!-- Kalenderansicht (Mit Monats-, Wochen- & Tagesauswahl) -->
                     <!-- STUNDENPLAN: tageweise Fächer, Reihenfolge, Metadaten & optionale A/B-Wochen -->
-                    <div v-if="plannerTab === 'timetable'" class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs space-y-5 no-tab-swipe">
+                    <div v-if="plannerTab === 'timetable'" class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs space-y-5 no-tab-swipe animate-fade-in">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <h3 class="font-bold text-[#1f1b16] text-lg font-['Epilogue'] mb-1">Dein Stundenplan</h3>
@@ -4943,12 +5039,12 @@
                         </div>
                     </div>
 
-                    <div v-if="plannerTab === 'calendar'" class="no-tab-swipe pb-8 md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full">
+                    <div v-if="plannerTab === 'calendar'" class="no-tab-swipe pb-8 md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full animate-fade-in">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-6 items-start">
                         <!-- LEFT / BOTTOM COLUMN: Selected Day Focus ("AUFGABEN AM [DATUM]") & Workload Strip -->
                             <div class="lg:col-span-5 xl:col-span-4 space-y-4 sm:space-y-5 lg:sticky lg:top-20 order-2 lg:order-1">
                                 <!-- Day Focus Card Header & Tasks List -->
-                                <div class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#f0e8df] shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-4">
+                                <div :key="'cal-focus-' + selectedCalendarDate" class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#f0e8df] shadow-[0_4px_24px_rgba(0,0,0,0.03)] space-y-4 animate-fade-in">
                                     
                                     <!-- Day Focus Header -->
                                     <div class="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-[#f4ede6]">
@@ -5550,7 +5646,7 @@
                     <!-- ══════════════════════════════════════════════════════════════ -->
                     <!-- SUB-TAB 1: KURSEINBRINGUNG & ABITURRECHNER ── -->
                     <!-- ══════════════════════════════════════════════════════════════ -->
-                    <div v-if="saxonActiveSubTab === 'calculator'" class="space-y-6">
+                    <div v-if="saxonActiveSubTab === 'calculator'" :key="'abi-d-' + saxonActiveSubTab" class="space-y-6 animate-fade-in">
 
                         <!-- 1. FÄCHERPROFIL (LK 1, LK 2, P3, P4, P5) -->
                         <div class="bg-white rounded-[2rem] p-5 sm:p-7 border border-[#ede3d8] shadow-xs space-y-5">
@@ -6110,7 +6206,7 @@
                     <!-- ══════════════════════════════════════════════════════════════ -->
                     <!-- SUB-TAB 2: BESTEHENS-CHECK (KO-KRITERIEN) ── -->
                     <!-- ══════════════════════════════════════════════════════════════ -->
-                    <div v-if="saxonActiveSubTab === 'rules'" class="space-y-4">
+                    <div v-if="saxonActiveSubTab === 'rules'" :key="'abi-d-' + saxonActiveSubTab" class="space-y-4 animate-fade-in">
                         <div class="bg-white rounded-[2rem] p-5 sm:p-7 border border-[#ede3d8] shadow-xs space-y-4">
                             <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] flex items-center gap-2">
                                 <i data-lucide="shield-alert" class="w-5 h-5 text-[#2d694c]"></i>
@@ -6252,7 +6348,7 @@
                     <!-- ══════════════════════════════════════════════════════════════ -->
                     <!-- SUB-TAB 3: NOTENTABELLE (ORIGINALE ZEUGNISANSICHT) ── -->
                     <!-- ══════════════════════════════════════════════════════════════ -->
-                    <div v-if="saxonActiveSubTab === 'table'" class="space-y-6">
+                    <div v-if="saxonActiveSubTab === 'table'" :key="'abi-d-' + saxonActiveSubTab" class="space-y-6 animate-fade-in">
                         <!-- Für Klassen 5-10: Klassenauswahl als kompakte Leiste -->
                         <div v-if="currentClass <= 10" class="bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ede3d8] shadow-xs">
                             <p class="text-xs font-bold text-[#6E665E] mb-3">Klasse anzeigen</p>
@@ -6357,7 +6453,7 @@
                     <div class="block sm:hidden space-y-4">
 
                         <!-- A. HAUPTÜBERSICHT: 4 MODULE / UNTERMENÜS -->
-                        <div v-if="saxonMobileSection === 'overview'" class="space-y-4">
+                        <div v-if="saxonMobileSection === 'overview'" key="abi-m-overview" class="space-y-4 animate-fade-in">
                             <!-- Mobile Hero Card -->
                             <div class="rounded-3xl p-5 border shadow-sm transition-all"
                                  :class="saxonAbiturResult.status === 'Bestanden' ? 'bg-gradient-to-br from-[#f2f8f4] via-[#faf7f2] to-[#edf5f0] border-[#cfe2d7]' : 'bg-gradient-to-br from-[#fffdf9] via-[#faf7f2] to-[#fcf7ee] border-[#ede3d8]'">
@@ -6592,7 +6688,7 @@
                         </div>
 
                         <!-- B. UNTERMENÜ-DETAILANSICHTEN (WENN EINES DER 4 GEWÄHLT IST) -->
-                        <div v-else class="space-y-4">
+                        <div v-else key="abi-m-detail" class="space-y-4 animate-fade-in">
                             <!-- Mobile Header bar with Back button -->
                             <div class="flex items-center justify-between gap-2 px-1">
                                 <button @click="saxonMobileSection = 'overview'; scrollToTop()"
@@ -6640,7 +6736,7 @@
                             </div>
 
                             <!-- DETAIL 1: PUNKTETABELLE (Kompakt, clean & 100% viewport-fit ohne horizontales Scrollen) -->
-                            <div v-if="saxonMobileSection === 'table'" class="space-y-3.5">
+                            <div v-if="saxonMobileSection === 'table'" :key="'abi-m-' + saxonMobileSection" class="space-y-3.5 animate-fade-in">
                                 <!-- Mode Switcher: Clean Table vs Abitur Einbringung -->
                                 <div class="bg-white rounded-[2rem] p-3 border border-[#ede3d8] shadow-xs space-y-2.5">
                                     <div class="relative flex items-center bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7] shadow-2xs select-none">
@@ -6690,7 +6786,7 @@
                                 </div>
 
                                 <!-- MODE A: SAUBERE NORMALE NOTENTABELLE (Größer & optimal lesbar auf Handy) -->
-                                <div v-if="mobileTableMode === 'clean'" class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#ede3d8] shadow-xs">
+                                <div v-if="mobileTableMode === 'clean'" :key="'abi-tmode-' + mobileTableMode + '-' + mobileSelectedSemester" class="bg-white rounded-[2rem] p-4 sm:p-5 border border-[#ede3d8] shadow-xs animate-fade-in">
                                     <div class="flex items-center justify-between mb-3.5 px-1">
                                         <h3 class="text-sm font-black text-[#1f1b16] font-['Epilogue'] flex items-center gap-2">
                                             <i data-lucide="table" class="w-4.5 h-4.5 text-[#2d694c]"></i>
@@ -6765,7 +6861,7 @@
                                 </div>
 
                                 <!-- MODE B: ABITUR-EINBRINGUNG (Großzügige, leicht tippbare Kurseinbringungs-Tabelle fürs Handy) -->
-                                <div v-else class="space-y-3.5">
+                                <div v-else :key="'abi-tmode-' + mobileTableMode + '-' + mobileSelectedSemester" class="space-y-3.5 animate-fade-in">
                                     <!-- Actions bar & Info -->
                                     <div class="bg-white rounded-[2rem] p-4 border border-[#ede3d8] shadow-xs space-y-3">
                                         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -6891,7 +6987,7 @@
                             </div>
 
                             <!-- DETAIL 2: KURSEINBRINGUNG (BLOCK I) -->
-                            <div v-if="saxonMobileSection === 'einbringung'" class="space-y-4">
+                            <div v-if="saxonMobileSection === 'einbringung'" :key="'abi-m-' + saxonMobileSection" class="space-y-4 animate-fade-in">
                                 <!-- Fächerprofil Card -->
                                 <div class="bg-white rounded-[2rem] p-4.5 border border-[#ede3d8] shadow-xs space-y-3.5">
                                     <div class="flex items-center justify-between gap-2 border-b border-[#f2ebe2] pb-2.5">
@@ -7050,7 +7146,7 @@
                             </div>
 
                             <!-- DETAIL 3: ABITURPRÜFUNGEN (BLOCK II) -->
-                            <div v-if="saxonMobileSection === 'pruefungen'" class="space-y-4">
+                            <div v-if="saxonMobileSection === 'pruefungen'" :key="'abi-m-' + saxonMobileSection" class="space-y-4 animate-fade-in">
                                 <div class="bg-white rounded-[2rem] p-4.5 border border-[#ede3d8] shadow-xs space-y-3">
                                     <div class="flex items-center justify-between gap-2">
                                         <div>
@@ -7097,7 +7193,7 @@
                             </div>
 
                             <!-- DETAIL 4: GESAMTERGEBNIS & BESTEHEN -->
-                            <div v-if="saxonMobileSection === 'ergebnis'" class="space-y-4">
+                            <div v-if="saxonMobileSection === 'ergebnis'" :key="'abi-m-' + saxonMobileSection" class="space-y-4 animate-fade-in">
                                 <!-- Status Hero Card -->
                                 <div class="rounded-3xl p-5 border shadow-sm"
                                      :class="saxonAbiturResult.status === 'Bestanden' ? 'bg-[#f2f8f4] border-[#cfe2d7]' : 'bg-[#fffdf9] border-[#ede3d8]'">
@@ -7571,6 +7667,7 @@
 
                 </main>
             </div>
+            </div><!-- /.schooly-app-stage -->
 
             <!-- STITCH BOTTOM FLOATING NAVIGATION BAR (Nur Handy / schmale Bildschirme, ergonomisch in der Daumenzone) -->
             <div class="md:hidden fixed left-0 right-0 z-50 flex justify-center px-3 sm:px-5 pointer-events-none pb-[calc(1.95rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
@@ -13878,7 +13975,7 @@
 
                 const welcomeMessage = computed(() => {
                     if (displayName.value && displayName.value.trim() !== '') {
-                        return `Hallo, ${displayName.value}! 🚀`;
+                        return `Hallo, ${displayName.value}!`;
                     }
                     return user.value ? user.value.email.split('@')[0] : 'Benutzer';
                 });
@@ -13910,8 +14007,8 @@
                         doFade();
                         return;
                     }
-                    const startedAt = window.__splashStartAt || Date.now();
-                    const remainingMs = Math.max(0, 820 - (Date.now() - startedAt));
+                    const startedAt = window.__splashVisibleAt || window.__splashStartAt || Date.now();
+                    const remainingMs = Math.max(0, 1250 - (Date.now() - startedAt));
                     if (!splashHideTimer) {
                         splashHideTimer = setTimeout(doFade, remainingMs);
                     }
@@ -13937,16 +14034,32 @@
                     }
                 };
 
+                const notifyNativeSplashReady = () => {
+                    try {
+                        if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.onWebAppReady === 'function') {
+                            window.SchoolyAndroidWidget.onWebAppReady();
+                        }
+                    } catch (_) {}
+                };
+
                 onMounted(() => {
                     window.__schoolyMounted = true;
-                    // Logo-Zwinkern (1.05s) sauber ausspielen, dann direkt ausblenden
-                    hideSplash(false);
+                    if (window.__isNativeAndroidSplash) {
+                        hideSplash(true);
+                        nextTick(() => {
+                            requestAnimationFrame(notifyNativeSplashReady);
+                        });
+                    } else {
+                        // Logo-Zwinkern sauber ausspielen, dann direkt ausblenden
+                        hideSplash(false);
+                    }
 
                     // Failsafe: authLoading darf NIEMALS hängen bleiben!
                     setTimeout(() => {
                         if (authLoading.value) {
                             authLoading.value = false;
-                            hideSplash(false);
+                            hideSplash(Boolean(window.__isNativeAndroidSplash));
+                            notifyNativeSplashReady();
                             refreshIcons();
                         }
                     }, 320);
@@ -21410,7 +21523,7 @@
                             if (apiRes.ok) created = true;
                         }
                         if (created) {
-                            adminInviteMsg.value = `Code "${codeStr}" erfolgreich erstellt! 🚀`;
+                            adminInviteMsg.value = `Code "${codeStr}" erfolgreich erstellt!`;
                             setTimeout(() => { adminInviteMsg.value = ''; }, 3000);
                             newAdminInviteCode.value = generateInviteCode();
                             await fetchInviteCodes();
@@ -21720,7 +21833,29 @@
                     });
                 }
 
+                const isAnyModalOpen = computed(() => Boolean(
+                    isAvatarModalOpen.value ||
+                    isSubjectModalOpen.value ||
+                    isSettingsModalOpen.value ||
+                    isGradeModalOpen.value ||
+                    isReportCardModalOpen.value ||
+                    isTaskModalOpen.value ||
+                    isQuickAddModalOpen.value ||
+                    isDatePickerOpen.value ||
+                    isAppSettingsModalOpen.value ||
+                    isInstallGuideModalOpen.value ||
+                    isWeeklyRecapOpen.value ||
+                    isPdfExportModalOpen.value ||
+                    isFriendsOpen.value ||
+                    isNotificationsOpen.value ||
+                    pendingDeleteTask.value ||
+                    isBulkImportOpen.value ||
+                    pendingDeleteGrade.value ||
+                    isAdminModalOpen.value
+                ));
+
                 return {
+                    isAnyModalOpen,
                     isAdmin, isAdminModalOpen, adminInviteCodes, newAdminInviteCode, adminInviteLoading, adminInviteMsg, adminInviteError, openAdminModal, fetchInviteCodes, createInviteCode, deleteInviteCode, toggleInviteCodeStatus, copyCodeToClipboard,
                     adminMembersList, adminMembersLoading, adminMembersError, adminMembersAuthVerified, adminCleanupRunning, adminRestoreRunning, adminCleanupMsg, purgeAdminStudentTrace, restoreHiddenStudentProfiles, resendAdminVerificationEmail, recheckAdminVerification, hiddenMemberUids, fetchAdminMembers, toggleHideAdminMember, deleteAdminMember, isAdminProfile, isAdminEmailAddress,
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,

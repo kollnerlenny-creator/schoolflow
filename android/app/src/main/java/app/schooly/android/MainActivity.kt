@@ -10,10 +10,12 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ServiceWorkerController
@@ -36,6 +38,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
     private lateinit var webView: WebView
+    private var splashOverlay: NativeSplashOverlayView? = null
+    private var splashShownAtMs: Long = 0L
+    private var splashDismissed: Boolean = false
+    private var webAppReady: Boolean = false
     private var lastAttemptedUrl: String = BuildConfig.SCHOOLY_APP_URL
     private var triedOfflineCacheFallback: Boolean = false
     private var cutoutTopCssPx: Int = 0
@@ -90,6 +96,23 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        val splash = NativeSplashOverlayView(this, initialTheme)
+        splashOverlay = splash
+        splashShownAtMs = SystemClock.elapsedRealtime()
+        rootContainer.addView(
+            splash,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        splash.startAnimation()
+        rootContainer.postDelayed({
+            if (!splashDismissed) {
+                webAppReady = true
+                scheduleSplashDismissIfReady()
+            }
+        }, MAX_SPLASH_HOLD_MS)
         setContentView(rootContainer)
         applyFullscreenBars(initialTheme.isLightAppearance)
 
@@ -155,6 +178,15 @@ class MainActivity : AppCompatActivity() {
                 pushSafeInsetsToWebView()
                 if (url != null && url.startsWith("http", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
                     triedOfflineCacheFallback = false
+                    view?.postDelayed({
+                        if (!splashDismissed && !webAppReady) {
+                            webAppReady = true
+                            scheduleSplashDismissIfReady()
+                        }
+                    }, 550L)
+                } else {
+                    webAppReady = true
+                    scheduleSplashDismissIfReady()
                 }
             }
 
@@ -309,6 +341,39 @@ class MainActivity : AppCompatActivity() {
         applyFullscreenBars(theme.isLightAppearance)
     }
 
+    private fun scheduleSplashDismissIfReady() {
+        if (splashDismissed || !webAppReady) return
+        val overlay = splashOverlay ?: run {
+            splashDismissed = true
+            return
+        }
+        val elapsed = SystemClock.elapsedRealtime() - splashShownAtMs
+        val remaining = (MIN_SPLASH_DURATION_MS - elapsed).coerceAtLeast(0L)
+        overlay.postDelayed({
+            dismissSplashOverlay()
+        }, remaining)
+    }
+
+    private fun dismissSplashOverlay() {
+        if (splashDismissed) return
+        splashDismissed = true
+        val overlay = splashOverlay ?: return
+        overlay.animate()
+            .alpha(0f)
+            .scaleX(1.035f)
+            .scaleY(1.035f)
+            .setDuration(360L)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .withEndAction {
+                overlay.stopAnimation()
+                (overlay.parent as? ViewGroup)?.removeView(overlay)
+                if (splashOverlay === overlay) {
+                    splashOverlay = null
+                }
+            }
+            .start()
+    }
+
     private fun dispatchNativeNotificationPermissionResult(granted: Boolean) {
         runOnUiThread {
             if (::webView.isInitialized) {
@@ -413,6 +478,14 @@ class MainActivity : AppCompatActivity() {
     inner class SchoolyWidgetBridge {
         @JavascriptInterface
         fun isNativeAndroid(): Boolean = true
+
+        @JavascriptInterface
+        fun onWebAppReady() {
+            runOnUiThread {
+                webAppReady = true
+                scheduleSplashDismissIfReady()
+            }
+        }
 
         @JavascriptInterface
         fun getSafeTopInsetPx(): Int = cutoutTopCssPx
@@ -566,5 +639,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "schooly_target_tab"
         const val EXTRA_PENDING_GRADE_KEY = "schooly_pending_grade_key"
+        private const val MIN_SPLASH_DURATION_MS = 1450L
+        private const val MAX_SPLASH_HOLD_MS = 4800L
     }
 }
