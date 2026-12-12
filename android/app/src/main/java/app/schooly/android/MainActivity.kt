@@ -378,17 +378,19 @@ class MainActivity : AppCompatActivity() {
         if (splashDismissed) return
         splashDismissed = true
         val overlay = splashOverlay ?: return
-        if (::webView.isInitialized) {
-            webView.evaluateJavascript(
-                "window.__onNativeSplashDismissStart && window.__onNativeSplashDismissStart();",
-                null
-            )
-        }
+        overlay.postDelayed({
+            if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                webView.evaluateJavascript(
+                    "window.__onNativeSplashDismissStart && window.__onNativeSplashDismissStart();",
+                    null
+                )
+            }
+        }, 90L)
         overlay.animate()
             .alpha(0f)
             .scaleX(1.035f)
             .scaleY(1.035f)
-            .setDuration(300L)
+            .setDuration(240L)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
                 overlay.stopAnimation()

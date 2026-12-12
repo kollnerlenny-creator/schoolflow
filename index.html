@@ -19,7 +19,7 @@
                 );
                 if (isNativeAndroidSplash) {
                     window.__isNativeAndroidSplash = true;
-                    document.documentElement.classList.add('native-android-splash');
+                    document.documentElement.classList.add('native-android-splash', 'native-splash-active');
                 }
                 if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.getSafeTopInsetPx === 'function') {
                     var safeTopPx = Number(window.SchoolyAndroidWidget.getSafeTopInsetPx()) || 0;
@@ -50,6 +50,19 @@
         #splash { background-color: var(--splash-bg); }
         html.native-android-splash #splash { display: none !important; }
         html.native-android-splash.splash-pending #app { opacity: 1 !important; transform: none !important; }
+        html.native-splash-active .schooly-app-stage,
+        html.native-splash-active .auth-screen {
+            opacity: 0 !important;
+            transform: translate3d(0, 24px, 0) scale(0.98) !important;
+            will-change: transform, opacity;
+        }
+        html.native-splash-active .card-enter,
+        html.native-splash-active .stats-card-enter,
+        html.native-splash-active .animate-fade-in,
+        html.native-splash-active .schooly-page-enter {
+            animation: none !important;
+            opacity: 0 !important;
+        }
         html.evening { --splash-bg: #eadcc7; --splash-primary: #21543a; --splash-accent: #cf6500; }
         html.dark { --splash-bg: #111412; --splash-primary: #ffffff; --splash-accent: #f59614; }
         html.dark.dim { --splash-bg: #252b28; --splash-primary: #ffffff; --splash-accent: #f59614; }
@@ -164,7 +177,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v91';
+        const CURRENT_BUILD = 'schooly-v92';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -1572,13 +1585,21 @@
             }
         }
 
-        /* ── STAGGERED HOME KACHELN & SMOOTH POST-SPLASH REVEAL ── */
+        /* ── STAGGERED HOME KACHELN & SEITEN-ANIMATION NACH DEM SPLASH ── */
+        @keyframes schoolyPageEnter {
+            0%   { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.98); }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        .schooly-page-enter {
+            animation: schoolyPageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+            will-change: transform, opacity;
+        }
         @keyframes cardSlideUp {
-            from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.974); }
+            from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.982); }
             to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .card-enter {
-            animation: cardSlideUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: cardSlideUp 0.50s cubic-bezier(0.16, 1, 0.3, 1) both;
             will-change: transform, opacity;
         }
         .card-enter-0 { animation-delay: 0.00s; }
@@ -1589,36 +1610,52 @@
         .card-enter-5 { animation-delay: 0.24s; }
         .card-enter-6 { animation-delay: 0.29s; }
         #splash {
-            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
             will-change: opacity, transform;
         }
-        html.splash-pending #app {
+        html.splash-pending .schooly-app-stage,
+        html.splash-pending .auth-screen {
             opacity: 0;
-            transform: translateY(16px) scale(0.985);
+            transform: translate3d(0, 24px, 0) scale(0.98);
             will-change: opacity, transform;
         }
         html.splash-pending .card-enter,
-        html.splash-pending .stats-card-enter {
-            animation-play-state: paused !important;
+        html.splash-pending .stats-card-enter,
+        html.splash-pending .animate-fade-in,
+        html.splash-pending .schooly-page-enter {
+            animation: none !important;
             opacity: 0 !important;
         }
-        html.splash-ready #app {
+        html.splash-ready .schooly-app-stage,
+        html.splash-ready .auth-screen {
             opacity: 1;
-            transform: translateY(0) scale(1);
-            transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translate3d(0, 0, 0) scale(1);
+            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         @media (prefers-reduced-motion: reduce) {
-            html.splash-pending #app,
-            html.splash-ready #app,
+            html.splash-pending .schooly-app-stage,
+            html.splash-pending .auth-screen,
+            html.splash-ready .schooly-app-stage,
+            html.splash-ready .auth-screen,
+            html.native-splash-active .schooly-app-stage,
+            html.native-splash-active .auth-screen,
             #splash {
                 transition: none !important;
                 opacity: 1 !important;
                 transform: none !important;
             }
             html.splash-pending .card-enter,
-            html.splash-pending .stats-card-enter {
-                animation-play-state: running !important;
+            html.splash-pending .stats-card-enter,
+            html.splash-pending .animate-fade-in,
+            html.splash-pending .schooly-page-enter,
+            html.native-splash-active .card-enter,
+            html.native-splash-active .stats-card-enter,
+            html.native-splash-active .animate-fade-in,
+            html.native-splash-active .schooly-page-enter,
+            .schooly-page-enter {
+                animation: none !important;
                 opacity: 1 !important;
+                transform: none !important;
             }
         }
 
@@ -3059,22 +3096,25 @@
             }
         }, 3500);
 
-        // Failsafe 3: Splash nur ausblenden, wenn Vue tatsächlich gemountet wurde (sonst Reload-Button sichtbar lassen)
+        // Failsafe 3: Splash & native-splash-active nur ausblenden, wenn Vue gemountet wurde (sonst Reload-Button sichtbar lassen)
         setTimeout(function() {
             var sp = document.getElementById("splash");
             var root = document.documentElement;
+            root.classList.remove("native-splash-active");
             if (sp && window.__schoolyMounted) {
-                root.classList.remove("splash-pending");
-                root.classList.add("splash-ready");
                 sp.style.opacity = "0";
-                sp.style.transform = "scale(1.03)";
+                sp.style.transform = "scale(1.035)";
                 sp.style.pointerEvents = "none";
-                setTimeout(function() { try { sp.remove(); } catch (_) {} }, 450);
-                setTimeout(function() { root.classList.remove("splash-ready"); }, 600);
+                setTimeout(function() {
+                    root.classList.remove("splash-pending");
+                    root.classList.add("splash-ready");
+                }, 105);
+                setTimeout(function() { try { sp.remove(); } catch (_) {} }, 320);
+                setTimeout(function() { root.classList.remove("splash-ready"); }, 640);
             } else if (!sp) {
                 root.classList.remove("splash-pending");
             }
-        }, 4500);
+        }, 4800);
     </script>
 
     <div id="app" v-cloak>
@@ -3752,7 +3792,7 @@
             <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: bündig zum Bento-Grid ausgerichtet) -->
             <header v-if="!selectedSubject && currentTab === 'home'"
                     :key="'dash-hdr-' + dashboardEnterKey"
-                    class="mb-4 sm:mb-6 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 card-enter card-enter-0">
+                    class="mb-4 sm:mb-6 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 schooly-page-enter">
                 <div class="max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full flex justify-between items-center gap-2 sm:gap-3">
                     <!-- Left: Passende Schooly-Markenkapsel (Handy: nur vergrößertes Symbol | Laptop: vollwertiges Vektor-Logo) -->
                     <div class="flex items-center min-w-0">
@@ -3861,8 +3901,8 @@
                 <!-- MAIN INHALT -->
                 <main class="min-h-[60vh] pb-36 md:pb-14">
                 
-                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid für Mobile & Desktop mit gestaffelter Eröffnungs-Kaskade) -->
-                <div v-if="currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
+                <!-- 1. DASHBOARD / HOME (Clean Bento-Grid mit Seiten-Animation & gestaffelten Kacheln) -->
+                <div v-if="currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 schooly-page-enter max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
 
                     <!-- APK UPDATE HINWEIS BANNER (vom Admin gesendet) -->
                     <div v-if="shouldShowApkAnnouncement" role="region" aria-label="App-Update Hinweis"
@@ -10414,7 +10454,11 @@
                     : null;
                 const currentTab = ref(resolvedInitialTab);
                 const dashboardEnterKey = ref(0);
+                let nativeSplashDismissHandled = false;
                 window.__onNativeSplashDismissStart = () => {
+                    if (nativeSplashDismissHandled) return;
+                    nativeSplashDismissHandled = true;
+                    document.documentElement.classList.remove('native-splash-active');
                     dashboardEnterKey.value += 1;
                 };
                 const activeNavIndex = computed(() => {
@@ -14032,20 +14076,28 @@
                         if (splashHidden) return;
                         splashHidden = true;
                         if (splashHideTimer) { clearTimeout(splashHideTimer); splashHideTimer = null; }
-                        root.classList.remove("splash-pending");
-                        root.classList.add("splash-ready");
+                        if (immediate) {
+                            root.classList.remove("splash-pending");
+                            try { splash.remove(); } catch (_) {}
+                            return;
+                        }
                         splash.style.opacity = "0";
-                        splash.style.transform = "scale(1.03)";
+                        splash.style.transform = "scale(1.035)";
                         splash.style.pointerEvents = "none";
-                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 440);
-                        setTimeout(() => { root.classList.remove("splash-ready"); }, 600);
+                        setTimeout(() => {
+                            root.classList.remove("splash-pending");
+                            root.classList.add("splash-ready");
+                            dashboardEnterKey.value += 1;
+                        }, 105);
+                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 310);
+                        setTimeout(() => { root.classList.remove("splash-ready"); }, 640);
                     };
                     if (immediate) {
                         doFade();
                         return;
                     }
                     const startedAt = window.__splashVisibleAt || window.__splashStartAt || Date.now();
-                    const remainingMs = Math.max(0, 1250 - (Date.now() - startedAt));
+                    const remainingMs = Math.max(0, 1220 - (Date.now() - startedAt));
                     if (!splashHideTimer) {
                         splashHideTimer = setTimeout(doFade, remainingMs);
                     }
