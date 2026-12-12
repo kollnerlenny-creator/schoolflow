@@ -31,8 +31,8 @@ messaging.onBackgroundMessage((payload) => {
   const title = data.title || 'Schooly';
   const options = {
     body: data.body || '',
-    icon: '/icon-192.png',
-    badge: '/badge-96.png',
+    icon: '/icon-192.png?v=53',
+    badge: '/badge-96.png?v=53',
     tag: data.tag || 'schooly-reminder',
     data
   };

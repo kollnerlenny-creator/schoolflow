@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v89';
+const CACHE_NAME = 'schooly-cache-v92';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
   '/index.html',
   '/manifest.json',
   '/favicon.ico',
+  '/apple-touch-icon.png',
   '/vue.global.prod.js',
   '/lucide.min.js',
   '/tailwindcss.js',
@@ -23,6 +24,7 @@ const PRECACHE_URLS = [
   '/assets/schooly_logo_transparent.png',
   '/assets/schooly_logo_light.png',
   '/assets/schooly_logo.png',
+  '/assets/schooly_app_icon.svg',
   '/assets/aistudio/schooly_app_icon_7d45ac62.svg',
   '/icon-192.png',
   '/badge-96.png',

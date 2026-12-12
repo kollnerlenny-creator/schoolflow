@@ -37,18 +37,18 @@
         })();
     </script>
     <style>
-        :root { --schooly-safe-top: env(safe-area-inset-top, 0px); }
-        #splash { background-color: #f7f3eb; }
-        html.evening #splash { background-color: #eadcc7; }
-        html.dark #splash { background-color: #111412; }
-        html.dark.dim #splash { background-color: #252b28; }
+        :root { --schooly-safe-top: env(safe-area-inset-top, 0px); --splash-bg: #f7f3eb; --splash-primary: #21543a; --splash-accent: #cf6500; }
+        #splash { background-color: var(--splash-bg); }
+        html.evening { --splash-bg: #eadcc7; --splash-primary: #21543a; --splash-accent: #cf6500; }
+        html.dark { --splash-bg: #111412; --splash-primary: #ffffff; --splash-accent: #f59614; }
+        html.dark.dim { --splash-bg: #252b28; --splash-primary: #ffffff; --splash-accent: #f59614; }
         html.dark #splash .splash-status-text { color: rgba(126, 232, 178, 0.85); }
     </style>
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
-    <link rel="icon" type="image/svg+xml" href="/assets/aistudio/schooly_app_icon_7d45ac62.svg">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=50">
-    <link rel="shortcut icon" href="/favicon.ico?v=50">
-    <link rel="apple-touch-icon" href="/icon-192.png?v=50">
+    <link rel="icon" type="image/svg+xml" href="/assets/schooly_app_icon.svg?v=55">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=55">
+    <link rel="shortcut icon" href="/favicon.ico?v=55">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=55">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>schooly – Dein Schulalltag, endlich an einem Ort</title>
@@ -59,8 +59,8 @@
     <meta property="og:url" content="https://schooly26.vercel.app/">
     <meta property="og:title" content="schooly – Dein Schulalltag. Endlich an einem Ort.">
     <meta property="og:description" content="Noten mit Gewichtung, Wunschnote, Stundenplan, Kalender-Sync &amp; Abitur-Check – kostenlos &amp; werbefrei auf Smartphone und Laptop.">
-    <meta property="og:image" content="https://schooly26.vercel.app/assets/og-preview.png?v=2">
-    <meta property="og:image:secure_url" content="https://schooly26.vercel.app/assets/og-preview.png?v=2">
+    <meta property="og:image" content="https://schooly26.vercel.app/assets/og-preview.png?v=55">
+    <meta property="og:image:secure_url" content="https://schooly26.vercel.app/assets/og-preview.png?v=55">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -68,7 +68,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="schooly – Dein Schulalltag. Endlich an einem Ort.">
     <meta name="twitter:description" content="Noten mit Gewichtung, Wunschnote, Stundenplan, Kalender-Sync &amp; Abitur-Check – kostenlos &amp; werbefrei auf Smartphone und Laptop.">
-    <meta name="twitter:image" content="https://schooly26.vercel.app/assets/og-preview.png?v=2">
+    <meta name="twitter:image" content="https://schooly26.vercel.app/assets/og-preview.png?v=55">
     <meta name="twitter:image:alt" content="schooly – Noten, Stundenplan, Kalender &amp; Abitur-Check für Smartphone und Laptop">
     <script type="application/ld+json">
     {
@@ -79,7 +79,7 @@
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "All",
       "description": "Noten mit Gewichtung, Wunschnoten-Rechner, Stundenplan, Aufgaben, Kalender-Sync und Abitur-Check — kostenlos auf Smartphone & Laptop.",
-      "image": "https://schooly26.vercel.app/assets/og-preview.png?v=2",
+      "image": "https://schooly26.vercel.app/assets/og-preview.png?v=55",
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -153,7 +153,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v86';
+        const CURRENT_BUILD = 'schooly-v87';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -1494,7 +1494,7 @@
             }
         }
 
-        /* ── STAGGERED HOME KACHELN ── */
+        /* ── STAGGERED HOME KACHELN & SMOOTH POST-SPLASH REVEAL ── */
         @keyframes cardSlideUp {
             from { opacity: 0; transform: translateY(32px) scale(0.96); filter: blur(2px); }
             to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
@@ -1505,6 +1505,39 @@
         .card-enter-3 { animation-delay: 0.17s; }
         .card-enter-4 { animation-delay: 0.24s; }
         .card-enter-5 { animation-delay: 0.31s; }
+        #splash {
+            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+        html.splash-pending #app {
+            opacity: 0;
+            transform: translateY(16px) scale(0.985);
+            will-change: opacity, transform;
+        }
+        html.splash-pending .card-enter,
+        html.splash-pending .stats-card-enter {
+            animation-play-state: paused !important;
+            opacity: 0 !important;
+        }
+        html.splash-ready #app {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            transition: opacity 460ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html.splash-pending #app,
+            html.splash-ready #app,
+            #splash {
+                transition: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            html.splash-pending .card-enter,
+            html.splash-pending .stats-card-enter {
+                animation-play-state: running !important;
+                opacity: 1 !important;
+            }
+        }
 
         /* ── MODAL MORPH ENTER (Grow directly from tapped trigger) ── */
         @keyframes modalMorphIn {
@@ -1919,61 +1952,65 @@
         .settings-section-4 { animation-delay: 0.2s; }
         .settings-section-5 { animation-delay: 0.25s; }
     
-        /* ── SCHOOLY SPLASH LOGO FADE-IN & CLEAN WINK ANIMATION ── */
-        @keyframes logoFadeInClean {
-            0% {
-                opacity: 0;
-                transform: scale(0.98);
-            }
-            22% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
+        /* ── SCHOOLY A2 BUBBLE-STAPEL & BOUNCY WORDMARK SPLASH ANIMATION ── */
+        @keyframes splashCardIn {
+            0%   { opacity: 0; transform: translateY(12px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .animate-logo-fade-clean {
-            animation: logoFadeInClean 0.85s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        @keyframes splashLayerDrop {
+            0%   { opacity: 0; transform: translateY(-12px) scaleX(0.92); }
+            100% { opacity: 1; transform: translateY(0) scaleX(1); }
         }
-
-        @keyframes logoEyeWink {
-            0%, 18% {
-                opacity: 0;
-                transform: scale(0.3);
-            }
-            30%, 82% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            94%, 100% {
-                opacity: 0;
-                transform: scale(0.6);
-            }
+        @keyframes splashWordIn {
+            0%   { opacity: 0; transform: translateX(-8px); }
+            100% { opacity: 1; transform: translateX(0); }
         }
-        .animate-logo-wink-eye {
-            animation: logoEyeWink 0.85s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-            transform-origin: 63% 31%;
+        @keyframes splashOoPop {
+            0%   { opacity: 0; transform: translateY(7px) scale(0.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-
-        @keyframes logoSparklePop {
-            0%, 36% {
-                opacity: 0;
-                transform: scale(0.1) rotate(-30deg);
-            }
-            54%, 85% {
-                opacity: 1;
-                transform: scale(1.2) rotate(12deg);
-            }
-            96%, 100% {
-                opacity: 0;
-                transform: scale(0.4) rotate(40deg);
-            }
+        @keyframes splashEyeWink {
+            0%, 100% { transform: scaleY(1); }
+            48%      { transform: scaleY(0.14); }
         }
-        .animate-logo-sparkle {
-            animation: logoSparklePop 0.85s ease-out forwards;
-            transform-origin: 66% 21%;
+        .splash-a2-base {
+            transform-box: fill-box;
+            transform-origin: center bottom;
+            animation: splashCardIn 290ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .splash-a2-mid {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: splashLayerDrop 250ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+        }
+        .splash-a2-top {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: splashLayerDrop 250ms cubic-bezier(0.22, 1, 0.36, 1) 155ms both;
+        }
+        .splash-a2-eye-r {
+            transform-origin: 160px 140px;
+            animation: splashEyeWink 250ms ease-in-out 430ms 1 both;
+        }
+        .splash-word-primary {
+            animation: splashWordIn 280ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+        }
+        .splash-word-accent {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: splashOoPop 290ms cubic-bezier(0.22, 1, 0.36, 1) 185ms both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .splash-a2-base,
+            .splash-a2-mid,
+            .splash-a2-top,
+            .splash-a2-eye-r,
+            .splash-word-primary,
+            .splash-word-accent {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
         }
 </style>
 <style>
@@ -2385,13 +2422,6 @@
             background-color: var(--sf-bg) !important;
             background-image: radial-gradient(circle at 50% 0%, var(--sf-bg-glow) 0%, var(--sf-bg) 68%) !important;
             color: var(--sf-text) !important;
-        }
-
-        html.dark img[src*="schooly_logo_transparent"] {
-            filter: brightness(1.85) saturate(1.1) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
-        }
-        html.dark.dim img[src*="schooly_logo_transparent"] {
-            filter: brightness(1.45) saturate(1.06) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
         }
 
         /* Surfaces & Cards */
@@ -2878,30 +2908,25 @@
 </style>
 </head>
 <body class="font-sans overflow-x-hidden antialiased pb-44 bg-[#f7f3eb] text-[#1f1b16]">
-    <!-- SCHOOLY FADE & WINK LAUNCH SCREEN -->
-    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb] transition-opacity duration-200">
-        <div class="relative inline-flex items-center justify-center p-2">
-            <img src="/assets/schooly_logo_transparent.png" 
-                 alt="Schooly Logo"
-                 fetchpriority="high"
-                 decoding="sync"
-                 class="h-24 sm:h-28 md:h-32 w-auto object-contain animate-logo-fade-clean" />
-            <svg class="absolute inset-0 w-full h-full pointer-events-none" 
-                 viewBox="0 0 284 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-                 <!-- Prominent Right Eye Wink Overlay over upper yellow smiley 'o' -->
-                 <g class="animate-logo-wink-eye">
-                     <!-- Solid yellow mask covering the open pupil dot -->
-                     <ellipse cx="179.2" cy="31.8" rx="6.5" ry="7.5" fill="#f3c471" />
-                     <!-- Thick, crisp winking eye stroke matching logo brown outline -->
-                     <path d="M 172 30.5 C 174.5 38.5, 183.5 38.5, 186 30.5" stroke="#7a4e00" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                     <!-- Cute eyebrow arc twitch above wink -->
-                     <path d="M 174 23.5 C 177 21.5, 182 21.5, 184.5 23.5" stroke="#7a4e00" stroke-width="2.6" stroke-linecap="round" fill="none" />
-                 </g>
-                 <!-- Sparkle burst popping right at the wink corner -->
-                 <g class="animate-logo-sparkle">
-                     <path d="M 189 17 L 191.5 10.5 L 194 17 L 200.5 19.5 L 194 22 L 191.5 28.5 L 189 22 L 182.5 19.5 Z" fill="#f59e0b" />
-                     <circle cx="198" cy="11" r="1.8" fill="#fbbf24" />
-                 </g>
+    <script>document.documentElement.classList.add('splash-pending');</script>
+    <!-- SCHOOLY A2 BUBBLE-STAPEL LAUNCH SCREEN -->
+    <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb]">
+        <div class="relative inline-flex items-center justify-center px-4 py-2">
+            <svg viewBox="16 14 862 228" class="h-16 sm:h-20 md:h-24 w-auto overflow-visible" role="img" aria-label="schooly Logo">
+                <g transform="translate(14, 18) scale(0.86)">
+                    <g class="splash-a2-base">
+                        <path d="M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z" fill="var(--splash-primary)" />
+                        <circle cx="96" cy="134" r="13" fill="var(--splash-bg)" />
+                        <circle cx="160" cy="134" r="13" fill="var(--splash-bg)" class="splash-a2-eye-r" />
+                        <path d="M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z" fill="var(--splash-bg)" />
+                    </g>
+                    <path class="splash-a2-mid" d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z" fill="var(--splash-primary)" />
+                    <path class="splash-a2-top" d="M 90 26 H 166 C 175.0 26, 182 33.0, 182 41.0 C 182 44.0, 179.5 46, 176 46 H 80 C 76.5 46, 74 44.0, 74 41.0 C 74 33.0, 81.0 26, 90 26 Z" fill="var(--splash-accent)" />
+                </g>
+                <g transform="translate(256, 46) scale(1.52)">
+                    <path class="splash-word-primary" d="M 51.5 34.0 C 54.0 39.5, 47.0 45.0, 40.5 41.5 C 36.0 39.0, 31.5 37.5, 26.5 37.5 C 22.5 37.5, 20.5 39.0, 20.5 40.8 C 20.5 43.2, 24.5 44.2, 33.0 45.6 C 48.0 48.0, 56.0 54.0, 56.0 64.5 C 56.0 75.5, 45.0 81.5, 29.0 81.5 C 15.5 81.5, 5.5 75.8, 3.0 67.2 C 1.4 61.8, 7.2 56.5, 13.5 59.5 C 18.0 61.6, 22.5 66.5, 29.5 66.5 C 35.0 66.5, 37.5 64.8, 37.5 62.6 C 37.5 59.8, 33.5 58.6, 24.5 57.0 C 10.5 54.5, 2.5 49.0, 2.5 38.8 C 2.5 28.5, 13.0 22.0, 28.0 22.0 C 40.5 22.0, 48.8 26.8, 51.5 34.0 Z M 111.5 34.5 C 115.5 39.5, 110.0 46.5, 103.5 44.0 C 99.0 42.2, 94.5 38.5, 88.5 38.5 C 81.5 38.5, 77.5 43.5, 77.5 51.8 C 77.5 60.0, 81.5 65.0, 88.5 65.0 C 94.5 65.0, 99.0 61.3, 103.5 59.5 C 110.0 57.0, 115.5 64.0, 111.5 69.0 C 105.5 76.5, 96.5 81.5, 86.5 81.5 C 70.0 81.5, 59.5 69.0, 59.5 51.8 C 59.5 34.5, 70.0 22.0, 86.5 22.0 C 96.5 22.0, 105.5 27.0, 111.5 34.5 Z M 129.0 5.0 C 134.8 5.0, 139.0 9.4, 139.0 15.0 V 29.5 C 143.8 24.5, 150.5 22.0, 158.0 22.0 C 171.0 22.0, 179.0 31.0, 179.0 46.5 V 70.5 C 179.0 76.0, 174.5 80.5, 169.0 80.5 C 163.5 80.5, 159.0 76.0, 159.0 70.5 V 48.5 C 159.0 42.0, 154.8 38.5, 148.8 38.5 C 142.2 38.5, 139.0 43.0, 139.0 50.5 V 70.5 C 139.0 76.0, 134.5 80.5, 129.0 80.5 C 123.5 80.5, 119.0 76.0, 119.0 70.5 V 15.0 C 119.0 9.4, 123.5 5.0, 129.0 5.0 Z M 317.0 5.0 C 322.5 5.0, 327.0 9.5, 327.0 15.0 V 70.5 C 327.0 76.0, 322.5 80.5, 317.0 80.5 C 311.5 80.5, 307.0 76.0, 307.0 70.5 V 15.0 C 307.0 9.5, 311.5 5.0, 317.0 5.0 Z M 344.0 22.5 C 349.5 22.5, 354.0 27.0, 354.0 32.5 V 51.5 C 354.0 58.0, 358.5 62.0, 366.0 62.0 C 373.5 62.0, 378.0 58.0, 378.0 51.5 V 32.5 C 378.0 27.0, 382.5 22.5, 388.0 22.5 C 393.5 22.5, 398.0 27.0, 398.0 32.5 V 68.5 C 398.0 90.0, 383.5 102.0, 362.0 102.0 C 351.5 102.0, 342.8 99.0, 337.5 93.8 C 333.6 90.0, 334.0 83.8, 338.2 80.2 C 342.2 76.8, 348.2 77.5, 352.0 80.8 C 355.2 83.5, 358.8 84.8, 363.5 84.8 C 372.5 84.8, 378.0 79.5, 378.0 70.0 V 67.5 C 373.2 73.2, 366.0 76.5, 358.0 76.5 C 343.5 76.5, 334.0 66.5, 334.0 51.5 V 32.5 C 334.0 27.0, 338.5 22.5, 344.0 22.5 Z" fill="var(--splash-primary)" />
+                    <path class="splash-word-accent" d="M 212 19.5 C 228.02 19.5, 241 32.48, 241 48.5 C 241 64.52, 228.02 77.5, 212 77.5 C 195.98 77.5, 183 64.52, 183 48.5 C 183 32.48, 195.98 19.5, 212 19.5 Z M 209 37.5 C 204.86 37.5, 201.5 41.31, 201.5 46 C 201.5 50.69, 204.86 54.5, 209 54.5 C 213.14 54.5, 216.5 50.69, 216.5 46 C 216.5 41.31, 213.14 37.5, 209 37.5 Z M 272 25.5 C 288.02 25.5, 301 38.48, 301 54.5 C 301 70.52, 288.02 83.5, 272 83.5 C 255.98 83.5, 243 70.52, 243 54.5 C 243 38.48, 255.98 25.5, 272 25.5 Z M 269 43.5 C 264.86 43.5, 261.5 47.31, 261.5 52 C 261.5 56.69, 264.86 60.5, 269 60.5 C 273.14 60.5, 276.5 56.69, 276.5 52 C 276.5 47.31, 273.14 43.5, 269 43.5 Z" fill="var(--splash-accent)" fill-rule="evenodd" />
+                </g>
             </svg>
         </div>
         <div class="splash-status-text mt-4 flex items-center gap-2 text-xs font-bold text-[#2d694c]/70">
@@ -2911,7 +2936,7 @@
         <div id="schooly-reload-helper" style="display: none;" class="mt-6 flex flex-col items-center gap-2 animate-fade-in">
             <p class="text-xs text-[#524d44] font-medium">Lädt ungewöhnlich lange?</p>
             <button onclick="window.clearSchoolyCacheAndReload()" class="px-5 py-2.5 bg-[#2d694c] hover:bg-[#23533c] text-white text-xs font-black rounded-full shadow-md cursor-pointer transition-transform active:scale-95">
-                Cache zurücksetzen &amp; neu laden 🔄
+                Cache zurücksetzen &amp; neu laden
             </button>
         </div>
     </div>
@@ -2949,10 +2974,17 @@
         // Failsafe 3: Splash nur ausblenden, wenn Vue tatsächlich gemountet wurde (sonst Reload-Button sichtbar lassen)
         setTimeout(function() {
             var sp = document.getElementById("splash");
+            var root = document.documentElement;
             if (sp && window.__schoolyMounted) {
+                root.classList.remove("splash-pending");
+                root.classList.add("splash-ready");
                 sp.style.opacity = "0";
+                sp.style.transform = "scale(1.03)";
                 sp.style.pointerEvents = "none";
-                setTimeout(function() { sp.remove(); }, 400);
+                setTimeout(function() { try { sp.remove(); } catch (_) {} }, 450);
+                setTimeout(function() { root.classList.remove("splash-ready"); }, 600);
+            } else if (!sp) {
+                root.classList.remove("splash-pending");
             }
         }, 4500);
     </script>
@@ -2987,7 +3019,7 @@
         <div v-if="authLoading" class="auth-screen fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-[#0f281c]">
             <div class="auth-grid-bg pointer-events-none fixed inset-0" aria-hidden="true"></div>
             <div class="relative z-10 flex flex-col items-center gap-4">
-                <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-9 w-auto object-contain opacity-95" />
+                <img src="/assets/schooly_logo_light.png?v=55" alt="schooly" class="h-9 w-auto object-contain opacity-95" />
                 <svg class="animate-spin w-7 h-7 text-[#ff9e2c]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2.5"></circle>
                     <path class="opacity-95" fill="currentColor" d="M4 12a8 8 0 018-8v2.5A5.5 5.5 0 006.5 12H4z"></path>
@@ -3075,7 +3107,7 @@
                 <!-- Minimal Single-Row Header -->
                 <header class="flex items-center justify-between gap-4">
                     <a href="/landing.html" class="inline-flex items-center whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#ff9e2c] rounded-lg">
-                        <img src="/assets/schooly_logo_light.png" alt="schooly" class="h-7 w-auto object-contain" />
+                        <img src="/assets/schooly_logo_light.png?v=55" alt="schooly" class="h-7 w-auto object-contain" />
                     </a>
                     <a href="/landing.html" class="auth-top-link inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 min-h-[40px] px-1">
                         <span>Website</span>
@@ -3645,19 +3677,16 @@
                         <div v-else class="w-full h-full flex items-center justify-center font-extrabold text-xs sm:text-sm text-[#2d694c] bg-[#f4ece4]">
                             {{ displayName ? displayName.slice(0,2).toUpperCase() : 'SC' }}
                         </div>
-                        <!-- Kamera-Overlay beim Hover / Tap -->
-                        <div class="absolute inset-0 bg-black/40 backdrop-blur-[0.5px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-                        </div>
+                        <!-- Dezenter Foto-Hinweis beim Hover ohne doppeltes Kamera-Symbol -->
+                        <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"></div>
                         <div class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#2d694c] text-white flex items-center justify-center border border-white shadow-2xs">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-2 h-2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                         </div>
                     </button>
-                    <div class="min-w-0 cursor-pointer select-none group" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
-                        <p class="hidden md:block text-[10.5px] sm:text-xs font-semibold text-[#6E665E] leading-tight truncate">Gymnasium • {{ currentClass }}. Klasse</p>
-                        <img src="/assets/schooly_logo_transparent.png" 
+                    <div class="min-w-0 cursor-pointer select-none group flex items-center" @click="currentTab = 'home'; selectedSubject = null" title="Schooly Dashboard">
+                        <img :src="(colorMode === 'dark' || colorMode === 'dim') ? '/assets/schooly_logo_light.png?v=55' : '/assets/schooly_logo_transparent.png?v=55'"
                              alt="Schooly Logo" 
-                             class="h-7 sm:h-9.5 md:h-10 w-auto object-contain my-0.5 cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
+                             class="h-7 sm:h-9 md:h-10 w-auto object-contain cursor-pointer origin-left transition-transform duration-300 group-hover:scale-105 group-active:scale-95" />
                     </div>
                 </div>
                 
@@ -3666,7 +3695,7 @@
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
                     <button v-if="isAdmin" @click="openAdminModal" title="Einladungscodes verwalten" class="flex items-center gap-1.5 px-3 py-2 bg-[#2d694c]/12 hover:bg-[#2d694c]/20 border border-[#2d694c]/30 rounded-full text-[#2d694c] font-black text-xs transition-all cursor-pointer active:scale-95 h-10 sm:h-11 shadow-2xs">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-[#2d694c]"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
-                        <span class="hidden sm:inline whitespace-nowrap">Admin 🔑</span>
+                        <span class="hidden sm:inline whitespace-nowrap">Admin</span>
                     </button>
                     <button v-if="!isInstalled" @click="triggerInstall" title="App jetzt direkt installieren" aria-label="App installieren" class="install-btn relative flex items-center justify-center gap-1.5 h-10 sm:h-11 px-3 sm:px-3.5 bg-[#2d694c] hover:bg-[#23533c] rounded-full border border-[#23533c] text-white font-extrabold text-[11px] sm:text-xs transition-all cursor-pointer active:scale-95 shadow-sm">
                         <span class="relative flex h-2 w-2 shrink-0">
@@ -3870,40 +3899,28 @@
                                     <div class="w-8 h-8 rounded-xl bg-[#2d694c] text-white flex items-center justify-center shrink-0">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
                                     </div>
-                                    <div class="min-w-0">
-                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Note</span>
-                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Eintragen</span>
-                                    </div>
+                                    <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] leading-tight whitespace-nowrap">Note</span>
                                 </button>
                                 <button type="button" @click="openTaskModal()"
                                         class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
                                     <div class="w-8 h-8 rounded-xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M12 14v4"/><path d="M10 16h4"/></svg>
                                     </div>
-                                    <div class="min-w-0">
-                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Termin</span>
-                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Hinzufügen</span>
-                                    </div>
+                                    <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] leading-tight whitespace-nowrap">Termin</span>
                                 </button>
                                 <button type="button" @click="currentTab = 'subjects'"
                                         class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
                                     <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                                     </div>
-                                    <div class="min-w-0">
-                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Fächer</span>
-                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Übersicht</span>
-                                    </div>
+                                    <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] leading-tight whitespace-nowrap">Fächer</span>
                                 </button>
                                 <button type="button" @click="currentTab = 'planner'"
                                         class="p-2.5 sm:p-3 bg-[#f4ece4] hover:bg-[#eae0d5] rounded-2xl transition-all flex flex-col sm:flex-row items-center justify-center sm:justify-start text-center sm:text-left gap-1.5 sm:gap-2.5 cursor-pointer active:scale-95 min-h-[44px]">
                                     <div class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
                                     </div>
-                                    <div class="min-w-0">
-                                        <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] block leading-tight whitespace-nowrap">Kalender</span>
-                                        <span class="hidden sm:block text-[10px] text-[#6E665E]">Planer öffnen</span>
-                                    </div>
+                                    <span class="text-[11px] sm:text-xs font-bold text-[#1f1b16] leading-tight whitespace-nowrap">Kalender</span>
                                 </button>
                             </div>
                         </div>
@@ -3988,7 +4005,7 @@
                                         </button>
                                     </div>
                                     <div v-else class="bg-[#f4ece4] rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
-                                        <span class="text-xs font-semibold text-[#6E665E]">Aktuell warten keine Klausuren oder Tests auf eine Note.</span>
+                                        <span class="text-xs font-semibold text-[#6E665E]">Keine offenen Ergebnisse</span>
                                     </div>
                                 </div>
                                 <button v-if="pendingGradesList.length > 4" type="button" @click="currentTab = 'subjects'"
@@ -4053,10 +4070,7 @@
                                     <p class="text-xs sm:text-sm text-[#6E665E] font-medium">Keine Aufgaben oder Tests für heute eingetragen. 🎉</p>
                                 </div>
                                 <div v-else class="pt-1 space-y-2.5">
-                                    <div>
-                                        <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">Unterrichtsfrei &amp; keine Termine heute</p>
-                                        <p class="text-[11px] text-[#6E665E] mt-0.5">Trage deinen Stundenplan ein oder lege direkt einen Termin für heute an.</p>
-                                    </div>
+                                    <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">Freier Tag — keine Termine</p>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="button" @click="currentTab = 'planner'; plannerTab = 'timetable'"
                                                 class="px-3 py-1.5 rounded-full bg-[#ede4dc] hover:bg-[#e2d8cd] text-[#1f1b16] text-[11px] font-bold cursor-pointer active:scale-95 transition-all">
@@ -4126,7 +4140,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <h4 class="font-bold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] truncate">Leistungskurs-Faktor</h4>
-                                    <p class="text-xs text-[#6E665E] truncate">LKs doppelt werten</p>
+                                    <p class="text-xs text-[#6E665E] truncate">LK ×2</p>
                                 </div>
                             </div>
                             <div class="schooly-switch-track w-13 h-7.5 shrink-0" :class="lkBonusActive ? 'is-on' : 'is-off'">
@@ -4276,7 +4290,7 @@
                     <div>
                         <button @click="closeSubject()" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-[#ede4dc] border border-[#ede3d8] text-xs sm:text-sm font-bold text-[#1f1b16] active:scale-95 transition-all shadow-2xs cursor-pointer">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-[#2d694c] shrink-0"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                            <span>Zurück zu allen Fächern</span>
+                            <span>Alle Fächer</span>
                         </button>
                     </div>
 
@@ -4443,7 +4457,7 @@
                                                 <span>Aus Planer · Antippen zum Eintragen</span>
                                             </p>
                                             <p v-else class="text-[11px] font-medium text-[#6E665E] mt-0.5">
-                                                {{ formatDate(g.date) }} · {{ g.type === 'Klausur' ? 'Klausurleistung' : 'Sonstige Mitarbeit' }}
+                                                {{ formatDate(g.date) }}
                                             </p>
                                         </div>
                                     </div>
@@ -4485,14 +4499,9 @@
 
                             <!-- 2. Zielnote-Rechner -->
                             <div class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs space-y-4">
-                                <div>
-                                    <div class="flex items-center gap-2 mb-1">
-                                        <i data-lucide="target" class="w-4.5 h-4.5 text-[#2d694c]"></i>
-                                        <h3 class="text-sm font-extrabold text-[#1f1b16]">Zielnote-Rechner</h3>
-                                    </div>
-                                    <p class="text-xs text-[#6E665E]">
-                                        Was musst du in den nächsten Leistungen erzielen, um dein Wunsch-Ziel zu schaffen?
-                                    </p>
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="target" class="w-4.5 h-4.5 text-[#2d694c]"></i>
+                                    <h3 class="text-sm font-extrabold text-[#1f1b16]">Zielnote-Rechner</h3>
                                 </div>
 
                                 <!-- Zielwert-Eingabe mit feinen Steppern & Schnellwahl-Presets -->
@@ -5456,7 +5465,6 @@
                                         {{ saxonTargetBreakdown.alreadyAchieved ? 'Ziel aktuell erreicht ✓' : (saxonTargetBreakdown.isReachable ? 'Machbar' : 'Max. ' + saxonTargetBreakdown.bestReachableGrade.replace('.', ',') + ' möglich') }}
                                     </span>
                                 </div>
-                                <p class="text-xs text-[#6E665E]">Gib deine gewünschte Abiturnote ein und sieh sofort, welchen Punkteschnitt du dafür im Schnitt noch brauchst.</p>
                             </div>
 
                             <!-- Zielnote Stepper + Presets -->
@@ -5552,7 +5560,6 @@
                                         <i data-lucide="sliders" class="w-5 h-5 text-[#2d694c]"></i>
                                         <span>Fächerprofil & Abiturprüfungen</span>
                                     </h3>
-                                    <p class="text-xs text-[#6E665E] mt-0.5">Leistungskurse (P1 & P2) sowie schriftliche und mündliche Grundkurse (P3, P4, P5).</p>
                                 </div>
                                 <div class="flex items-center gap-2 relative">
                                     <label class="text-xs font-bold text-[#6E665E]">Schultyp:</label>
@@ -5588,7 +5595,6 @@
                                     <div class="font-extrabold text-sm text-[#1f1b16]">
                                         {{ saxonInputPayload.faecherprofil.lk1 || 'LK 1' }}
                                     </div>
-                                    <span class="text-[10px] text-[#857e72] mt-0.5 block font-medium">Als Leistungskurs festgelegt</span>
                                 </div>
 
                                 <!-- P2 (LK 2) -->
@@ -5600,7 +5606,6 @@
                                     <div class="font-extrabold text-sm text-[#1f1b16]">
                                         {{ saxonInputPayload.faecherprofil.lk2 || 'LK 2' }}
                                     </div>
-                                    <span class="text-[10px] text-[#857e72] mt-0.5 block font-medium">Als Leistungskurs festgelegt</span>
                                 </div>
 
                                 <!-- P3 (GK schriftlich) -->
@@ -5726,9 +5731,8 @@
                                     <div>
                                         <div class="flex items-center gap-2">
                                             <i data-lucide="git-branch" class="w-4 h-4 text-[#2d694c]"></i>
-                                            <h4 class="text-sm font-black text-[#1f1b16] font-['Epilogue']">Ersatzfächer & Belegungs-Ausnahmen (SOGYA)</h4>
+                                            <h4 class="text-sm font-black text-[#1f1b16] font-['Epilogue']">Ersatzfächer (SOGYA)</h4>
                                         </div>
-                                        <p class="text-[11px] text-[#6E665E] mt-0.5">Hast du in der sächsischen Oberstufe ein Pflichtfach abgewählt und durch ein zulässiges Ersatzfach (z. B. Informatik statt Chemie) ersetzt?</p>
                                     </div>
                                     <div class="flex items-center gap-2">
                                         <span v-if="saxonErsatzfaecher.nawiEnabled || saxonErsatzfaecher.gesellschaftEnabled"
@@ -5736,7 +5740,7 @@
                                             Ersatzfach aktiv ✓
                                         </span>
                                         <span v-else class="text-[10px] font-semibold text-[#857e72] bg-[#f4ece4] px-2.5 py-1 rounded-full">
-                                            Keine Ersetzungen (Regelbelegung)
+                                            Regelbelegung
                                         </span>
                                     </div>
                                 </div>
@@ -5749,13 +5753,10 @@
                                             <label class="text-xs font-black text-[#1f1b16] flex items-center gap-2 cursor-pointer select-none">
                                                 <input type="checkbox" v-model="saxonErsatzfaecher.nawiEnabled" @change="saveExamScores"
                                                        class="rounded-sm text-[#2d694c] focus:ring-[#2d694c] cursor-pointer">
-                                                <span>Naturwissenschaft durch Ersatzfach ersetzen</span>
+                                                <span>Naturwissenschaft ersetzen</span>
                                             </label>
-                                            <span class="text-[10px] font-bold text-[#6E665E]">4 Halbjahre Pflicht</span>
+                                            <span class="text-[10px] font-bold text-[#6E665E]">4 HJ</span>
                                         </div>
-                                        <p class="text-[10.5px] text-[#6E665E] mb-2.5 leading-snug">
-                                            Ersetzt z. B. Chemie oder Physik durch <strong>Informatik</strong>. Das Ersatzfach übernimmt die 4-Halbjahres-Pflichteinbringung.
-                                        </p>
                                         <div v-if="saxonErsatzfaecher.nawiEnabled" class="grid grid-cols-2 gap-2 pt-1 animate-fade-in">
                                             <div class="relative">
                                                 <label class="text-[10px] font-bold text-[#6E665E] block mb-1">Abgewähltes Fach:</label>
@@ -7211,7 +7212,6 @@
                                 <div class="text-3xl sm:text-4xl font-black text-emerald-700 font-['Epilogue'] leading-none">
                                     {{ getBestGrade(processedData) }}
                                 </div>
-                                <div class="text-[10px] text-[#6E665E] font-medium leading-tight mt-0.5">{{ gradeSystem === '6' ? 'Niedrigste Zahl' : 'Höchste Punktzahl' }}</div>
                             </div>
                             <!-- Schlechteste Note -->
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
@@ -7224,7 +7224,6 @@
                                 <div class="text-3xl sm:text-4xl font-black text-rose-600 font-['Epilogue'] leading-none">
                                     {{ getWorstGrade(processedData) }}
                                 </div>
-                                <div class="text-[10px] text-[#6E665E] font-medium leading-tight mt-0.5">{{ gradeSystem === '6' ? 'Höchste Zahl' : 'Niedrigste Punktzahl' }}</div>
                             </div>
                             <!-- Anzahl Noten -->
                             <div class="bg-white rounded-[1.5rem] sm:rounded-[1.75rem] p-3.5 sm:p-4.5 border border-[#ede3d8] flex flex-col gap-1 overflow-hidden shadow-xs">
@@ -7330,13 +7329,12 @@
 
                         <!-- Durchschnittsverlauf im Halbjahr -->
                         <div class="bg-white rounded-[2rem] p-5 sm:p-6 border border-[#ede3d8] shadow-xs relative stats-card-enter" style="animation-delay:0.1s">
-                            <p class="text-xs font-extrabold text-[#6E665E] mb-1 flex items-center gap-2">
+                            <p class="text-xs font-extrabold text-[#6E665E] mb-4 flex items-center gap-2">
                                 <i data-lucide="line-chart" class="w-4 h-4 text-[#2d694c]"></i>
                                 Durchschnittsverlauf ({{ selectedHalfYear }})
                             </p>
-                            <p class="text-xs text-[#6E665E] mb-5">Wie sich dein Gesamtdurchschnitt mit jeder eingetragenen Note in diesem Halbjahr entwickelt hat</p>
                             <div v-if="!yearTrendData || yearTrendData.length < 2" class="h-44 flex items-center justify-center text-center px-6 bg-[#f4ece4] rounded-2xl border border-[#ede3d8]">
-                                <p class="text-[#6E665E] text-xs sm:text-sm font-medium">Noch nicht genug Noten für einen Verlauf — trag mindestens 2 Noten an unterschiedlichen Tagen in {{ selectedHalfYear }} ein.</p>
+                                <p class="text-[#6E665E] text-xs sm:text-sm font-medium">Mindestens 2 Noten an unterschiedlichen Tagen in {{ selectedHalfYear }} nötig.</p>
                             </div>
                             <div v-else class="h-64 sm:h-72 w-full relative z-10 rounded-2xl overflow-hidden" style="background: transparent;">
                                 <canvas id="yearTrendChart" style="background: transparent; width: 100%; height: 100%;"></canvas>
@@ -7353,8 +7351,8 @@
                                         <i data-lucide="swords" class="w-5 h-5"></i>
                                     </div>
                                     <div>
-                                        <h3 class="font-black text-[#1f1b16] text-base sm:text-lg font-['Epilogue']">Notenvergleich mit Freunden</h3>
-                                        <p class="text-xs text-[#6E665E] font-medium">Direktes Duell & Fachbereiche im Halbjahr {{ selectedHalfYear }}</p>
+                                        <h3 class="font-black text-[#1f1b16] text-base sm:text-lg font-['Epilogue']">Notenvergleich</h3>
+                                        <p class="text-xs text-[#6E665E] font-medium">Halbjahr {{ selectedHalfYear }}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-3 self-start sm:self-auto">
@@ -8523,7 +8521,6 @@
                     </div>
                     <div class="min-w-0">
                         <h2 class="text-xl sm:text-2xl font-black text-[#1f1b16] font-['Epilogue'] tracking-tight truncate">Einstellungen</h2>
-                        <p class="text-xs text-[#6E665E] font-medium truncate">Passe Schooly an deinen Schulalltag an</p>
                     </div>
                 </div>
 
@@ -8533,7 +8530,6 @@
                     <!-- 1. Dein Name -->
                     <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-2">
                         <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Dein Name</label>
-                        <p class="text-xs text-[#857e72] leading-normal">Damit dich die App persönlich auf der Startseite begrüßt.</p>
                         <input
                             type="text"
                             placeholder="z.B. Jonas"
@@ -8545,7 +8541,6 @@
                     <!-- 2. Aktuelle Klasse -->
                     <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-3">
                         <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Aktuelle Klasse</label>
-                        <p class="text-xs text-[#857e72] leading-normal">In welcher Klassenstufe bist du aktuell?</p>
                         <div class="grid grid-cols-4 gap-2 mt-1">
                             <button v-for="k in [5,6,7,8,9,10,11,12]" :key="k" type="button"
                                 @click="tempCurrentClass = k; tempGradeSystem = k >= 11 ? '15' : '6'"
@@ -8558,8 +8553,7 @@
 
                     <!-- 3. Abiturjahrgang (Oberstufe) -->
                     <div v-if="tempCurrentClass >= 11" class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-2">
-                        <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Abiturjahrgang / Startjahr</label>
-                        <p class="text-xs text-[#857e72] leading-normal">Startjahr der 11. Klasse zur Berechnung deiner Abiturhalbjahre.</p>
+                        <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Startjahr (Klasse 11)</label>
                         <input
                             type="number"
                             placeholder="z.B. 2025"
@@ -8571,7 +8565,7 @@
                     <!-- 4. Notensystem -->
                     <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-3">
                         <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Notensystem</label>
-                        <p class="text-xs text-[#857e72] leading-normal">Noten aus dem 0–15 System bleiben erhalten, wenn du wechselst.</p>
+                        <p class="text-xs text-[#857e72] leading-normal">Vorhandene Noten bleiben beim Wechsel erhalten.</p>
                         <div class="flex gap-2 bg-[#ede4dc] p-1.5 rounded-full border border-[#ded5c7] mt-1">
                             <button type="button" @click="tempGradeSystem = '15'"
                                 :class="tempGradeSystem === '15' ? 'bg-[#2d694c] text-white font-black shadow-xs' : 'text-[#6E665E] hover:text-[#1f1b16] font-bold'"
@@ -8588,7 +8582,6 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#825500] shrink-0"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
                             <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Wochenrückblick Wochentag</label>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">An welchem Tag soll dein Wochenrückblick bereitstehen?</p>
                         <div class="relative">
                             <button type="button" @click="isSettingsRecapDropdownOpen = !isSettingsRecapDropdownOpen; isSettingsStateDropdownOpen = false"
                                     :aria-expanded="isSettingsRecapDropdownOpen"
@@ -8656,7 +8649,6 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg>
                             <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Bundesland (Ferien &amp; Feiertage)</label>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">Wähle dein Bundesland, um Schulferien und Feiertage automatisch im Kalender zu markieren.</p>
                         <div class="relative">
                             <button type="button" @click="isSettingsStateDropdownOpen = !isSettingsStateDropdownOpen; isSettingsRecapDropdownOpen = false"
                                     :aria-expanded="isSettingsStateDropdownOpen"
@@ -8689,10 +8681,9 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 text-[#2d694c] shrink-0"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
                             <label class="text-xs font-black uppercase tracking-wider text-[#2d694c]">App installieren</label>
                         </div>
-                        <p class="text-xs text-[#524d44] leading-normal">Installiere Schooly als eigenständige App auf deinem Smartphone für schnellen Zugriff ohne Browserleiste.</p>
                         <button type="button" @click="closeModal('isAppSettingsModalOpen'); triggerInstall()" class="w-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-sm py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95 shadow-sm min-h-[46px]">
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                            <span>Schooly App installieren 📲</span>
+                            <span>Schooly installieren</span>
                         </button>
                     </div>
 
@@ -8702,10 +8693,8 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
                             <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">PDF-Export</label>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">Notenspiegel & Statistiken als PDF exportieren — du wählst, welche Halbjahre enthalten sein sollen.</p>
                         <button type="button" @click="openPdfExportModal" class="w-full bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors min-h-[44px]">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
-                            <span>PDF exportieren</span>
+                            <span>Notenspiegel exportieren</span>
                         </button>
                     </div>
 
@@ -8755,7 +8744,7 @@
                             </div>
                             <span v-if="isNativeAndroidWidgetApp" class="text-[11px] font-bold text-[#2d694c]">Android-App aktiv</span>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 7 Homescreen-Widgets (Notenschnitt, Klausur-Countdown, Offene Aufgaben, Offene Noten, Schnellzugriff, Stundenplan heute &amp; Schooly Cockpit) in der kostenlosen Android-App.</p>
+                        <p class="text-xs text-[#857e72] leading-normal">Verbindet deinen Account automatisch mit den 7 Homescreen-Widgets der Android-App.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="syncAndroidWidgetsNow(true)" :disabled="widgetSyncBusy"
                                     class="flex-1 min-w-[140px] bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-xs py-3 px-3 rounded-2xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50 min-h-[44px]">
@@ -8770,11 +8759,10 @@
 
                     <!-- Admin Konsole (für Admin-Konten) -->
                     <div v-if="isAdmin" class="bg-[#2d694c]/10 border border-[#2d694c]/20 p-5 rounded-2xl shadow-2xs space-y-2">
-                        <label class="text-xs font-black uppercase tracking-wider text-[#2d694c] block">Admin-Verwaltung 🔑</label>
-                        <p class="text-xs text-[#524d44] leading-normal">Erstelle & verwalte Einladungscodes für neue Schüler.</p>
+                        <label class="text-xs font-black uppercase tracking-wider text-[#2d694c] block">Admin-Verwaltung</label>
                         <button type="button" @click="closeModal('isAppSettingsModalOpen'); openAdminModal()" class="w-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-xs min-h-[44px]">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg>
-                            <span>Admin-Konsole öffnen 🔑</span>
+                            <span>Admin-Konsole öffnen</span>
                         </button>
                     </div>
 
@@ -8784,8 +8772,8 @@
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
                             <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Cloud-Synchronisation</label>
                         </div>
-                        <p class="text-xs text-[#857e72] leading-normal">
-                            {{ syncNeedsRelogin ? 'Deine Anmeldung ist abgelaufen. Melde dich kurz neu an, um Änderungen zwischen deinen Geräten abzugleichen.' : 'Gleiche Fächer, Noten, Aufgaben und Stundenplan sofort zwischen Laptop und Handy ab.' }}
+                        <p v-if="syncNeedsRelogin" class="text-xs text-[#857e72] leading-normal">
+                            Deine Anmeldung ist abgelaufen. Melde dich kurz neu an, um Änderungen abzugleichen.
                         </p>
                         <button v-if="syncNeedsRelogin" type="button" @click="closeModal('isAppSettingsModalOpen'); handleReloginPrompt()"
                                 class="w-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-black text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors min-h-[44px]">
@@ -8800,8 +8788,7 @@
 
                     <!-- 9. Abmelden (Logout) -->
                     <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-2">
-                        <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Abmelden</label>
-                        <p class="text-xs text-[#857e72] leading-normal">Melde dich aus deinem Schooly-Konto ab.</p>
+                        <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block">Konto</label>
                         <button type="button" @click="closeModal('isAppSettingsModalOpen'); handleLogout()" class="w-full bg-[#f4ede4] hover:bg-rose-50 text-rose-600 hover:text-rose-700 font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors min-h-[44px]">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                             <span>Abmelden</span>
@@ -8855,7 +8842,7 @@
                 <div class="py-5 space-y-4 overflow-y-auto max-h-[65vh] no-scrollbar">
                     <!-- App Icon & Header -->
                     <div class="flex items-center gap-3.5 p-3.5 bg-white rounded-2xl border border-[#ede3d8] shadow-2xs">
-                        <img src="/assets/aistudio/schooly_app_icon_7d45ac62.svg" alt="Schooly Icon" class="w-12 h-12 rounded-full border border-[#ede3d8] object-cover shadow-2xs shrink-0" />
+                        <img src="/assets/schooly_app_icon.svg?v=55" alt="Schooly Icon" class="w-12 h-12 rounded-2xl border border-[#ede3d8] bg-[#e1efd4] p-1.5 object-contain shadow-2xs shrink-0" />
                         <div>
                             <h3 class="font-black text-sm text-[#1f1b16]">Schooly Notenplaner</h3>
                             <p class="text-xs text-[#6E665E]">Schneller Zugriff direkt vom Startbildschirm</p>
@@ -11211,8 +11198,8 @@
                                 } else {
                                     new Notification(notifTitle, {
                                         body: notifBody,
-                                        icon: '/icon-192.png',
-                                        badge: '/badge-96.png',
+                                        icon: '/icon-192.png?v=55',
+                                        badge: '/badge-96.png?v=55',
                                         tag: 'sf-exam-' + dedupeKey
                                     });
                                 }
@@ -12831,8 +12818,8 @@
                                     if (reg && typeof reg.showNotification === 'function') {
                                         return reg.showNotification(title, {
                                             body,
-                                            icon: '/icon-192.png',
-                                            badge: '/badge-96.png',
+                                            icon: '/icon-192.png?v=55',
+                                            badge: '/badge-96.png?v=55',
                                             tag: payload?.data?.tag || 'schooly-fg-' + Date.now()
                                         });
                                     }
@@ -13901,21 +13888,30 @@
                 const hideSplash = (immediate = false) => {
                     if (splashHidden) return;
                     const splash = document.getElementById("splash");
-                    if (!splash) { splashHidden = true; return; }
+                    const root = document.documentElement;
+                    if (!splash) {
+                        splashHidden = true;
+                        root.classList.remove("splash-pending");
+                        return;
+                    }
                     const doFade = () => {
                         if (splashHidden) return;
                         splashHidden = true;
                         if (splashHideTimer) { clearTimeout(splashHideTimer); splashHideTimer = null; }
+                        root.classList.remove("splash-pending");
+                        root.classList.add("splash-ready");
                         splash.style.opacity = "0";
+                        splash.style.transform = "scale(1.03)";
                         splash.style.pointerEvents = "none";
-                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 220);
+                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 440);
+                        setTimeout(() => { root.classList.remove("splash-ready"); }, 600);
                     };
                     if (immediate) {
                         doFade();
                         return;
                     }
                     const startedAt = window.__splashStartAt || Date.now();
-                    const remainingMs = Math.max(0, 680 - (Date.now() - startedAt));
+                    const remainingMs = Math.max(0, 820 - (Date.now() - startedAt));
                     if (!splashHideTimer) {
                         splashHideTimer = setTimeout(doFade, remainingMs);
                     }
