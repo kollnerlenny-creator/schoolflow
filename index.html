@@ -19,7 +19,16 @@
                 );
                 if (isNativeAndroidSplash) {
                     window.__isNativeAndroidSplash = true;
-                    document.documentElement.classList.add('native-android-splash', 'native-splash-active');
+                    document.documentElement.classList.add('native-android-splash');
+                    var nativeSplashPending = true;
+                    try {
+                        if (typeof window.SchoolyAndroidWidget.isNativeSplashPending === 'function') {
+                            nativeSplashPending = !!window.SchoolyAndroidWidget.isNativeSplashPending();
+                        }
+                    } catch (_) {}
+                    if (nativeSplashPending && !window.__nativeSplashDismissed) {
+                        document.documentElement.classList.add('native-splash-active');
+                    }
                 }
                 if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.getSafeTopInsetPx === 'function') {
                     var safeTopPx = Number(window.SchoolyAndroidWidget.getSafeTopInsetPx()) || 0;
@@ -50,11 +59,8 @@
         #splash { background-color: var(--splash-bg); }
         html.native-android-splash #splash { display: none !important; }
         html.native-android-splash.splash-pending #app { opacity: 1 !important; transform: none !important; }
-        html.native-splash-active .schooly-app-stage,
-        html.native-splash-active .auth-screen {
+        html.native-splash-active #app {
             opacity: 0 !important;
-            transform: translate3d(0, 24px, 0) scale(0.98) !important;
-            will-change: transform, opacity;
         }
         html.native-splash-active .card-enter,
         html.native-splash-active .stats-card-enter,
@@ -69,10 +75,10 @@
         html.dark #splash .splash-status-text { color: rgba(126, 232, 178, 0.85); }
     </style>
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
-    <link rel="icon" type="image/svg+xml" href="/assets/schooly_app_icon.svg?v=55">
-    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=55">
-    <link rel="shortcut icon" href="/favicon.ico?v=55">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=55">
+    <link rel="icon" type="image/svg+xml" href="/assets/schooly_app_icon.svg?v=57">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=57">
+    <link rel="shortcut icon" href="/favicon.ico?v=57">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=57">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>schooly – Dein Schulalltag, endlich an einem Ort</title>
@@ -177,7 +183,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v92';
+        const CURRENT_BUILD = 'schooly-v93';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -1637,8 +1643,7 @@
             html.splash-pending .auth-screen,
             html.splash-ready .schooly-app-stage,
             html.splash-ready .auth-screen,
-            html.native-splash-active .schooly-app-stage,
-            html.native-splash-active .auth-screen,
+            html.native-splash-active #app,
             #splash {
                 transition: none !important;
                 opacity: 1 !important;
@@ -3096,7 +3101,10 @@
             }
         }, 3500);
 
-        // Failsafe 3: Splash & native-splash-active nur ausblenden, wenn Vue gemountet wurde (sonst Reload-Button sichtbar lassen)
+        // Failsafe 3: native-splash-active frühzeitig (max 2.4s) & Web-Splash spätestens nach 4.8s lösen
+        setTimeout(function() {
+            document.documentElement.classList.remove("native-splash-active");
+        }, 2400);
         setTimeout(function() {
             var sp = document.getElementById("splash");
             var root = document.documentElement;
@@ -14138,6 +14146,24 @@
                         nextTick(() => {
                             requestAnimationFrame(notifyNativeSplashReady);
                         });
+                        const stillPendingNativeSplash = (() => {
+                            try {
+                                if (window.__nativeSplashDismissed) return false;
+                                if (window.SchoolyAndroidWidget && typeof window.SchoolyAndroidWidget.isNativeSplashPending === 'function') {
+                                    return !!window.SchoolyAndroidWidget.isNativeSplashPending();
+                                }
+                            } catch (_) {}
+                            return true;
+                        })();
+                        if (!stillPendingNativeSplash) {
+                            window.__onNativeSplashDismissStart?.();
+                        } else {
+                            setTimeout(() => {
+                                if (document.documentElement.classList.contains('native-splash-active')) {
+                                    window.__onNativeSplashDismissStart?.();
+                                }
+                            }, 1350);
+                        }
                     } else {
                         // Logo-Zwinkern sauber ausspielen, dann direkt ausblenden
                         hideSplash(false);

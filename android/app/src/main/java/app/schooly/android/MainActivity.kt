@@ -207,6 +207,12 @@ class MainActivity : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pushSafeInsetsToWebView()
+                if (splashDismissed && view != null) {
+                    view.evaluateJavascript(
+                        "try{window.__nativeSplashDismissed=true;document.documentElement.classList.remove('native-splash-active');if(window.__onNativeSplashDismissStart)window.__onNativeSplashDismissStart();}catch(_){}",
+                        null
+                    )
+                }
                 if (url != null && url.startsWith("http", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
                     triedOfflineCacheFallback = false
                     view?.postDelayed({
@@ -378,14 +384,12 @@ class MainActivity : AppCompatActivity() {
         if (splashDismissed) return
         splashDismissed = true
         val overlay = splashOverlay ?: return
+        val revealJs = "try{window.__nativeSplashDismissed=true;document.documentElement.classList.remove('native-splash-active');if(window.__onNativeSplashDismissStart)window.__onNativeSplashDismissStart();}catch(_){}"
         overlay.postDelayed({
             if (::webView.isInitialized && !isFinishing && !isDestroyed) {
-                webView.evaluateJavascript(
-                    "window.__onNativeSplashDismissStart && window.__onNativeSplashDismissStart();",
-                    null
-                )
+                webView.evaluateJavascript(revealJs, null)
             }
-        }, 90L)
+        }, 65L)
         overlay.animate()
             .alpha(0f)
             .scaleX(1.035f)
@@ -393,6 +397,9 @@ class MainActivity : AppCompatActivity() {
             .setDuration(240L)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
+                if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                    webView.evaluateJavascript(revealJs, null)
+                }
                 overlay.stopAnimation()
                 (overlay.parent as? ViewGroup)?.removeView(overlay)
                 if (splashOverlay === overlay) {
@@ -506,6 +513,9 @@ class MainActivity : AppCompatActivity() {
     inner class SchoolyWidgetBridge {
         @JavascriptInterface
         fun isNativeAndroid(): Boolean = true
+
+        @JavascriptInterface
+        fun isNativeSplashPending(): Boolean = !splashDismissed
 
         @JavascriptInterface
         fun onWebAppReady() {
