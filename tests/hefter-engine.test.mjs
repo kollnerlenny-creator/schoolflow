@@ -4,6 +4,8 @@ import {
     A4_PAGE_WIDTH,
     A4_PAGE_HEIGHT,
     createHefterFolder,
+    buildDefaultSectionsForSubject,
+    applyScanFilterToImageData,
     createNotebookDoc,
     createNotePage,
     getPerfectInkPath,
@@ -13,6 +15,11 @@ import {
     resolveHefterAccess,
     createHefterLocalStore,
 } from '../src/hefter-engine.js';
+import {
+    uploadScanToDriveAppData,
+    downloadScanFromDriveAppData,
+    deleteScanFromDriveAppData,
+} from '../src/hefter-drive-sync.js';
 
 test('createNotebookDoc erzeugt sauberes A4-Blatt mit Standard-Vorlage', () => {
     const doc = createNotebookDoc({
@@ -35,6 +42,23 @@ test('createHefterFolder legt Register pro Fach mit Sortierung an', () => {
     assert.equal(folder.name, 'Genetik');
     assert.equal(folder.sortOrder, 2);
     assert.equal(folder.deleted, false);
+});
+
+test('buildDefaultSectionsForSubject erstellt Standard-Hefter-Bereiche ohne Duplikate', () => {
+    const first = buildDefaultSectionsForSubject({ subjectId: 'sub_math', existingFolders: [] });
+    assert.deepEqual(first.map((f) => f.name), ['Mitschriften', 'Übungsteil', 'Arbeitsblätter', 'Klausuren']);
+    const second = buildDefaultSectionsForSubject({ subjectId: 'sub_math', existingFolders: first.slice(0, 2) });
+    assert.deepEqual(second.map((f) => f.name), ['Arbeitsblätter', 'Klausuren']);
+});
+
+test('applyScanFilterToImageData hellt hellen Papierhintergrund auf und schärft Schrift im S/W Scan', () => {
+    const pixels = new Uint8ClampedArray([
+        210, 210, 200, 255, // helles Papier -> weiß
+        40, 40, 45, 255,    // dunkle Schrift -> dunkel
+    ]);
+    applyScanFilterToImageData(pixels, 'bw');
+    assert.equal(pixels[0], 255);
+    assert.ok(pixels[4] < 35);
 });
 
 test('getPerfectInkPath generiert flüssigen SVG-Pfad für Stift und Textmarker', () => {
@@ -128,4 +152,40 @@ test('createHefterLocalStore speichert und liest Offline-Dokumente deterministis
     const loaded = await store.getJson('folders_u1', []);
     assert.equal(loaded.length, 1);
     assert.equal(loaded[0].name, 'Physik');
+});
+
+test('Google Drive appDataFolder Upload, Download und Löschen arbeiten sauber', async () => {
+    const sampleDataUrl = 'data:image/jpeg;base64,' + Buffer.from('hello-scan').toString('base64');
+    const calls = [];
+    const mockFetch = async (url, opts = {}) => {
+        calls.push({ url, method: opts.method || 'GET' });
+        if (url.includes('spaces=appDataFolder')) {
+            return { ok: true, json: async () => ({ files: [] }) };
+        }
+        if (url.includes('uploadType=multipart')) {
+            return { ok: true, json: async () => ({ id: 'drv_123', name: 'scan.jpg' }) };
+        }
+        if (url.includes('alt=media')) {
+            return {
+                ok: true,
+                headers: { get: () => 'image/jpeg' },
+                arrayBuffer: async () => {
+                    const b = Buffer.from('hello-scan');
+                    return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+                },
+            };
+        }
+        if (opts.method === 'DELETE') {
+            return { ok: true, status: 204 };
+        }
+        return { ok: false, status: 404, text: async () => '' };
+    };
+
+    const up = await uploadScanToDriveAppData('tok_abc', { assetId: 'ast_1', dataUrl: sampleDataUrl }, mockFetch);
+    assert.equal(up.driveFileId, 'drv_123');
+    const dl = await downloadScanFromDriveAppData('tok_abc', { driveFileId: 'drv_123' }, mockFetch);
+    assert.equal(dl.dataUrl, sampleDataUrl);
+    const del = await deleteScanFromDriveAppData('tok_abc', { driveFileId: 'drv_123' }, mockFetch);
+    assert.equal(del, true);
+    assert.equal(calls.some((c) => c.method === 'DELETE'), true);
 });

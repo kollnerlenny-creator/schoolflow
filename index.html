@@ -128,6 +128,7 @@
     <link rel="modulepreload" href="/src/pending-grades-engine.js">
     <link rel="modulepreload" href="/src/smart-features-engine.js">
     <link rel="modulepreload" href="/src/hefter-engine.js">
+    <link rel="modulepreload" href="/src/hefter-drive-sync.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
@@ -3222,6 +3223,15 @@
                 linear-gradient(to bottom, transparent 78%, var(--hf-line-strong) 78%, var(--hf-line-strong) 80%, transparent 80%),
                 repeating-linear-gradient(to bottom, transparent 0px, transparent 9px, var(--hf-line) 9px, var(--hf-line) 10px);
         }
+        .hefter-paper-scan-sheet {
+            background-color: #ffffff !important;
+        }
+        html.dark .hefter-paper-scan-sheet {
+            background-color: #202522 !important;
+        }
+        html.dark .hefter-scan-bg {
+            filter: brightness(0.9) contrast(1.06);
+        }
 </style>
 </head>
 <body class="font-sans overflow-x-hidden antialiased pb-44 bg-[#f7f3eb] text-[#1f1b16]">
@@ -4414,6 +4424,11 @@
                                                 <span class="truncate">{{ nextExamCountdown.subject.name }}</span>
                                             </span>
                                             <a v-if="isSafeExternalUrl(nextExamCountdown.materialLink)" :href="nextExamCountdown.materialLink" target="_blank" rel="noopener noreferrer" @click.stop class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2d694c]/12 text-[#2d694c] hover:underline">Material ↗</a>
+                                            <button v-if="hasHefterAccess && nextExamCountdown.id && getLinkedNotebooksForTask(nextExamCountdown.id).length > 0"
+                                                    type="button" @click.stop="openLinkedNotebookForTask(nextExamCountdown)"
+                                                    class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#cf6500]/12 text-[#cf6500] hover:underline cursor-pointer">
+                                                Hefter ↗
+                                            </button>
                                         </div>
                                         <h3 class="text-sm sm:text-base font-bold text-[#1f1b16] font-['Epilogue'] truncate mt-0.5">{{ nextExamCountdown.title }}</h3>
                                     </div>
@@ -5339,6 +5354,11 @@
                                                     {{ t.type === 'Hausaufgabe' ? 'HA' : t.type }}
                                                 </span>
                                                 <a v-if="isSafeExternalUrl(t.materialLink)" :href="t.materialLink" target="_blank" rel="noopener noreferrer" @click.stop class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#2d694c]/12 text-[#2d694c] hover:underline shrink-0">Material ↗</a>
+                                                <button v-if="hasHefterAccess && !t.isGoogleEvent && getLinkedNotebooksForTask(t.id).length > 0"
+                                                        type="button" @click.stop="openLinkedNotebookForTask(t)"
+                                                        class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#cf6500]/12 text-[#cf6500] hover:underline shrink-0 cursor-pointer">
+                                                    Hefter ({{ getLinkedNotebooksForTask(t.id).length }}) ↗
+                                                </button>
                                             </div>
                                             <div v-if="t.type !== 'Hausaufgabe' && t.studyProgress > 0" class="flex items-center gap-2 mt-1.5">
                                                 <div class="w-20 h-1.5 rounded-full bg-[#ede4dc] overflow-hidden">
@@ -8253,13 +8273,20 @@
                                 </button>
                             </div>
 
-                            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0 flex-wrap">
                                 <span class="hidden lg:inline-block text-xs font-bold text-[#6E665E] px-3 py-1.5 rounded-full bg-[#efe8dc]/70 border border-[#ded5c7]/60">
                                     {{ hefterSyncStatusText }}
                                 </span>
                                 <button type="button" @click="toggleDarkMode" aria-label="Darstellungsmodus wechseln"
                                         class="schooly-header-capsule schooly-header-capsule-btn w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
                                     <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" @click="openWorksheetScanModal()"
+                                        title="Arbeitsblatt abfotografieren oder als Scan einfügen"
+                                        class="h-11 px-3.5 sm:px-4 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-black text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+                                    <i data-lucide="scan-line" class="w-4 h-4 text-[#2d694c]"></i>
+                                    <span class="hidden sm:inline">Arbeitsblatt scannen</span>
+                                    <span class="sm:hidden">Scan</span>
                                 </button>
                                 <button type="button" @click="openNewNotebookModal()"
                                         class="h-11 px-4 sm:px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 sm:gap-2 shadow-sm cursor-pointer active:scale-95 transition-all">
@@ -8270,12 +8297,28 @@
                             </div>
                         </div>
 
-                        <!-- Fach-Hefter Regal & Suche -->
+                        <!-- Fach-Hefter Regal, Übersicht auf einen Blick & Suche -->
                         <div class="glass-card rounded-[2rem] p-4 sm:p-6 border border-[#ded3c2] shadow-xs space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <h2 class="text-lg sm:text-xl font-black font-['Epilogue'] tracking-tight">Deine Fach-Hefter</h2>
-                                    <p class="text-xs font-semibold text-[#6E665E]">Handschrift mit Stift &amp; getippte Notizen auf einem Blatt — offline bereit.</p>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2.5 flex-wrap">
+                                        <h2 class="text-lg sm:text-xl font-black font-['Epilogue'] tracking-tight">Deine Fach-Hefter</h2>
+                                        <button type="button" @click="googleDriveConnected ? flushPendingDriveOps() : connectGoogleDrive()"
+                                                class="text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                                :class="googleDriveConnected ? 'text-[#2d694c]' : 'text-[#cf6500] hover:underline'">
+                                            <i data-lucide="cloud" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span v-if="googleDriveSyncing">Drive synchronisiert…</span>
+                                            <span v-else-if="googleDriveConnected && !googleDriveNeedsReconnect">Drive Scan-Sync aktiv</span>
+                                            <span v-else-if="googleDriveNeedsReconnect">Drive neu verbinden</span>
+                                            <span v-else>Drive Scan-Sync aktivieren</span>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs font-semibold text-[#6E665E] mt-0.5">
+                                        {{ hefterOverviewStats.totalDocs }} {{ hefterOverviewStats.totalDocs === 1 ? 'Blatt' : 'Blätter' }}
+                                        · {{ hefterOverviewStats.totalPages }} {{ hefterOverviewStats.totalPages === 1 ? 'Seite' : 'Seiten' }}
+                                        · {{ hefterOverviewStats.totalScans }} {{ hefterOverviewStats.totalScans === 1 ? 'Scan' : 'Scans' }}
+                                        · {{ hefterOverviewStats.folderCount }} {{ hefterOverviewStats.folderCount === 1 ? 'Bereich' : 'Bereiche' }}
+                                    </p>
                                 </div>
                                 <div class="relative w-full sm:w-64">
                                     <i data-lucide="search" class="w-4 h-4 text-[#6E665E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -8288,29 +8331,33 @@
                             <div class="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 no-main-swipe">
                                 <button v-for="binder in hefterBindersList" :key="binder.id" type="button"
                                         @click="selectHefterBinder(binder.id)"
-                                        class="group shrink-0 min-w-[148px] sm:min-w-[168px] text-left rounded-[1.35rem] p-3.5 border transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-2.5 relative overflow-hidden"
+                                        class="group shrink-0 min-w-[156px] sm:min-w-[178px] text-left rounded-[1.35rem] p-3.5 border transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-2.5 relative overflow-hidden"
                                         :class="hefterSelectedSubjectId === binder.id ? 'bg-[#fffdf8] border-[#2d694c] shadow-sm ring-2 ring-[#2d694c]/20' : 'bg-[#f4ece4]/70 border-[#ded5c7] hover:bg-[#faf6f0]'">
-                                    <span class="absolute left-0 top-0 bottom-0 w-2" :style="{ backgroundColor: binder.color || '#2d694c' }"></span>
-                                    <div class="pl-2 flex items-center justify-between gap-2">
-                                        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
-                                              :style="{ backgroundColor: binder.color || '#2d694c' }"
-                                              v-html="getSubjectIconSvg(binder.icon || 'book-open')">
-                                        </span>
-                                        <span class="text-xs font-black text-[#6E665E] tabular-nums">{{ binder.count }}</span>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
+                                                  :style="{ backgroundColor: binder.color || '#2d694c' }"
+                                                  v-html="getSubjectIconSvg(binder.icon || 'book-open')">
+                                            </span>
+                                            <span class="h-1.5 w-6 rounded-full opacity-80" :style="{ backgroundColor: binder.color || '#2d694c' }"></span>
+                                        </div>
+                                        <span class="text-xs font-black text-[#1f1b16] tabular-nums">{{ binder.count }} <span class="font-semibold text-[#6E665E]">Bl.</span></span>
                                     </div>
-                                    <div class="pl-2 min-w-0">
+                                    <div class="min-w-0">
                                         <p class="font-black text-sm truncate text-[#1f1b16]">{{ binder.name }}</p>
-                                        <p class="text-[11px] font-semibold text-[#6E665E] truncate">{{ binder.subtitle }}</p>
+                                        <p class="text-[11px] font-semibold text-[#6E665E] truncate">
+                                            {{ binder.pageCount }} {{ binder.pageCount === 1 ? 'Seite' : 'Seiten' }}<span v-if="binder.scanCount > 0"> · {{ binder.scanCount }} Scan</span><span v-else-if="binder.subtitle"> · {{ binder.subtitle }}</span>
+                                        </p>
                                     </div>
                                 </button>
                             </div>
 
-                            <!-- Register-Leiste (Unterordner im gewählten Hefter) -->
+                            <!-- Bereiche / Trennkarten im gewählten Hefter -->
                             <div class="flex items-center gap-2 overflow-x-auto pt-1 pb-1 no-main-swipe">
                                 <button type="button" @click="hefterSelectedFolderId = 'all'"
                                         class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all shrink-0"
                                         :class="hefterSelectedFolderId === 'all' ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
-                                    Alle Blätter ({{ hefterVisibleNotebooksAllFoldersCount }})
+                                    Alle Bereiche ({{ hefterVisibleNotebooksAllFoldersCount }})
                                 </button>
                                 <div v-for="fld in hefterFoldersForSelectedBinder" :key="fld.id"
                                      class="inline-flex items-center rounded-full shrink-0 transition-all"
@@ -8319,16 +8366,23 @@
                                             class="min-h-[38px] pl-3.5 pr-2 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
                                         <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: hefterSelectedFolderId === fld.id ? '#ffffff' : (fld.color || '#2d694c') }"></span>
                                         <span>{{ fld.name }}</span>
+                                        <span class="opacity-70 text-[11px] tabular-nums">({{ getHefterFolderDocCount(fld.id) }})</span>
                                     </button>
-                                    <button type="button" @click.stop="deleteHefterFolder(fld)" title="Register entfernen" aria-label="Register entfernen"
+                                    <button type="button" @click.stop="deleteHefterFolder(fld)" title="Bereich entfernen" aria-label="Bereich entfernen"
                                             class="w-7 h-7 mr-1 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 cursor-pointer">
                                         <i data-lucide="x" class="w-3 h-3"></i>
                                     </button>
                                 </div>
+                                <button v-if="hefterMissingPresetSectionsCount > 0" type="button" @click="createDefaultSectionsForSelectedBinder()"
+                                        title="Standard-Bereiche anlegen: Mitschriften, Übungsteil, Arbeitsblätter, Klausuren"
+                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#2d694c]/12 hover:bg-[#2d694c]/20 text-[#2d694c] text-xs font-black whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    <span>+ Standard-Bereiche</span>
+                                </button>
                                 <button type="button" @click="openNewFolderModal()"
                                         class="min-h-[38px] px-3.5 py-1.5 rounded-full border border-dashed border-[#b9ae9e] text-xs font-extrabold text-[#524d44] hover:border-[#2d694c] hover:text-[#2d694c] whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0">
                                     <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-                                    <span>Register</span>
+                                    <span>Bereich</span>
                                 </button>
                             </div>
                         </div>
@@ -8340,44 +8394,81 @@
                                 <i data-lucide="notebook-pen" class="w-8 h-8"></i>
                             </div>
                             <div class="space-y-1 max-w-md mx-auto">
-                                <h3 class="text-lg font-black font-['Epilogue']">Noch kein Blatt in diesem Register</h3>
+                                <h3 class="text-lg font-black font-['Epilogue']">Noch kein Blatt in diesem Bereich</h3>
                                 <p class="text-xs sm:text-sm font-semibold text-[#6E665E]">
-                                    Lege ein Kombiblatt an, um direkt mit Stift oder Tastatur loszulegen — auch komplett ohne Internet.
+                                    Lege ein Kombiblatt an oder scanne ein Arbeitsblatt ab — sofort bereit auf Handy &amp; Laptop.
                                 </p>
                             </div>
-                            <button type="button" @click="openNewNotebookModal()"
-                                    class="min-h-[46px] px-6 py-3 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95 transition-all inline-flex items-center gap-2">
-                                <i data-lucide="plus" class="w-4 h-4"></i>
-                                <span>Erstes Kombiblatt erstellen</span>
-                            </button>
+                            <div class="flex items-center justify-center gap-2.5 flex-wrap">
+                                <button type="button" @click="openNewNotebookModal()"
+                                        class="min-h-[46px] px-6 py-3 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95 transition-all inline-flex items-center gap-2">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Erstes Kombiblatt</span>
+                                </button>
+                                <button type="button" @click="openWorksheetScanModal()"
+                                        class="min-h-[46px] px-5 py-3 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-black text-xs uppercase tracking-wider cursor-pointer active:scale-95 transition-all inline-flex items-center gap-2">
+                                    <i data-lucide="scan-line" class="w-4 h-4 text-[#2d694c]"></i>
+                                    <span>Arbeitsblatt scannen</span>
+                                </button>
+                            </div>
                         </div>
 
                         <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             <div v-for="docItem in hefterFilteredNotebooks" :key="docItem.id"
                                  @click="openNotebook(docItem)"
-                                 class="group glass-card rounded-[1.75rem] p-4 border border-[#ded3c2] hover:border-[#2d694c]/50 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3.5 relative">
+                                 class="group glass-card rounded-[1.75rem] p-4 border border-[#ded3c2] hover:border-[#2d694c]/50 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3 relative">
                                 <div class="flex items-start gap-3.5">
-                                    <!-- Mini Papier-Vorschau -->
-                                    <div class="w-16 h-22 rounded-xl border border-[#ded3c2] bg-[#fffdf8] hefter-paper-thumb shrink-0 relative overflow-hidden shadow-2xs"
-                                         :class="'tpl-' + (docItem.paperTemplate || 'lined')">
-                                        <span class="absolute left-0 top-0 bottom-0 w-1.5" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                    <!-- Live Mini-Vorschau (Papiermuster / Scan + Handschrift-Vektoren + Textzeilen) -->
+                                    <div class="w-[74px] h-[104px] rounded-xl border border-[#ded3c2] bg-[#fffdf8] hefter-paper-thumb shrink-0 relative overflow-hidden shadow-2xs"
+                                         :class="'tpl-' + getDocFirstPageTemplate(docItem)">
+                                        <span class="absolute top-0 left-0 right-0 h-1.5 z-20" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                        <img v-if="getDocPreviewScanUrl(docItem)" :src="getDocPreviewScanUrl(docItem)"
+                                             alt="" class="absolute inset-0 w-full h-full object-cover opacity-90 pointer-events-none" />
+                                        <svg v-if="getDocPreviewStrokes(docItem).length > 0"
+                                             :viewBox="'0 0 ' + (docItem.pages?.[0]?.width || 1000) + ' ' + (docItem.pages?.[0]?.height || 1414)"
+                                             class="absolute inset-0 w-full h-full pointer-events-none z-10">
+                                            <path v-for="st in getDocPreviewStrokes(docItem)" :key="st.id"
+                                                  :d="st.pathData || computeStrokeSvgPath(st)"
+                                                  :fill="resolveHefterInkColor(st)"
+                                                  :fill-opacity="st.tool === 'highlighter' ? 0.36 : 1" />
+                                        </svg>
+                                        <div v-if="getDocPreviewTextSnippet(docItem)"
+                                             class="absolute inset-x-1.5 top-2.5 text-[7px] leading-[1.25] font-bold text-[#1f1b16]/75 line-clamp-5 pointer-events-none z-10">
+                                            {{ getDocPreviewTextSnippet(docItem) }}
+                                        </div>
+                                        <span v-if="getDocPageCountLabel(docItem) > 1"
+                                              class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-[#1f1b16]/75 text-white text-[9px] font-black tabular-nums z-20">
+                                            {{ getDocPageCountLabel(docItem) }}S
+                                        </span>
                                     </div>
+
                                     <div class="min-w-0 flex-1 space-y-1">
-                                        <div class="flex items-start justify-between gap-2">
+                                        <div class="flex items-start justify-between gap-1.5">
                                             <h3 class="font-black text-base text-[#1f1b16] font-['Epilogue'] leading-snug line-clamp-2 group-hover:text-[#2d694c] transition-colors">
                                                 {{ docItem.title }}
                                             </h3>
-                                            <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen" title="Blatt löschen"
-                                                    class="w-9 h-9 rounded-xl bg-rose-500/8 hover:bg-rose-500/18 text-rose-600 flex items-center justify-center shrink-0 cursor-pointer active:scale-95">
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <button type="button" @click.stop="openMoveNotebookModal(docItem)" aria-label="Verschieben oder verknüpfen" title="Bereich / Termin zuordnen"
+                                                        class="w-8 h-8 rounded-xl bg-[#efe8dc]/80 hover:bg-[#e5dccd] text-[#524d44] flex items-center justify-center cursor-pointer active:scale-95">
+                                                    <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen" title="Blatt löschen"
+                                                        class="w-8 h-8 rounded-xl bg-rose-500/8 hover:bg-rose-500/18 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
                                         </div>
                                         <p class="text-xs font-bold text-[#6E665E] truncate">
+                                            <span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
                                             {{ getHefterBinderName(docItem.subjectId) }}
                                             <span v-if="getHefterFolderName(docItem.folderId)"> · {{ getHefterFolderName(docItem.folderId) }}</span>
                                         </p>
-                                        <p class="text-[11px] font-semibold text-[#857e72]">
-                                            {{ getHefterTemplateLabel(docItem.paperTemplate) }} · {{ (docItem.pages || []).length }} {{ (docItem.pages || []).length === 1 ? 'Seite' : 'Seiten' }}
+                                        <p class="text-[11px] font-semibold text-[#857e72] truncate">
+                                            {{ getDocTemplatesSummary(docItem) }} · {{ getDocPageCountLabel(docItem) }} {{ getDocPageCountLabel(docItem) === 1 ? 'Seite' : 'Seiten' }}<span v-if="getDocScanCount(docItem) > 0"> · {{ getDocScanCount(docItem) }} Scan</span>
+                                        </p>
+                                        <p v-if="docItem.taskId && getLinkedTaskLabel(docItem.taskId)"
+                                           class="text-[11px] font-extrabold text-[#cf6500] truncate">
+                                            Termin: {{ getLinkedTaskLabel(docItem.taskId) }}
                                         </p>
                                     </div>
                                 </div>
@@ -8389,7 +8480,7 @@
                         </div>
                     </div>
 
-                    <!-- B. KOMBIBLATT EDITOR (Handschrift + Getipptes + Multi-Page A4) -->
+                    <!-- B. KOMBIBLATT EDITOR (Handschrift + Getipptes + Scans + Gemischte Blattstile) -->
                     <div v-else class="space-y-3 sm:space-y-4">
                         <!-- Sticky Top Focus Bar -->
                         <div class="sticky top-2 z-40 liquid-dock rounded-[1.5rem] px-2.5 sm:px-4 py-2 border border-[#ded3c2]/80 shadow-md flex items-center justify-between gap-2 flex-wrap">
@@ -8399,9 +8490,15 @@
                                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                                     <span class="hidden sm:inline">Hefter</span>
                                 </button>
-                                <input type="text" v-model="activeNotebook.title" @blur="commitActiveNotebookTitle" @keyup.enter="$event.target.blur()"
-                                       maxlength="90" aria-label="Titel des Blatts"
-                                       class="hefter-tb-input hefter-title-input min-w-[110px] flex-1 bg-transparent font-['Epilogue'] font-black text-sm sm:text-base text-[#1f1b16] outline-none border-b border-transparent focus:border-[#2d694c] py-1 px-1 truncate" />
+                                <div class="min-w-0 flex-1">
+                                    <input type="text" v-model="activeNotebook.title" @blur="commitActiveNotebookTitle" @keyup.enter="$event.target.blur()"
+                                           maxlength="90" aria-label="Titel des Blatts"
+                                           class="hefter-tb-input hefter-title-input w-full bg-transparent font-['Epilogue'] font-black text-sm sm:text-base text-[#1f1b16] outline-none border-b border-transparent focus:border-[#2d694c] py-0.5 px-1 truncate" />
+                                    <p v-if="activeNotebook.taskId && getLinkedTaskLabel(activeNotebook.taskId)"
+                                       class="text-[10px] font-extrabold text-[#cf6500] px-1 truncate">
+                                        Verknüpft: {{ getLinkedTaskLabel(activeNotebook.taskId) }}
+                                    </p>
+                                </div>
                             </div>
 
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -8410,12 +8507,12 @@
                                 </span>
                                 <button type="button" @click="undoHefterAction()" :disabled="hefterUndoStack.length === 0"
                                         title="Rückgängig" aria-label="Rückgängig"
-                                        class="w-11 h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
+                                        class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
                                     <i data-lucide="undo-2" class="w-4 h-4"></i>
                                 </button>
                                 <button type="button" @click="redoHefterAction()" :disabled="hefterRedoStack.length === 0"
                                         title="Wiederherstellen" aria-label="Wiederherstellen"
-                                        class="w-11 h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
+                                        class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
                                     <i data-lucide="redo-2" class="w-4 h-4"></i>
                                 </button>
 
@@ -8428,8 +8525,20 @@
                                             class="w-9 h-10 rounded-xl hover:bg-black/5 flex items-center justify-center font-black cursor-pointer">+</button>
                                 </div>
 
+                                <button type="button" @click="openMoveNotebookModal(activeNotebook)" title="Bereich oder Termin zuordnen" aria-label="Bereich oder Termin zuordnen"
+                                        class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer active:scale-95">
+                                    <i data-lucide="folder-cog" class="w-4 h-4"></i>
+                                </button>
+
+                                <button type="button" @click="openWorksheetScanModal({ targetNotebookId: activeNotebook.id })"
+                                        title="Arbeitsblatt als neue Seite scannen"
+                                        class="h-10 sm:h-11 px-3 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] text-[#1f1b16] font-black text-xs flex items-center gap-1.5 cursor-pointer active:scale-95">
+                                    <i data-lucide="scan-line" class="w-4 h-4 text-[#2d694c]"></i>
+                                    <span class="hidden sm:inline">+ Scan</span>
+                                </button>
+
                                 <button type="button" @click="addPageToActiveNotebook()"
-                                        class="h-11 px-3 sm:px-3.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs">
+                                        class="h-10 sm:h-11 px-3 sm:px-3.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs">
                                     <i data-lucide="file-plus-2" class="w-4 h-4"></i>
                                     <span class="hidden sm:inline">Seite</span>
                                 </button>
@@ -8450,7 +8559,7 @@
                                         <!-- Logische A4-Arbeitsfläche (1000 x 1414) -->
                                         <div class="hefter-paper-sheet relative rounded-2xl overflow-hidden"
                                              :class="[
-                                                 'hefter-paper-' + (page.template || activeNotebook.paperTemplate || 'lined'),
+                                                 page.backgroundType === 'scan' ? 'hefter-paper-scan-sheet' : ('hefter-paper-' + (page.template || activeNotebook.paperTemplate || 'lined')),
                                                  (hefterTool === 'hand' || hefterPenOnlyMode) ? 'hefter-canvas-scroll' : 'hefter-canvas-draw'
                                              ]"
                                              :style="{
@@ -8463,6 +8572,32 @@
                                              @pointermove="onHefterPagePointerMove(page, $event)"
                                              @pointerup="onHefterPagePointerUp(page, $event)"
                                              @pointercancel="onHefterPagePointerCancel($event)">
+
+                                            <!-- Ebene 0: Gesperrter Arbeitsblatt-Scan Hintergrund (falls vorhanden) -->
+                                            <template v-if="page.backgroundType === 'scan'">
+                                                <img v-if="page.backgroundAssetId && hefterScanUrlCache[page.backgroundAssetId]"
+                                                     :src="hefterScanUrlCache[page.backgroundAssetId]"
+                                                     alt="Gescanntes Arbeitsblatt"
+                                                     draggable="false"
+                                                     class="hefter-scan-bg absolute inset-0 w-full h-full object-contain pointer-events-none select-none" />
+                                                <div v-else
+                                                     @pointerdown.stop
+                                                     class="absolute inset-0 flex flex-col items-center justify-center gap-4 p-10 text-center bg-[#f4ece4]/60">
+                                                    <div class="w-16 h-16 rounded-3xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center">
+                                                        <i data-lucide="cloud-download" class="w-8 h-8"></i>
+                                                    </div>
+                                                    <div class="space-y-1 max-w-sm">
+                                                        <p class="text-xl font-black text-[#1f1b16]">Arbeitsblatt-Scan wird synchronisiert</p>
+                                                        <p class="text-sm font-semibold text-[#6E665E]">
+                                                            Falls der Scan auf dem Handy aufgenommen wurde, verbinde Google Drive kurz, um ihn auf dieses Gerät zu laden.
+                                                        </p>
+                                                    </div>
+                                                    <button type="button" @click.stop="googleDriveConnected && !googleDriveNeedsReconnect ? hydrateDriveScansForNotebook(activeNotebook) : connectGoogleDrive()"
+                                                            class="px-6 py-3 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-sm cursor-pointer shadow-sm">
+                                                        {{ googleDriveSyncing ? 'Lade Scan…' : 'Scan aus Google Drive laden' }}
+                                                    </button>
+                                                </div>
+                                            </template>
 
                                             <!-- Ebene 1: Vektor-Handschrift (Highlighter + Tinte + Live-Strich) -->
                                             <svg :viewBox="'0 0 ' + (page.width || 1000) + ' ' + (page.height || 1414)"
@@ -8565,14 +8700,52 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="mt-2 flex items-center gap-3 text-[11px] font-bold text-[#6E665E]">
-                                        <span>Seite {{ pIdx + 1 }}</span>
-                                        <span v-if="(activeNotebook.pages || []).length > 1">·</span>
+                                    <!-- Seiten-Fußzeile: Blattstil pro Seite wechseln + Scan-Aktionen -->
+                                    <div class="mt-2.5 flex items-center justify-center gap-2 flex-wrap text-[11px] font-bold text-[#6E665E]">
+                                        <span class="font-black text-[#1f1b16]">Seite {{ pIdx + 1 }}</span>
+                                        <span>·</span>
+                                        <template v-if="page.backgroundType !== 'scan'">
+                                            <div class="inline-flex items-center gap-1 rounded-full bg-[#efe8dc]/80 border border-[#ded5c7] p-0.5">
+                                                <button v-for="tpl in HEFTER_PAPER_TEMPLATES" :key="tpl.id" type="button"
+                                                        @click="setPageTemplate(page, tpl.id)"
+                                                        class="px-2.5 py-1 rounded-full text-[10px] font-black cursor-pointer transition-colors"
+                                                        :class="(page.template || activeNotebook.paperTemplate || 'lined') === tpl.id ? 'bg-[#2d694c] text-white' : 'text-[#524d44] hover:bg-black/5'">
+                                                    {{ tpl.label }}
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <template v-else>
+                                            <span class="px-2.5 py-1 rounded-full bg-[#2d694c]/12 text-[#2d694c] text-[10px] font-black">Arbeitsblatt-Scan (gesperrt)</span>
+                                            <button type="button" @click="convertScanPageToPaper(page)"
+                                                    class="px-2.5 py-1 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] text-[#524d44] text-[10px] font-black cursor-pointer">
+                                                Scan entfernen
+                                            </button>
+                                        </template>
+                                        <button type="button" @click="openWorksheetScanModal({ targetNotebookId: activeNotebook.id, targetPageId: page.id })"
+                                                class="px-2.5 py-1 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] text-[#524d44] text-[10px] font-black cursor-pointer inline-flex items-center gap-1">
+                                            <i data-lucide="scan-line" class="w-3 h-3 text-[#2d694c]"></i>
+                                            <span>{{ page.backgroundType === 'scan' ? 'Scan ersetzen' : 'Scan drauf' }}</span>
+                                        </button>
                                         <button v-if="(activeNotebook.pages || []).length > 1" type="button" @click="deletePageFromActiveNotebook(page.id)"
-                                                class="text-rose-600 hover:underline cursor-pointer">
-                                            Seite entfernen
+                                                class="text-rose-600 hover:underline cursor-pointer px-1">
+                                            Entfernen
                                         </button>
                                     </div>
+                                </div>
+
+                                <!-- Schnell-Leiste für neue Seiten mit freier Blattstil-Wahl -->
+                                <div class="mt-2 pb-24 flex items-center justify-center gap-2 flex-wrap">
+                                    <span class="text-xs font-bold text-[#6E665E]">Neue Seite anfügen:</span>
+                                    <button v-for="tpl in HEFTER_PAPER_TEMPLATES" :key="'add-' + tpl.id" type="button"
+                                            @click="addPageToActiveNotebook(tpl.id)"
+                                            class="px-3.5 py-2 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] text-xs font-black cursor-pointer active:scale-95 transition-all">
+                                        + {{ tpl.label }}
+                                    </button>
+                                    <button type="button" @click="openWorksheetScanModal({ targetNotebookId: activeNotebook.id })"
+                                            class="px-3.5 py-2 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white text-xs font-black cursor-pointer active:scale-95 transition-all inline-flex items-center gap-1.5">
+                                        <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+                                        <span>+ Arbeitsblatt scannen</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -8966,6 +9139,32 @@
                             </div>
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="text-[#2d694c] shrink-0"><path d="m9 18 6-6-6-6"/></svg>
                         </button>
+
+                        <template v-if="hasHefterAccess">
+                            <button type="button" @click="closeModal('isQuickAddModalOpen'); switchWorkspace('hefter'); openNewNotebookModal()"
+                                    class="w-full p-4 rounded-[1.5rem] bg-white hover:bg-[#f4ece4] border border-[#ede3d8] flex items-center gap-3.5 text-left transition-all cursor-pointer active:scale-[0.985] shadow-2xs">
+                                <div class="w-11 h-11 rounded-2xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                    <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-black text-[#1f1b16] font-['Epilogue']">Neues Kombiblatt</p>
+                                    <p class="text-xs text-[#6E665E] font-medium mt-0.5">Handschrift &amp; getippte Notizen im Hefter anlegen</p>
+                                </div>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="text-[#2d694c] shrink-0"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+
+                            <button type="button" @click="closeModal('isQuickAddModalOpen'); switchWorkspace('hefter'); openWorksheetScanModal()"
+                                    class="w-full p-4 rounded-[1.5rem] bg-white hover:bg-[#f4ece4] border border-[#ede3d8] flex items-center gap-3.5 text-left transition-all cursor-pointer active:scale-[0.985] shadow-2xs">
+                                <div class="w-11 h-11 rounded-2xl bg-[#fed8b1]/60 text-[#cf6500] flex items-center justify-center shrink-0">
+                                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-black text-[#1f1b16] font-['Epilogue']">Arbeitsblatt scannen</p>
+                                    <p class="text-xs text-[#6E665E] font-medium mt-0.5">Foto machen oder Dokument direkt im Hefter bearbeiten</p>
+                                </div>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="text-[#2d694c] shrink-0"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -9489,6 +9688,33 @@
                         </div>
                     </div>
 
+                    <div v-if="hasHefterAccess" class="bg-black/20 border border-white/5 p-4 rounded-3xl space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase text-slate-400">Digitaler Hefter (Blatt verknüpfen)</span>
+                            <button v-if="taskForm.linkedNotebookId" type="button" @click="openLinkedNotebookById(taskForm.linkedNotebookId)"
+                                    class="px-3 py-1 rounded-full bg-[#2d694c]/25 hover:bg-[#2d694c]/40 text-[11px] font-black text-emerald-300 cursor-pointer">
+                                Blatt öffnen →
+                            </button>
+                        </div>
+                        <select v-model="taskForm.linkedNotebookId"
+                                class="w-full bg-black/20 border border-white/5 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-white modal-input cursor-pointer">
+                            <option value="">Kein Hefter-Blatt verknüpft</option>
+                            <option v-for="docItem in hefterNotebooksForTaskSelect" :key="docItem.id" :value="docItem.id">
+                                {{ getHefterBinderName(docItem.subjectId) }} — {{ docItem.title }}
+                            </option>
+                        </select>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" @click="createLinkedNotebookFromTaskForm('note')"
+                                    class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-black text-white cursor-pointer">
+                                + Neues Blatt anlegen
+                            </button>
+                            <button type="button" @click="createLinkedNotebookFromTaskForm('scan')"
+                                    class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-[#2d694c]/30 hover:bg-[#2d694c]/45 text-[11px] font-black text-emerald-200 cursor-pointer">
+                                Arbeitsblatt scannen
+                            </button>
+                        </div>
+                    </div>
+
                     <div>
                         <label class="text-xs font-bold uppercase text-slate-400 ml-1 block mb-2">Material- / Aufgaben-Link (optional)</label>
                         <input type="url" v-model="taskForm.materialLink" placeholder="https://..." class="w-full bg-black/20 border border-white/5 px-4 py-3.5 rounded-2xl font-semibold text-sm text-white placeholder:text-slate-600 modal-input mb-4" />
@@ -9912,6 +10138,33 @@
                             <span>{{ googleCalendarSyncing ? 'Verbinde...' : 'Mit Google Kalender verbinden' }}</span>
                         </button>
                         <p v-if="googleCalendarError" class="text-xs text-rose-600 font-semibold">{{ googleCalendarError }}</p>
+                    </div>
+
+                    <!-- 8a. Google Drive (Arbeitsblatt-Scans im Hefter) -->
+                    <div v-if="hasHefterAccess" class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <i data-lucide="cloud" class="w-4.5 h-4.5 text-[#2d694c] shrink-0"></i>
+                            <label class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Google Drive Scan-Sync</label>
+                        </div>
+                        <p class="text-xs text-[#857e72] leading-normal">Speichert gescannte Arbeitsblätter verschlüsselt im versteckten App-Ordner deines Google Drive, sodass Handy-Scans direkt auf deinem Laptop erscheinen.</p>
+                        <div v-if="googleDriveConnected" class="flex items-center justify-between bg-[#fcfaf6] border border-[#ede3d8] rounded-xl p-3 gap-2 flex-wrap">
+                            <span class="flex items-center gap-2 text-xs font-bold text-emerald-700">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                                <span>{{ googleDriveNeedsReconnect ? 'Sitzung neu bestätigen' : 'Verbunden (App-Ordner)' }}</span>
+                            </span>
+                            <div class="flex items-center gap-3">
+                                <button type="button" @click="googleDriveNeedsReconnect ? connectGoogleDrive() : flushPendingDriveOps()" :disabled="googleDriveSyncing"
+                                        class="text-xs font-bold text-[#2d694c] hover:underline cursor-pointer disabled:opacity-50">
+                                    {{ googleDriveSyncing ? '...' : (googleDriveNeedsReconnect ? 'Freigabe erneuern' : 'Synchronisieren') }}
+                                </button>
+                                <button type="button" @click="disconnectGoogleDrive" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Trennen</button>
+                            </div>
+                        </div>
+                        <button v-else type="button" @click="connectGoogleDrive" :disabled="googleDriveSyncing"
+                                class="w-full bg-[#f4ede4] hover:bg-[#eae0d5] text-[#1f1b16] font-bold text-sm py-3 rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60 min-h-[44px]">
+                            <span>{{ googleDriveSyncing ? 'Verbinde...' : 'Mit Google Drive verbinden' }}</span>
+                        </button>
+                        <p v-if="googleDriveError" class="text-xs text-rose-600 font-semibold">{{ googleDriveError }}</p>
                     </div>
 
                     <!-- 8b. Android Homescreen-Widgets -->
@@ -10889,7 +11142,7 @@
                         </div>
 
                         <div class="space-y-2">
-                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Papiervorlage</label>
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Papiervorlage (Startseite)</label>
                             <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
                                 <button v-for="tpl in HEFTER_PAPER_TEMPLATES" :key="tpl.id" type="button"
                                         @click="newNotebookForm.paperTemplate = tpl.id"
@@ -10899,6 +11152,17 @@
                                     <span class="text-[11px] font-black text-[#1f1b16]">{{ tpl.label }}</span>
                                 </button>
                             </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Mit Aufgabe / Klausur verknüpfen (optional)</label>
+                            <select v-model="newNotebookForm.taskId"
+                                    class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                <option value="">Keine Verknüpfung</option>
+                                <option v-for="t in hefterLinkableTasksList" :key="t.id" :value="t.id">
+                                    {{ getSubjectNameById(t.subjectId) }} · {{ t.title }} ({{ formatDate(t.date) }})
+                                </option>
+                            </select>
                         </div>
                     </div>
 
@@ -10916,21 +11180,32 @@
             </div>
         </transition>
 
-        <!-- MODAL: NEUES REGISTER IM HEFTER -->
+        <!-- MODAL: NEUER BEREICH / TRENNKARTE IM HEFTER -->
         <transition name="morph-dialog">
             <div v-if="isNewFolderModalOpen" data-modal="isNewFolderModalOpen" @click.self="closeModal('isNewFolderModalOpen')" class="fixed inset-0 z-[99989] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
                 <div class="morph-dialog-card glass-card w-full max-w-sm p-6 space-y-5 border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
                     <div class="flex items-center justify-between gap-2 border-b border-[#ede3d8] pb-3">
-                        <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue']">Neues Register</h2>
+                        <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue']">Neuer Bereich</h2>
                         <button type="button" @click="closeModal('isNewFolderModalOpen')" aria-label="Schließen"
                                 class="w-9 h-9 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
                     </div>
                     <div class="space-y-3">
-                        <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Name des Registers</label>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-[#6E665E] mb-2">Schnellwahl</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button v-for="preset in HEFTER_SECTION_PRESETS" :key="preset.kind" type="button"
+                                        @click="newFolderForm.name = preset.name; newFolderForm.color = preset.color; newFolderForm.sectionKind = preset.kind"
+                                        class="px-3 py-1.5 rounded-full text-xs font-extrabold border cursor-pointer transition-all"
+                                        :class="newFolderForm.name === preset.name ? 'bg-[#2d694c] text-white border-[#2d694c]' : 'bg-[#efe8dc] text-[#524d44] border-[#ded5c7] hover:bg-[#e5dccd]'">
+                                    {{ preset.name }}
+                                </button>
+                            </div>
+                        </div>
+                        <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block pt-1">Name des Bereichs</label>
                         <input type="text" v-model="newFolderForm.name" maxlength="50" @keyup.enter="createFolderFromModal"
-                               placeholder="z. B. Hausaufgaben, Klausuren, Skript"
+                               placeholder="z. B. Übungsteil, Klausuren, Skript"
                                class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-3 text-sm font-bold text-[#1f1b16] outline-none focus:border-[#2d694c]" />
                         <div class="flex items-center gap-2 pt-1">
                             <button v-for="c in ['#2d694c', '#cf6500', '#1d4ed8', '#dc2626', '#7c3aed']" :key="c" type="button"
@@ -10954,6 +11229,186 @@
             </div>
         </transition>
 
+        <!-- MODAL: KOMBIBLATT ORGANISIEREN / VERSCHIEBEN / VERKNÜPFEN -->
+        <transition name="morph-dialog">
+            <div v-if="isMoveNotebookModalOpen" data-modal="isMoveNotebookModalOpen" @click.self="closeModal('isMoveNotebookModalOpen')" class="fixed inset-0 z-[99989] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+                <div class="morph-dialog-card glass-card w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
+                    <div class="flex items-center justify-between gap-2 border-b border-[#ede3d8] pb-3">
+                        <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue']">Blatt einordnen</h2>
+                        <button type="button" @click="closeModal('isMoveNotebookModalOpen')" aria-label="Schließen"
+                                class="w-9 h-9 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-3.5">
+                        <div class="space-y-1">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Titel</label>
+                            <input type="text" v-model="moveNotebookForm.title" maxlength="90"
+                                   class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-2.5 text-sm font-bold text-[#1f1b16] outline-none focus:border-[#2d694c]" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Hefter / Fach</label>
+                                <select v-model="moveNotebookForm.subjectId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="__general__">Allgemeiner Hefter</option>
+                                    <option v-for="s in sortedSubjectsList" :key="s.id" :value="s.id">{{ s.name }}</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Bereich</label>
+                                <select v-model="moveNotebookForm.folderId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="">Ohne Bereich</option>
+                                    <option v-for="fld in hefterFoldersForMoveSubject" :key="fld.id" :value="fld.id">{{ fld.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Verknüpfte Aufgabe / Klausur</label>
+                            <select v-model="moveNotebookForm.taskId"
+                                    class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                <option value="">Keine Verknüpfung</option>
+                                <option v-for="t in hefterLinkableTasksList" :key="t.id" :value="t.id">
+                                    {{ getSubjectNameById(t.subjectId) }} · {{ t.title }} ({{ formatDate(t.date) }})
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 pt-2">
+                        <button type="button" @click="closeModal('isMoveNotebookModalOpen')"
+                                class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-[#efe8dc] font-bold text-xs uppercase cursor-pointer">
+                            Abbrechen
+                        </button>
+                        <button type="button" @click="saveMoveNotebookModal"
+                                class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase cursor-pointer">
+                            Speichern
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- MODAL: ARBEITSBLATT SCANNEN & EINFÜGEN -->
+        <transition name="morph-dialog">
+            <div v-if="isWorksheetScanModalOpen" data-modal="isWorksheetScanModalOpen" @click.self="closeModal('isWorksheetScanModalOpen')" class="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+                <div class="morph-dialog-card glass-card w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
+                    <div class="flex items-center justify-between gap-3 border-b border-[#ede3d8] pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-2xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                <i data-lucide="scan-line" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] leading-tight">Arbeitsblatt scannen</h2>
+                                <p class="text-[11px] font-semibold text-[#6E665E]">
+                                    {{ worksheetScanForm.targetNotebookId ? 'Als Seite ins geöffnete Blatt einfügen' : 'Neues Kombiblatt mit gescanntem Arbeitsblatt' }}
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" @click="closeModal('isWorksheetScanModalOpen')" aria-label="Schließen"
+                                class="w-9 h-9 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <input type="file" ref="worksheetCameraInput" accept="image/*" capture="environment" @change="handleWorksheetScanFileSelected" class="hidden" />
+                    <input type="file" ref="worksheetGalleryInput" accept="image/*" @change="handleWorksheetScanFileSelected" class="hidden" />
+
+                    <!-- Foto aufnehmen oder auswählen -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" @click="$refs.worksheetCameraInput && $refs.worksheetCameraInput.click()"
+                                class="min-h-[46px] py-2.5 px-3 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            <span>Kamera / Foto</span>
+                        </button>
+                        <button type="button" @click="$refs.worksheetGalleryInput && $refs.worksheetGalleryInput.click()"
+                                class="min-h-[46px] py-2.5 px-3 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-black text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                            <i data-lucide="image" class="w-4 h-4 text-[#2d694c]"></i>
+                            <span>Datei / Galerie</span>
+                        </button>
+                    </div>
+
+                    <!-- Scan Vorschau + Drehen / Kontrast / Beschnitt -->
+                    <div v-if="worksheetScanForm.previewUrl" class="space-y-3">
+                        <div class="relative rounded-2xl border border-[#ded3c2] bg-white overflow-hidden flex items-center justify-center max-h-72 p-2">
+                            <img :src="worksheetScanForm.previewUrl" alt="Arbeitsblatt Vorschau" class="max-h-68 w-auto object-contain rounded-lg" />
+                            <div v-if="worksheetScanForm.processing" class="absolute inset-0 bg-white/70 flex items-center justify-center text-xs font-black text-[#2d694c]">
+                                Verarbeite Scan…
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-1 rounded-full bg-[#efe8dc] p-1">
+                                <button v-for="f in HEFTER_SCAN_FILTERS" :key="f.id" type="button"
+                                        @click="setWorksheetScanFilter(f.id)"
+                                        class="px-3 py-1.5 rounded-full text-[11px] font-black cursor-pointer transition-all"
+                                        :class="worksheetScanForm.filter === f.id ? 'bg-[#2d694c] text-white' : 'text-[#524d44] hover:bg-black/5'">
+                                    {{ f.label }}
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" @click="rotateWorksheetScanPreview()"
+                                        class="h-9 px-3 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] text-xs font-black text-[#1f1b16] flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                    <span>90°</span>
+                                </button>
+                                <button type="button" @click="cycleWorksheetScanTrim()"
+                                        class="h-9 px-3 rounded-full text-xs font-black flex items-center gap-1 cursor-pointer"
+                                        :class="worksheetScanForm.trimPercent > 0 ? 'bg-[#2d694c]/15 text-[#2d694c]' : 'bg-[#efe8dc] text-[#524d44]'">
+                                    <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                                    <span>{{ worksheetScanForm.trimPercent > 0 ? 'Rand −' + worksheetScanForm.trimPercent + '%' : 'Rand: Voll' }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="!worksheetScanForm.targetNotebookId" class="space-y-3 pt-1">
+                        <div class="space-y-1">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Titel des Arbeitsblatts</label>
+                            <input type="text" v-model="worksheetScanForm.title" maxlength="90"
+                                   placeholder="z. B. Arbeitsblatt Integralrechnung S. 2"
+                                   class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-2.5 text-sm font-bold text-[#1f1b16] outline-none focus:border-[#2d694c]" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Hefter / Fach</label>
+                                <select v-model="worksheetScanForm.subjectId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="__general__">Allgemeiner Hefter</option>
+                                    <option v-for="s in sortedSubjectsList" :key="s.id" :value="s.id">{{ s.name }}</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Bereich</label>
+                                <select v-model="worksheetScanForm.folderId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="">Ohne Bereich</option>
+                                    <option v-for="fld in hefterFoldersForScanSubject" :key="fld.id" :value="fld.id">{{ fld.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="!googleDriveConnected" class="rounded-2xl bg-[#efe8dc]/70 border border-[#ded5c7] p-3 flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-[#524d44]">Lokal offline bereit. Für Live-Sync auf Laptop Google Drive verbinden.</span>
+                        <button type="button" @click="connectGoogleDrive()" :disabled="googleDriveSyncing" class="text-[11px] font-black text-[#2d694c] hover:underline shrink-0 cursor-pointer disabled:opacity-50">{{ googleDriveSyncing ? 'Verbinde…' : 'Verbinden' }}</button>
+                    </div>
+                    <p v-if="googleDriveError" class="text-[11px] font-semibold text-rose-600 px-1">{{ googleDriveError }}</p>
+
+                    <div class="flex items-center gap-2.5 pt-1">
+                        <button type="button" @click="closeModal('isWorksheetScanModalOpen')"
+                                class="flex-1 min-h-[46px] py-3 px-4 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer">
+                            Abbrechen
+                        </button>
+                        <button type="button" @click="commitWorksheetScanModal" :disabled="!worksheetScanForm.previewUrl || worksheetScanForm.processing"
+                                class="flex-1 min-h-[46px] py-3 px-4 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] disabled:opacity-45 text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95">
+                            In Blatt einfügen
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
         <!-- KOMBIBLATT LÖSCHEN BESTÄTIGUNGSDIALOG -->
         <transition name="morph-dialog">
             <div v-if="pendingDeleteNotebook" data-modal="pendingDeleteNotebook" @click.self="pendingDeleteNotebook = null" class="fixed inset-0 z-[99993] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
@@ -10966,6 +11421,9 @@
                             <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] leading-snug">Blatt wirklich löschen?</h3>
                             <p class="text-xs text-[#6E665E] font-medium mt-1 leading-relaxed">
                                 Möchtest du <span class="font-bold text-[#1f1b16]">„{{ pendingDeleteNotebook.title }}“</span> dauerhaft entfernen?
+                                <span v-if="getDocScanCount(pendingDeleteNotebook) > 0" class="block mt-1 text-rose-600 font-bold">
+                                    Dabei werden auch {{ getDocScanCount(pendingDeleteNotebook) }} gespeicherte(r) Arbeitsblatt-Scan(s) entfernt.
+                                </span>
                             </p>
                         </div>
                     </div>
@@ -11325,12 +11783,14 @@
         import { initializeAuth, getAuth, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, getAdditionalUserInfo, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail, deleteUser } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
         import { initializeFirestore, memoryLocalCache, getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField, updateDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, setLogLevel } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
         import { getMessaging, getToken, onMessage, isSupported as isMessagingSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
+        import workspaceFirebaseConfig from "./firebase-applet-config.json";
         import { generateStableId, sanitizeFirestoreValue, readPendingOps, enqueuePendingOp as enqueuePendingOpRaw, mergeSubjectsWithPendingOps, mergeTasksWithPendingOps, mergeConfigWithPendingOps, mergeExamScoresWithPendingOps, flushPendingOpsQueue, withTimeout, classifySyncError, isPermanentAuthInvalidationError, filterIncomingFriendRequests, countNotificationBadges, detectNewFriendNotifications, fetchFirestoreDocRest, listFirestoreCollectionRest, writeFirestoreDocRest } from "/src/sync-engine.js";
         import { buildComparisonReport, normalizeSubjectName, findEquivalentPair, subjectNamesMatch } from "/src/comparison-engine.js";
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
         import { toLocalYmd, addDaysToYmd, parseQuickCaptureInput, getTimeOfDayFocusMode, getTomorrowSchoolPreview, suggestTimetableContext, buildExamPrepSubtasks, computeSubjectTrend, getDeadlineUrgency, evaluateAbiturSafeCheck, parseTimetableImportText, applyPrivacyToFriendSubjects, calculateSubjectGoal } from "/src/smart-features-engine.js";
-        import { HEFTER_PAPER_TEMPLATES, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, createHefterFolder, createNotePage, createNotebookDoc, getPerfectInkPath, hitTestStroke, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore } from "/src/hefter-engine.js";
+        import { HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, createHefterFolder, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, applyScanFilterToImageData, getPerfectInkPath, hitTestStroke, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore } from "/src/hefter-engine.js";
+        import { GOOGLE_DRIVE_APPDATA_SCOPE, uploadScanToDriveAppData, downloadScanFromDriveAppData, deleteScanFromDriveAppData } from "/src/hefter-drive-sync.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -11427,9 +11887,31 @@
         };
         const FCM_VAPID_KEY = "BBpnnwrOlFqNwFHXupcMAPcMvflEUhms6Ui3XOD3MO5SYXsT2_WhyCwG3xPctwiZN_D4_lEzJF4ecn6oxsHwVRI";
 
-        // Google Calendar Anbindung (read-only) — OAuth-Client-ID aus Google Cloud Console
-        const GOOGLE_CLIENT_ID = "968757647135-vbulfc2qhguc6b83kv5arkpun544fp18.apps.googleusercontent.com";
+        // Google OAuth Anbindung (Kalender read-only & Drive appDataFolder) — Client-ID passend zur aktuellen Host-Umgebung
+        const AI_STUDIO_PREVIEW_GOOGLE_CLIENT_ID = "834234262378-98c72ngcdkb40gncfkji7fdk72b468tj.apps.googleusercontent.com";
+        const PROD_GOOGLE_CLIENT_ID = "968757647135-vbulfc2qhguc6b83kv5arkpun544fp18.apps.googleusercontent.com";
+        const isAiStudioPreviewHost = typeof window !== 'undefined' && (
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1' ||
+            /\.ais-(dev|pre)-/i.test(window.location.hostname)
+        );
+        const GOOGLE_CLIENT_ID = isAiStudioPreviewHost ? AI_STUDIO_PREVIEW_GOOGLE_CLIENT_ID : PROD_GOOGLE_CLIENT_ID;
         const GOOGLE_CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+
+        let workspaceApp = null;
+        let workspaceAuth = null;
+        let workspaceAuthSigningIn = false;
+        if (isAiStudioPreviewHost && workspaceFirebaseConfig?.apiKey && workspaceFirebaseConfig?.authDomain && workspaceFirebaseConfig?.projectId) {
+            try {
+                workspaceApp = initializeApp(workspaceFirebaseConfig, 'schooly-workspace-oauth');
+                workspaceAuth = initializeAuth(workspaceApp, {
+                    persistence: inMemoryPersistence,
+                    popupRedirectResolver: browserPopupRedirectResolver
+                });
+            } catch (wsErr) {
+                console.warn('Workspace Auth Init Hinweis:', wsErr);
+            }
+        }
 
         // Nur temporäre WebSocket-Fehlerflags bereinigen (aktive firestore_* Tab-Lease-Keys nicht löschen!)
         try {
@@ -12154,6 +12636,12 @@
                 const pdfExportGenerating = ref(false);
                 let googleTokenClient = null;
                 let googleAccessToken = null;
+                const googleDriveConnected = ref(false);
+                const googleDriveSyncing = ref(false);
+                const googleDriveError = ref('');
+                const googleDriveNeedsReconnect = ref(false);
+                let googleDriveTokenClient = null;
+                let googleDriveAccessToken = null;
                 const tempWeeklyRecapWeekday = ref(0);
                 const lastWeeklyRecapViewedWeek = ref('');
 
@@ -12162,7 +12650,7 @@
                 const gradeForm = ref({ id: null, points: 10, type: 'Klausur', label: '', notes: '', date: '', pending: false });
                 const gradeFormSubjectId = ref('');
                 const gradeFormSourceTaskId = ref(null);
-                const taskForm = ref({ id: null, title: '', type: 'Hausaufgabe', subjectId: '', date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0 });
+                const taskForm = ref({ id: null, title: '', type: 'Hausaufgabe', subjectId: '', date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, linkedNotebookId: '' });
                 const quickCaptureText = ref('');
                 const dashboardCompactMode = ref((() => {
                     try { return localStorage.getItem('sf_dashboard_compact') === '1'; } catch (_) { return false; }
@@ -15536,6 +16024,7 @@
                             const uid = user.value?.uid || auth?.currentUser?.uid;
                             if (uid && navigator.onLine !== false) {
                                 flushHefterPendingOps(uid).catch(() => {});
+                                flushPendingDriveOps(uid).catch(() => {});
                             }
                         } else {
                             const hiddenDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
@@ -15567,6 +16056,7 @@
                         }
                         if (uid && navigator.onLine !== false) {
                             flushHefterPendingOps(uid).catch(() => {});
+                            flushPendingDriveOps(uid).catch(() => {});
                         }
                     });
                     // Synchronisation zwischen mehreren Fenstern/Tabs desselben Geräts
@@ -15708,6 +16198,7 @@
                         await handleAppResumeSync(true);
                         if (uid) {
                             flushHefterPendingOps(uid).catch(() => {});
+                            flushPendingDriveOps(uid).catch(() => {});
                         }
                         if (uid && readPendingOps(uid).length > 0) {
                             schedulePendingOpsRetry(uid, 900);
@@ -16214,6 +16705,15 @@
                         loadGoogleCalendarCache();
                         googleCalendarConnected.value = true;
                         maybeSilentlyReconnectGoogleCalendar();
+                    }
+                    if (typeof data.googleDriveConnected === 'boolean') {
+                        googleDriveConnected.value = data.googleDriveConnected;
+                        if (data.googleDriveConnected && !googleDriveAccessToken) {
+                            googleDriveNeedsReconnect.value = true;
+                            maybeSilentlyReconnectGoogleDrive();
+                        } else if (!data.googleDriveConnected) {
+                            googleDriveNeedsReconnect.value = false;
+                        }
                     }
                 };
 
@@ -17536,6 +18036,8 @@
                         'isAdminModalOpen': ['isAdminModalOpen'],
                         'isNewNotebookModalOpen': ['isNewNotebookModalOpen'],
                         'isNewFolderModalOpen': ['isNewFolderModalOpen'],
+                        'isMoveNotebookModalOpen': ['isMoveNotebookModalOpen'],
+                        'isWorksheetScanModalOpen': ['isWorksheetScanModalOpen'],
                         'pendingDeleteNotebook': ['pendingDeleteNotebook']
                     };
                     const stateRefs = {
@@ -17557,6 +18059,8 @@
                         'isAdminModalOpen': isAdminModalOpen,
                         'isNewNotebookModalOpen': isNewNotebookModalOpen,
                         'isNewFolderModalOpen': isNewFolderModalOpen,
+                        'isMoveNotebookModalOpen': isMoveNotebookModalOpen,
+                        'isWorksheetScanModalOpen': isWorksheetScanModalOpen,
                         'pendingDeleteNotebook': pendingDeleteNotebook
                     };
                     const keysToClose = keyMap[modalKey] || [modalKey];
@@ -18135,6 +18639,12 @@
 
                 const handleLogout = async () => {
                     serverAdminVerified.value = false;
+                    googleAccessToken = null;
+                    googleDriveAccessToken = null;
+                    googleCalendarConnected.value = false;
+                    googleDriveConnected.value = false;
+                    googleDriveNeedsReconnect.value = false;
+                    googleDriveError.value = '';
                     unsubscribeAllListeners();
                     resetHefterSessionState();
                     selectedSubject.value = null;
@@ -18142,6 +18652,9 @@
                     tasks.value = [];
                     lastActivatedUid = '';
                     syncNeedsRelogin.value = false;
+                    if (workspaceAuth) {
+                        try { await signOut(workspaceAuth); } catch (_) {}
+                    }
                     try { await signOut(auth); } catch (e) { console.warn('signOut:', e); }
                     user.value = null;
                     if (isNativeAndroidWidgetApp) {
@@ -18505,9 +19018,61 @@
                     timetableSmartContext.value
                 ));
 
-                // ── GOOGLE KALENDER ANBINDUNG (read-only) ──
+                // ── GOOGLE KALENDER & DRIVE ANBINDUNG (In-Memory Token) ──
+                if (workspaceAuth) {
+                    onAuthStateChanged(workspaceAuth, (wsUser) => {
+                        if (!wsUser && !workspaceAuthSigningIn) {
+                            googleAccessToken = null;
+                            googleDriveAccessToken = null;
+                        }
+                    });
+                }
+
+                const mapWorkspacePopupError = (err, fallbackMsg) => {
+                    const code = String(err?.code || '');
+                    if (code === 'auth/popup-blocked') {
+                        return 'Das Google-Login-Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben und erneut versuchen.';
+                    }
+                    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+                        return 'Anmeldefenster wurde geschlossen, bevor der Zugriff bestätigt wurde.';
+                    }
+                    if (code === 'auth/unauthorized-domain') {
+                        return 'Diese Vorschau-Domain ist für das Google-Popup nicht freigegeben.';
+                    }
+                    return err?.message || fallbackMsg;
+                };
+
+                const connectWorkspaceWithFirebasePopup = async (primaryMode) => {
+                    if (!workspaceAuth) {
+                        throw new Error('Google Workspace Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.');
+                    }
+                    const provider = new GoogleAuthProvider();
+                    if (primaryMode === 'drive') {
+                        provider.addScope(GOOGLE_DRIVE_APPDATA_SCOPE);
+                        if (googleCalendarConnected.value) provider.addScope(GOOGLE_CALENDAR_SCOPE);
+                    } else {
+                        provider.addScope(GOOGLE_CALENDAR_SCOPE);
+                        if (googleDriveConnected.value) provider.addScope(GOOGLE_DRIVE_APPDATA_SCOPE);
+                    }
+                    provider.setCustomParameters({ prompt: 'consent', include_granted_scopes: 'true' });
+
+                    workspaceAuthSigningIn = true;
+                    try {
+                        const result = await signInWithPopup(workspaceAuth, provider);
+                        const credential = GoogleAuthProvider.credentialFromResult(result);
+                        const token = credential?.accessToken || '';
+                        if (!token) {
+                            throw new Error('Kein Google-Zugriffstoken erhalten. Bitte erneut versuchen.');
+                        }
+                        return token;
+                    } finally {
+                        workspaceAuthSigningIn = false;
+                    }
+                };
+
                 let googleConnectTimeout = null;
                 const initGoogleTokenClient = () => {
+                    if (isAiStudioPreviewHost) return;
                     if (googleTokenClient || typeof google === 'undefined' || !google.accounts) return;
                     googleTokenClient = google.accounts.oauth2.initTokenClient({
                         client_id: GOOGLE_CLIENT_ID,
@@ -18545,8 +19110,35 @@
                         }
                     });
                 };
-                const connectGoogleCalendar = () => {
+                const connectGoogleCalendar = async () => {
                     googleCalendarError.value = '';
+                    if (isAiStudioPreviewHost && workspaceAuth) {
+                        googleCalendarSyncing.value = true;
+                        try {
+                            const token = await connectWorkspaceWithFirebasePopup('calendar');
+                            googleAccessToken = token;
+                            googleCalendarConnected.value = true;
+                            googleCalendarError.value = '';
+                            const uid = getActiveUid();
+                            if (uid) {
+                                enqueueConfigPatch(uid, 'gcalConnected', { googleCalendarConnected: true });
+                                flushPendingUserOps(uid);
+                            }
+                            if (googleDriveConnected.value && !googleDriveAccessToken) {
+                                googleDriveAccessToken = token;
+                                googleDriveNeedsReconnect.value = false;
+                                if (uid) flushPendingDriveOps(uid).catch(() => {});
+                                hydrateDriveScansForAllNotebooks().catch(() => {});
+                            }
+                            fetchGoogleCalendarList();
+                            showToast('Google Kalender verbunden ✓');
+                        } catch (err) {
+                            googleCalendarError.value = mapWorkspacePopupError(err, 'Google Kalender Verbindung fehlgeschlagen.');
+                        } finally {
+                            googleCalendarSyncing.value = false;
+                        }
+                        return;
+                    }
                     initGoogleTokenClient();
                     if (!googleTokenClient) {
                         // GIS-Skript lädt evtl. noch — kurz erneut versuchen
@@ -18578,6 +19170,7 @@
                 // Versucht, ohne erneuten Login-Popup einen Token zu bekommen (z.B. beim App-Start,
                 // wenn schon einmal verbunden wurde). Zeigt keine Fehlermeldung, wenn es nicht klappt.
                 const silentlyReconnectGoogleCalendar = () => {
+                    if (isAiStudioPreviewHost) return;
                     initGoogleTokenClient();
                     if (!googleTokenClient) return;
                     googleTokenClient.requestAccessToken({ prompt: '' });
@@ -18590,7 +19183,7 @@
                 // dazwischen werden einfach die zwischengespeicherten Termine angezeigt.
                 const SILENT_RECONNECT_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000;
                 const maybeSilentlyReconnectGoogleCalendar = () => {
-                    if (!user.value) return;
+                    if (isAiStudioPreviewHost || !user.value) return;
                     const key = `schoolflow_google_last_silent_${user.value.uid}`;
                     const last = parseInt(localStorage.getItem(key) || '0', 10);
                     if (Date.now() - last < SILENT_RECONNECT_MIN_INTERVAL_MS) return;
@@ -18620,19 +19213,160 @@
                     } catch (e) { /* korrupter Cache — ignorieren */ }
                 };
                 const disconnectGoogleCalendar = async () => {
-                    if (googleAccessToken && typeof google !== 'undefined' && google.accounts) {
-                        google.accounts.oauth2.revoke(googleAccessToken, () => {});
+                    if (!isAiStudioPreviewHost && googleAccessToken && typeof google !== 'undefined' && google.accounts) {
+                        try { google.accounts.oauth2.revoke(googleAccessToken, () => {}); } catch (_) {}
                     }
                     googleAccessToken = null;
                     googleCalendarConnected.value = false;
                     googleEvents.value = [];
                     googleCalendarList.value = [];
+                    if (workspaceAuth && !googleDriveConnected.value) {
+                        try { await signOut(workspaceAuth); } catch (_) {}
+                    }
                     const uid = getActiveUid();
                     if (uid) {
                         enqueueConfigPatch(uid, 'gcalConnected', { googleCalendarConnected: false });
                         await flushPendingUserOps(uid);
                         localStorage.removeItem(`schoolflow_google_cache_${uid}`);
                         localStorage.removeItem(`schoolflow_google_last_silent_${uid}`);
+                    }
+                };
+
+                // ── GOOGLE DRIVE SCAN-SYNC (appDataFolder, In-Memory Token) ──
+                let googleDriveConnectTimeout = null;
+                const initGoogleDriveTokenClient = () => {
+                    if (isAiStudioPreviewHost) return;
+                    if (googleDriveTokenClient || typeof google === 'undefined' || !google.accounts) return;
+                    const requestedScopes = googleCalendarConnected.value
+                        ? `${GOOGLE_DRIVE_APPDATA_SCOPE} ${GOOGLE_CALENDAR_SCOPE}`
+                        : GOOGLE_DRIVE_APPDATA_SCOPE;
+                    googleDriveTokenClient = google.accounts.oauth2.initTokenClient({
+                        client_id: GOOGLE_CLIENT_ID,
+                        scope: requestedScopes,
+                        include_granted_scopes: true,
+                        callback: (response) => {
+                            if (googleDriveConnectTimeout) { clearTimeout(googleDriveConnectTimeout); googleDriveConnectTimeout = null; }
+                            googleDriveSyncing.value = false;
+                            if (response.error || !response.access_token) {
+                                googleDriveError.value = 'Google Drive Zugriff wurde nicht erlaubt.';
+                                return;
+                            }
+                            googleDriveAccessToken = response.access_token;
+                            googleDriveConnected.value = true;
+                            googleDriveNeedsReconnect.value = false;
+                            googleDriveError.value = '';
+                            if (googleCalendarConnected.value && !googleAccessToken && String(response.scope || '').includes('calendar.readonly')) {
+                                googleAccessToken = response.access_token;
+                            }
+                            const uid = getActiveUid();
+                            if (uid) {
+                                enqueueConfigPatch(uid, 'gdriveConnected', { googleDriveConnected: true });
+                                flushPendingUserOps(uid);
+                                flushPendingDriveOps(uid).catch(() => {});
+                            }
+                            hydrateDriveScansForAllNotebooks().catch(() => {});
+                        },
+                        error_callback: (err) => {
+                            if (googleDriveConnectTimeout) { clearTimeout(googleDriveConnectTimeout); googleDriveConnectTimeout = null; }
+                            googleDriveSyncing.value = false;
+                            if (err && err.type === 'popup_failed_to_open') {
+                                googleDriveError.value = 'Google-Login-Fenster wurde blockiert. Bitte Pop-ups erlauben.';
+                            } else if (err && err.type === 'popup_closed') {
+                                googleDriveError.value = 'Anmeldefenster geschlossen, bevor Drive bestätigt wurde.';
+                            } else {
+                                googleDriveError.value = 'Google Drive Verbindung fehlgeschlagen.';
+                            }
+                        }
+                    });
+                };
+                const armGoogleDriveConnectTimeout = () => {
+                    if (googleDriveConnectTimeout) clearTimeout(googleDriveConnectTimeout);
+                    googleDriveConnectTimeout = setTimeout(() => {
+                        if (googleDriveSyncing.value && !googleDriveAccessToken) {
+                            googleDriveSyncing.value = false;
+                            googleDriveError.value = 'Zeitüberschreitung bei der Google Drive Anmeldung.';
+                        }
+                    }, 20000);
+                };
+                const connectGoogleDrive = async () => {
+                    googleDriveError.value = '';
+                    if (isAiStudioPreviewHost && workspaceAuth) {
+                        googleDriveSyncing.value = true;
+                        try {
+                            const token = await connectWorkspaceWithFirebasePopup('drive');
+                            googleDriveAccessToken = token;
+                            googleDriveConnected.value = true;
+                            googleDriveNeedsReconnect.value = false;
+                            googleDriveError.value = '';
+                            const uid = getActiveUid();
+                            if (googleCalendarConnected.value && !googleAccessToken) {
+                                googleAccessToken = token;
+                                fetchGoogleCalendarList();
+                            }
+                            if (uid) {
+                                enqueueConfigPatch(uid, 'gdriveConnected', { googleDriveConnected: true });
+                                flushPendingUserOps(uid);
+                                flushPendingDriveOps(uid).catch(() => {});
+                            }
+                            hydrateDriveScansForAllNotebooks().catch(() => {});
+                            showToast('Google Drive verbunden ✓');
+                        } catch (err) {
+                            googleDriveError.value = mapWorkspacePopupError(err, 'Google Drive Verbindung fehlgeschlagen.');
+                        } finally {
+                            googleDriveSyncing.value = false;
+                        }
+                        return;
+                    }
+                    initGoogleDriveTokenClient();
+                    if (!googleDriveTokenClient) {
+                        setTimeout(() => {
+                            initGoogleDriveTokenClient();
+                            if (!googleDriveTokenClient) {
+                                googleDriveError.value = 'Google-Login konnte nicht geladen werden. Bitte Seite neu laden.';
+                                return;
+                            }
+                            googleDriveSyncing.value = true;
+                            googleDriveTokenClient.requestAccessToken({ prompt: 'consent' });
+                            armGoogleDriveConnectTimeout();
+                        }, 800);
+                        return;
+                    }
+                    googleDriveSyncing.value = true;
+                    googleDriveTokenClient.requestAccessToken({ prompt: 'consent' });
+                    armGoogleDriveConnectTimeout();
+                };
+                const silentlyReconnectGoogleDrive = () => {
+                    if (isAiStudioPreviewHost) return;
+                    initGoogleDriveTokenClient();
+                    if (!googleDriveTokenClient) return;
+                    googleDriveTokenClient.requestAccessToken({ prompt: '' });
+                    if (googleDriveConnectTimeout) clearTimeout(googleDriveConnectTimeout);
+                    googleDriveConnectTimeout = setTimeout(() => { googleDriveSyncing.value = false; }, 8000);
+                };
+                const maybeSilentlyReconnectGoogleDrive = () => {
+                    if (isAiStudioPreviewHost || !user.value) return;
+                    const key = `schoolflow_gdrive_last_silent_${user.value.uid}`;
+                    const last = parseInt(localStorage.getItem(key) || '0', 10);
+                    if (Date.now() - last < SILENT_RECONNECT_MIN_INTERVAL_MS) return;
+                    try { localStorage.setItem(key, String(Date.now())); } catch (_) {}
+                    silentlyReconnectGoogleDrive();
+                };
+                const disconnectGoogleDrive = async () => {
+                    if (!isAiStudioPreviewHost && googleDriveAccessToken && typeof google !== 'undefined' && google.accounts) {
+                        try { google.accounts.oauth2.revoke(googleDriveAccessToken, () => {}); } catch (_) {}
+                    }
+                    googleDriveAccessToken = null;
+                    googleDriveConnected.value = false;
+                    googleDriveNeedsReconnect.value = false;
+                    googleDriveError.value = '';
+                    if (workspaceAuth && !googleCalendarConnected.value) {
+                        try { await signOut(workspaceAuth); } catch (_) {}
+                    }
+                    const uid = getActiveUid();
+                    if (uid) {
+                        enqueueConfigPatch(uid, 'gdriveConnected', { googleDriveConnected: false });
+                        await flushPendingUserOps(uid);
+                        try { localStorage.removeItem(`schoolflow_gdrive_last_silent_${uid}`); } catch (_) {}
                     }
                 };
                 // Lädt alle Kalender, auf die der Nutzer Zugriff hat (privat, geteilt, Feiertage, ...)
@@ -19341,13 +20075,13 @@
 
                 const openTaskModal = () => {
                     const smartSubjectId = timetableSmartContext.value?.activeSubjectId || subjects.value[0]?.id || '';
-                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '' };
+                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '', linkedNotebookId: '' };
                     isTaskModalOpen.value = true;
                     refreshIcons();
                 };
                 const openTaskModalWithDate = (dateStr) => {
                     const smartSubjectId = timetableSmartContext.value?.activeSubjectId || subjects.value[0]?.id || '';
-                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: dateStr, done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '' };
+                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: dateStr, done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '', linkedNotebookId: '' };
                     isTaskModalOpen.value = true;
                     refreshIcons();
                 }
@@ -19357,7 +20091,8 @@
                     if (migratedProgress === undefined) {
                         migratedProgress = task.studyStatus === 'ready' ? 100 : (task.studyStatus === 'started' ? 50 : 0);
                     }
-                    taskForm.value = { studyProgress: 0, repeat: 'none', repeatUntil: '', applyToSeries: false, materialLink: '', prepSteps: [], ...task, studyProgress: migratedProgress, prepSteps: Array.isArray(task.prepSteps) ? task.prepSteps.map(st => ({ ...st })) : [], _originalDate: task.date };
+                    const existingLinked = task?.id ? getLinkedNotebooksForTask(task.id) : [];
+                    taskForm.value = { studyProgress: 0, repeat: 'none', repeatUntil: '', applyToSeries: false, materialLink: '', prepSteps: [], linkedNotebookId: existingLinked[0]?.id || '', ...task, studyProgress: migratedProgress, prepSteps: Array.isArray(task.prepSteps) ? task.prepSteps.map(st => ({ ...st })) : [], _originalDate: task.date };
                     isTaskModalOpen.value = true;
                     refreshIcons();
                 };
@@ -19458,6 +20193,7 @@
                                 try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
                                 enqueuePendingOp(uid, { key: `task:${formSnapshot.id}`, opType: 'upsert_task', taskId: formSnapshot.id, data: taskData });
                             }
+                            syncTaskNotebookLink(formSnapshot.id, formSnapshot.linkedNotebookId || '');
                         } else if (formSnapshot.repeat && formSnapshot.repeat !== 'none') {
                             const repeatGroupId = doc(collection(db, 'users', uid, 'tasks')).id;
                             const MAX_OCCURRENCES = 60;
@@ -19482,11 +20218,17 @@
                             });
                             tasks.value = [...(tasks.value || []), ...createdTasks];
                             try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
+                            if (createdTasks[0]?.id && formSnapshot.linkedNotebookId) {
+                                syncTaskNotebookLink(createdTasks[0].id, formSnapshot.linkedNotebookId);
+                            }
                         } else {
                             const taskId = doc(collection(db, 'users', uid, 'tasks')).id;
                             tasks.value = [...(tasks.value || []), { id: taskId, ...taskData }];
                             try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
                             enqueuePendingOp(uid, { key: `task:${taskId}`, opType: 'upsert_task', taskId, data: taskData });
+                            if (formSnapshot.linkedNotebookId) {
+                                syncTaskNotebookLink(taskId, formSnapshot.linkedNotebookId);
+                            }
                         }
                         triggerNativeHaptic('confirm');
                         await flushPendingUserOps(uid);
@@ -23533,16 +24275,45 @@
                     title: '',
                     subjectId: '__general__',
                     folderId: '',
-                    paperTemplate: 'lined'
+                    paperTemplate: 'lined',
+                    taskId: ''
                 });
                 const isNewFolderModalOpen = ref(false);
                 const newFolderForm = ref({
                     name: '',
-                    color: '#2d694c'
+                    color: '#2d694c',
+                    sectionKind: 'custom'
+                });
+                const isMoveNotebookModalOpen = ref(false);
+                const moveNotebookForm = ref({
+                    docId: '',
+                    title: '',
+                    subjectId: '__general__',
+                    folderId: '',
+                    taskId: ''
+                });
+                const isWorksheetScanModalOpen = ref(false);
+                const worksheetCameraInput = ref(null);
+                const worksheetGalleryInput = ref(null);
+                const worksheetScanForm = ref({
+                    title: '',
+                    subjectId: '__general__',
+                    folderId: '',
+                    taskId: '',
+                    targetNotebookId: '',
+                    targetPageId: '',
+                    filter: 'contrast',
+                    rotation: 0,
+                    trimPercent: 0,
+                    rawDataUrl: '',
+                    previewUrl: '',
+                    processing: false
                 });
                 const pendingDeleteNotebook = ref(null);
+                const hefterScanUrlCache = ref({});
 
                 const hefterPendingCloudOps = new Map(); // key `${kind}:${docId}` -> { kind, op, docId, updatedAt }
+                const hefterPendingDriveOps = new Map(); // key `${op}:${assetId}` -> { op, assetId, driveFileId, notebookId, pageId, updatedAt }
                 const hefterNotebookSyncTimers = new Map();
                 const hefterWriteChains = new Map();
                 let hefterUserAdjustedZoom = false;
@@ -23578,8 +24349,11 @@
                             id: p.id || generateHefterId('pg'),
                             pageIndex: Number.isFinite(Number(p.pageIndex)) ? Number(p.pageIndex) : idx,
                             template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === p.template) ? p.template : (raw.paperTemplate || 'lined'),
-                            backgroundType: p.backgroundType || 'paper',
+                            backgroundType: p.backgroundType === 'scan' ? 'scan' : 'paper',
                             backgroundAssetId: p.backgroundAssetId || null,
+                            backgroundDriveFileId: p.backgroundDriveFileId || null,
+                            scanFilter: ['original', 'contrast', 'bw'].includes(p.scanFilter) ? p.scanFilter : 'contrast',
+                            scanRotation: Number(p.scanRotation) || 0,
                             width: Number(p.width) || A4_PAGE_WIDTH,
                             height: Number(p.height) || A4_PAGE_HEIGHT,
                             strokes: Array.isArray(p.strokes)
@@ -23608,6 +24382,7 @@
                         halfYear: String(raw.halfYear || ''),
                         title: String(raw.title || 'Unbenanntes Blatt'),
                         paperTemplate: HEFTER_PAPER_TEMPLATES.some((t) => t.id === raw.paperTemplate) ? raw.paperTemplate : 'lined',
+                        taskId: raw.taskId || null,
                         pages,
                         deleted: Boolean(raw.deleted),
                         createdAt: Number(raw.createdAt) || Date.now(),
@@ -23664,6 +24439,176 @@
                     hefterPendingCloudOps.set(`${kind}:${docId}`, { kind, op, docId, updatedAt });
                     hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
                     persistHefterPendingOpsLocal(uid);
+                };
+
+                const persistPendingDriveOpsLocal = async (uid) => {
+                    if (!uid) return;
+                    const arr = Array.from(hefterPendingDriveOps.values());
+                    await queueIdbWrite(uid, 'hefter_drive_ops', arr);
+                };
+
+                const enqueueDriveOp = (uid, opObj) => {
+                    if (!uid || !opObj?.assetId || !opObj?.op) return;
+                    hefterPendingDriveOps.set(`${opObj.op}:${opObj.assetId}`, {
+                        ...opObj,
+                        updatedAt: opObj.updatedAt || Date.now()
+                    });
+                    persistPendingDriveOpsLocal(uid);
+                };
+
+                const setScanUrlInCache = (assetId, dataUrl) => {
+                    if (!assetId || !dataUrl) return;
+                    hefterScanUrlCache.value = { ...hefterScanUrlCache.value, [assetId]: dataUrl };
+                };
+
+                const ensureScanAssetLoaded = async (page) => {
+                    if (!page || page.backgroundType !== 'scan' || !page.backgroundAssetId) return '';
+                    const assetId = page.backgroundAssetId;
+                    if (hefterScanUrlCache.value[assetId]) return hefterScanUrlCache.value[assetId];
+
+                    try {
+                        const localAsset = await hefterLocalStore.getJson(`hefter_asset:${assetId}`, null);
+                        if (localAsset?.dataUrl) {
+                            setScanUrlInCache(assetId, localAsset.dataUrl);
+                            return localAsset.dataUrl;
+                        }
+                    } catch (_) {}
+
+                    if (googleDriveAccessToken && navigator.onLine !== false) {
+                        try {
+                            const downloaded = await downloadScanFromDriveAppData(googleDriveAccessToken, {
+                                driveFileId: page.backgroundDriveFileId || '',
+                                assetId
+                            });
+                            if (downloaded?.dataUrl) {
+                                await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
+                                    assetId,
+                                    dataUrl: downloaded.dataUrl,
+                                    updatedAt: Date.now()
+                                });
+                                setScanUrlInCache(assetId, downloaded.dataUrl);
+                                if (downloaded.driveFileId && !page.backgroundDriveFileId) {
+                                    page.backgroundDriveFileId = downloaded.driveFileId;
+                                }
+                                return downloaded.dataUrl;
+                            }
+                        } catch (err) {
+                            if (err?.status === 401) {
+                                googleDriveAccessToken = null;
+                                googleDriveNeedsReconnect.value = true;
+                            }
+                        }
+                    }
+                    return '';
+                };
+
+                const hydrateDriveScansForNotebook = async (docItem) => {
+                    if (!docItem) return;
+                    const pages = Array.isArray(docItem.pages) ? docItem.pages : [];
+                    for (const p of pages) {
+                        if (p.backgroundType === 'scan' && p.backgroundAssetId) {
+                            await ensureScanAssetLoaded(p);
+                        }
+                    }
+                };
+
+                const hydrateDriveScansForAllNotebooks = async () => {
+                    const docs = hefterNotebooks.value || [];
+                    for (const docItem of docs) {
+                        const firstPage = docItem?.pages?.[0];
+                        if (firstPage?.backgroundType === 'scan' && firstPage.backgroundAssetId) {
+                            await ensureScanAssetLoaded(firstPage);
+                        }
+                    }
+                    if (activeNotebook.value) {
+                        await hydrateDriveScansForNotebook(activeNotebook.value);
+                    }
+                };
+
+                const applyDriveFileIdToLocalDocs = (uid, assetId, driveFileId) => {
+                    if (!assetId || !driveFileId) return;
+                    let touchedDocs = [];
+                    const patchPages = (docItem) => {
+                        let changed = false;
+                        const nextPages = (docItem.pages || []).map((p) => {
+                            if (p.backgroundAssetId === assetId && p.backgroundDriveFileId !== driveFileId) {
+                                changed = true;
+                                return { ...p, backgroundDriveFileId: driveFileId, updatedAt: Date.now() };
+                            }
+                            return p;
+                        });
+                        return changed ? { ...docItem, pages: nextPages, updatedAt: Date.now() } : docItem;
+                    };
+                    hefterNotebooks.value = (hefterNotebooks.value || []).map((n) => {
+                        const updated = patchPages(n);
+                        if (updated !== n) touchedDocs.push(updated);
+                        return updated;
+                    });
+                    if (activeNotebook.value) {
+                        const updatedActive = patchPages(activeNotebook.value);
+                        if (updatedActive !== activeNotebook.value) {
+                            activeNotebook.value = updatedActive;
+                        }
+                    }
+                    if (touchedDocs.length > 0 && uid) {
+                        persistNotebooksLocal(uid, hefterNotebooks.value);
+                        touchedDocs.forEach((d) => scheduleNotebookCloudSync(d, 1500));
+                    }
+                };
+
+                const flushPendingDriveOps = async (uid = getActiveUid()) => {
+                    if (!uid || navigator.onLine === false) return;
+                    if (!googleDriveAccessToken) return;
+                    googleDriveSyncing.value = true;
+                    try {
+                        // Auch lokale Scans vormerken, die noch keine driveFileId haben
+                        for (const docItem of (hefterNotebooks.value || [])) {
+                            for (const p of (docItem.pages || [])) {
+                                if (p.backgroundType === 'scan' && p.backgroundAssetId && !p.backgroundDriveFileId) {
+                                    const uploadKey = `upload:${p.backgroundAssetId}`;
+                                    if (!hefterPendingDriveOps.has(uploadKey) && !hefterPendingDriveOps.has(`delete:${p.backgroundAssetId}`)) {
+                                        enqueueDriveOp(uid, { op: 'upload', assetId: p.backgroundAssetId, notebookId: docItem.id, pageId: p.id });
+                                    }
+                                }
+                            }
+                        }
+
+                        const ops = Array.from(hefterPendingDriveOps.entries());
+                        for (const [key, opItem] of ops) {
+                            try {
+                                if (opItem.op === 'upload') {
+                                    const asset = await hefterLocalStore.getJson(`hefter_asset:${opItem.assetId}`, null);
+                                    if (!asset?.dataUrl) {
+                                        hefterPendingDriveOps.delete(key);
+                                        continue;
+                                    }
+                                    const res = await uploadScanToDriveAppData(googleDriveAccessToken, {
+                                        assetId: opItem.assetId,
+                                        dataUrl: asset.dataUrl
+                                    });
+                                    if (res?.driveFileId) {
+                                        applyDriveFileIdToLocalDocs(uid, opItem.assetId, res.driveFileId);
+                                    }
+                                    hefterPendingDriveOps.delete(key);
+                                } else if (opItem.op === 'delete') {
+                                    await deleteScanFromDriveAppData(googleDriveAccessToken, {
+                                        driveFileId: opItem.driveFileId || '',
+                                        assetId: opItem.assetId
+                                    });
+                                    hefterPendingDriveOps.delete(key);
+                                }
+                            } catch (err) {
+                                if (err?.status === 401) {
+                                    googleDriveAccessToken = null;
+                                    googleDriveNeedsReconnect.value = true;
+                                    break;
+                                }
+                            }
+                        }
+                        await persistPendingDriveOpsLocal(uid);
+                    } finally {
+                        googleDriveSyncing.value = false;
+                    }
                 };
 
                 const persistFoldersLocal = (uid, list = hefterFolders.value) => {
@@ -23787,10 +24732,11 @@
 
                     // 1. Offline IndexedDB-Daten sofort laden
                     try {
-                        const [localFolders, localNotebooks, localOps] = await Promise.all([
+                        const [localFolders, localNotebooks, localOps, localDriveOps] = await Promise.all([
                             hefterLocalStore.getJson(`hefter_folders:${uid}`, []),
                             hefterLocalStore.getJson(`hefter_notebooks:${uid}`, []),
-                            hefterLocalStore.getJson(`hefter_ops:${uid}`, [])
+                            hefterLocalStore.getJson(`hefter_ops:${uid}`, []),
+                            hefterLocalStore.getJson(`hefter_drive_ops:${uid}`, [])
                         ]);
                         if (Array.isArray(localFolders)) {
                             hefterFolders.value = localFolders.filter((f) => f && f.id && !f.deleted);
@@ -23811,6 +24757,14 @@
                                 hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
                             }
                         }
+                        if (Array.isArray(localDriveOps)) {
+                            for (const dop of localDriveOps) {
+                                if (dop && dop.op && dop.assetId) {
+                                    hefterPendingDriveOps.set(`${dop.op}:${dop.assetId}`, dop);
+                                }
+                            }
+                        }
+                        hydrateDriveScansForAllNotebooks().catch(() => {});
                     } catch (_) {}
 
                     // 2. Echtzeit-Firestore Listener für Ordner & Notizbücher
@@ -23879,6 +24833,7 @@
                                     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
                                 hefterNotebooks.value = nextDocs;
                                 persistNotebooksLocal(uid, nextDocs);
+                                hydrateDriveScansForAllNotebooks().catch(() => {});
 
                                 if (activeNotebook.value?.id) {
                                     const refreshed = nextDocs.find((n) => n.id === activeNotebook.value.id);
@@ -23910,6 +24865,8 @@
                     for (const timer of hefterNotebookSyncTimers.values()) clearTimeout(timer);
                     hefterNotebookSyncTimers.clear();
                     hefterPendingCloudOps.clear();
+                    hefterPendingDriveOps.clear();
+                    hefterScanUrlCache.value = {};
                     appWorkspace.value = 'planner';
                     hefterAdminPreviewActive.value = false;
                     activeNotebook.value = null;
@@ -23968,18 +24925,43 @@
                 });
 
                 // Shelf & Ordner Computeds
+                const hefterOverviewStats = computed(() => {
+                    const docs = (hefterNotebooks.value || []).filter((n) => !n.deleted);
+                    let totalPages = 0;
+                    let totalScans = 0;
+                    for (const d of docs) {
+                        const pages = Array.isArray(d.pages) ? d.pages : [];
+                        totalPages += Math.max(1, pages.length);
+                        totalScans += pages.filter((p) => p?.backgroundType === 'scan').length;
+                    }
+                    const folderCount = (hefterFolders.value || []).filter((f) => f && !f.deleted).length;
+                    return { totalDocs: docs.length, totalPages, totalScans, folderCount };
+                });
+
+                const countBinderStats = (docsList) => {
+                    let pageCount = 0;
+                    let scanCount = 0;
+                    for (const n of docsList) {
+                        const pages = Array.isArray(n.pages) ? n.pages : [];
+                        pageCount += Math.max(1, pages.length);
+                        scanCount += pages.filter((p) => p?.backgroundType === 'scan').length;
+                    }
+                    return { count: docsList.length, pageCount, scanCount };
+                };
+
                 const hefterBindersList = computed(() => {
                     const docs = (hefterNotebooks.value || []).filter((n) => !n.deleted);
-                    const totalCount = docs.length;
-                    const generalCount = docs.filter((n) => !n.subjectId || n.subjectId === '__general__').length;
+                    const allStats = countBinderStats(docs);
+                    const generalDocs = docs.filter((n) => !n.subjectId || n.subjectId === '__general__');
+                    const generalStats = countBinderStats(generalDocs);
                     const list = [
                         {
                             id: '__all__',
                             name: 'Alle Hefter',
-                            subtitle: `${totalCount} ${totalCount === 1 ? 'Blatt' : 'Blätter'} gesamt`,
+                            subtitle: `${allStats.count} ${allStats.count === 1 ? 'Blatt' : 'Blätter'}`,
                             color: '#2d694c',
                             icon: 'book-open',
-                            count: totalCount
+                            ...allStats
                         },
                         {
                             id: '__general__',
@@ -23987,21 +24969,22 @@
                             subtitle: 'Fächerübergreifend',
                             color: '#cf6500',
                             icon: 'pen-line',
-                            count: generalCount
+                            ...generalStats
                         }
                     ];
                     const seenSubjectIds = new Set(['__all__', '__general__']);
                     for (const s of (sortedSubjectsList.value || [])) {
                         if (!s || !s.id || seenSubjectIds.has(s.id)) continue;
                         seenSubjectIds.add(s.id);
-                        const cnt = docs.filter((n) => n.subjectId === s.id).length;
+                        const subDocs = docs.filter((n) => n.subjectId === s.id);
+                        const subStats = countBinderStats(subDocs);
                         list.push({
                             id: s.id,
                             name: s.name || 'Fach',
                             subtitle: isLKSubject(s) ? 'Leistungskurs' : (s.halfYear || `${currentClass.value}. Klasse`),
                             color: s.color || '#2d694c',
                             icon: s.icon || 'book-open',
-                            count: cnt
+                            ...subStats
                         });
                     }
                     return list;
@@ -24052,6 +25035,237 @@
                     return found ? found.label : 'Liniert';
                 };
 
+                const getHefterFolderDocCount = (folderId) => {
+                    if (!folderId) return 0;
+                    return (hefterNotebooks.value || []).filter((n) => {
+                        if (!n || n.deleted) return false;
+                        if (hefterSelectedSubjectId.value !== '__all__' && n.subjectId !== hefterSelectedSubjectId.value) return false;
+                        return n.folderId === folderId;
+                    }).length;
+                };
+
+                const hefterMissingPresetSectionsCount = computed(() => {
+                    if (hefterSelectedSubjectId.value === '__all__') return 0;
+                    return buildDefaultSectionsForSubject({
+                        subjectId: hefterSelectedSubjectId.value,
+                        halfYear: selectedHalfYear.value || '',
+                        existingFolders: hefterFolders.value || []
+                    }).length;
+                });
+
+                const createDefaultSectionsForSelectedBinder = () => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid || hefterSelectedSubjectId.value === '__all__') return;
+                    const created = buildDefaultSectionsForSubject({
+                        subjectId: hefterSelectedSubjectId.value,
+                        halfYear: selectedHalfYear.value || '',
+                        existingFolders: hefterFolders.value || []
+                    });
+                    if (created.length === 0) return;
+                    hefterFolders.value = [...(hefterFolders.value || []), ...created];
+                    persistFoldersLocal(uid, hefterFolders.value);
+                    created.forEach((fld) => {
+                        enqueueHefterOp(uid, 'folder', 'upsert', fld.id, fld.updatedAt);
+                        if (navigator.onLine !== false) {
+                            pushSingleHefterItemToCloud(uid, 'folder', fld.id).catch(() => {});
+                        }
+                    });
+                    showToast(`${created.length} Standard-Bereiche angelegt ✓`);
+                    nextTick(refreshIcons);
+                };
+
+                const getDocFirstPageTemplate = (docItem) => {
+                    const first = docItem?.pages?.[0];
+                    if (first?.backgroundType === 'scan') return 'blank';
+                    return first?.template || docItem?.paperTemplate || 'lined';
+                };
+
+                const getDocPreviewScanUrl = (docItem) => {
+                    const first = docItem?.pages?.[0];
+                    if (first?.backgroundType === 'scan' && first.backgroundAssetId) {
+                        return hefterScanUrlCache.value[first.backgroundAssetId] || '';
+                    }
+                    return '';
+                };
+
+                const getDocPreviewStrokes = (docItem) => {
+                    const first = docItem?.pages?.[0];
+                    return Array.isArray(first?.strokes) ? first.strokes.slice(0, 80) : [];
+                };
+
+                const getDocPreviewTextSnippet = (docItem) => {
+                    const first = docItem?.pages?.[0];
+                    const boxes = Array.isArray(first?.textBoxes) ? first.textBoxes : [];
+                    const parts = [];
+                    for (const tb of boxes) {
+                        if (tb.kind === 'checklist') {
+                            for (const item of (tb.items || [])) {
+                                if (item?.text) parts.push(`☐ ${item.text}`);
+                            }
+                        } else if (tb.text) {
+                            parts.push(tb.text);
+                        }
+                    }
+                    return parts.join(' · ').trim();
+                };
+
+                const getDocPageCountLabel = (docItem) => {
+                    return Math.max(1, Array.isArray(docItem?.pages) ? docItem.pages.length : 1);
+                };
+
+                const getDocScanCount = (docItem) => {
+                    return (docItem?.pages || []).filter((p) => p?.backgroundType === 'scan').length;
+                };
+
+                const getDocTemplatesSummary = (docItem) => {
+                    const pages = Array.isArray(docItem?.pages) ? docItem.pages : [];
+                    const labels = Array.from(new Set(pages.map((p) => (
+                        p?.backgroundType === 'scan' ? 'Scan' : getHefterTemplateLabel(p?.template || docItem?.paperTemplate)
+                    ))));
+                    if (labels.length === 0) return getHefterTemplateLabel(docItem?.paperTemplate);
+                    if (labels.length <= 2) return labels.join(' + ');
+                    return `${labels[0]} +${labels.length - 1}`;
+                };
+
+                const getLinkedTaskLabel = (taskId) => {
+                    if (!taskId) return '';
+                    const t = (tasks.value || []).find((x) => x.id === taskId);
+                    if (!t) return '';
+                    return `${t.title} (${formatDate(t.date)})`;
+                };
+
+                const hefterLinkableTasksList = computed(() => {
+                    return (tasks.value || [])
+                        .filter((t) => t && !t.isGoogleEvent)
+                        .slice()
+                        .sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || String(a.date || '').localeCompare(String(b.date || '')));
+                });
+
+                const getLinkedNotebooksForTask = (taskId) => {
+                    if (!taskId) return [];
+                    return (hefterNotebooks.value || [])
+                        .filter((n) => n && !n.deleted && n.taskId === taskId)
+                        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                };
+
+                const hefterNotebooksForTaskSelect = computed(() => {
+                    const subjId = taskForm.value?.subjectId || '';
+                    return (hefterNotebooks.value || [])
+                        .filter((n) => n && !n.deleted)
+                        .slice()
+                        .sort((a, b) => {
+                            const aMatch = subjId && a.subjectId === subjId ? 0 : 1;
+                            const bMatch = subjId && b.subjectId === subjId ? 0 : 1;
+                            if (aMatch !== bMatch) return aMatch - bMatch;
+                            return (b.updatedAt || 0) - (a.updatedAt || 0);
+                        });
+                });
+
+                const syncTaskNotebookLink = (taskId, selectedNotebookId) => {
+                    const uid = getActiveUid();
+                    if (!uid || !taskId) return;
+                    let changed = false;
+                    const now = Date.now();
+                    hefterNotebooks.value = (hefterNotebooks.value || []).map((n) => {
+                        if (!n || n.deleted) return n;
+                        if (n.id === selectedNotebookId && n.taskId !== taskId) {
+                            changed = true;
+                            const upd = { ...n, taskId, updatedAt: now };
+                            enqueueHefterOp(uid, 'notebook', 'upsert', upd.id, now);
+                            if (navigator.onLine !== false) pushSingleHefterItemToCloud(uid, 'notebook', upd.id).catch(() => {});
+                            return upd;
+                        }
+                        if (n.id !== selectedNotebookId && n.taskId === taskId) {
+                            changed = true;
+                            const upd = { ...n, taskId: null, updatedAt: now };
+                            enqueueHefterOp(uid, 'notebook', 'upsert', upd.id, now);
+                            if (navigator.onLine !== false) pushSingleHefterItemToCloud(uid, 'notebook', upd.id).catch(() => {});
+                            return upd;
+                        }
+                        return n;
+                    });
+                    if (changed) {
+                        persistNotebooksLocal(uid, hefterNotebooks.value);
+                    }
+                };
+
+                const openLinkedNotebookById = async (notebookId) => {
+                    if (!notebookId) return;
+                    const found = (hefterNotebooks.value || []).find((n) => n && !n.deleted && n.id === notebookId);
+                    if (!found) {
+                        showToast('Verknüpftes Blatt nicht gefunden');
+                        return;
+                    }
+                    isTaskModalOpen.value = false;
+                    await switchWorkspace('hefter');
+                    openNotebook(found);
+                };
+
+                const openLinkedNotebookForTask = async (task) => {
+                    if (!task?.id) return;
+                    const linked = getLinkedNotebooksForTask(task.id);
+                    if (linked.length === 0) return;
+                    await switchWorkspace('hefter');
+                    openNotebook(linked[0]);
+                };
+
+                const createLinkedNotebookFromTaskForm = async (mode = 'note') => {
+                    const uid = getActiveUid();
+                    if (!uid) return;
+                    let targetTaskId = taskForm.value?.id || '';
+                    if (!targetTaskId && taskForm.value?.subjectId) {
+                        const autoTitle = String(taskForm.value.title || '').trim() || `${getSubjectNameById(taskForm.value.subjectId)} ${taskForm.value.type || 'Aufgabe'}`;
+                        taskForm.value.title = autoTitle;
+                        const taskData = sanitizeFirestoreValue({
+                            title: autoTitle,
+                            type: taskForm.value.type || 'Hausaufgabe',
+                            subjectId: taskForm.value.subjectId,
+                            date: taskForm.value.date || new Date().toISOString().split('T')[0],
+                            done: Boolean(taskForm.value.done),
+                            notes: taskForm.value.notes || '',
+                            materialLink: isSafeExternalUrl(taskForm.value.materialLink) ? String(taskForm.value.materialLink).trim() : '',
+                            prepSteps: Array.isArray(taskForm.value.prepSteps) ? taskForm.value.prepSteps : [],
+                            studyProgress: Number(taskForm.value.studyProgress) || 0
+                        });
+                        targetTaskId = doc(collection(db, 'users', uid, 'tasks')).id;
+                        tasks.value = [...(tasks.value || []), { id: targetTaskId, ...taskData }];
+                        try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
+                        enqueuePendingOp(uid, { key: `task:${targetTaskId}`, opType: 'upsert_task', taskId: targetTaskId, data: taskData });
+                        flushPendingUserOps(uid).catch(() => {});
+                        taskForm.value.id = targetTaskId;
+                    }
+
+                    const subjId = taskForm.value?.subjectId || '__general__';
+                    const title = String(taskForm.value?.title || '').trim() || `${getHefterBinderName(subjId)} – Blatt`;
+                    isTaskModalOpen.value = false;
+                    await switchWorkspace('hefter');
+
+                    if (mode === 'scan') {
+                        openWorksheetScanModal({
+                            subjectId: subjId,
+                            title,
+                            taskId: targetTaskId || ''
+                        });
+                        return;
+                    }
+
+                    const created = normalizeNotebookForLocal(createNotebookDoc({
+                        subjectId: subjId,
+                        folderId: '',
+                        halfYear: selectedHalfYear.value || '',
+                        title,
+                        paperTemplate: 'lined',
+                        taskId: targetTaskId || null
+                    }));
+                    hefterNotebooks.value = [created, ...(hefterNotebooks.value || [])];
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    enqueueHefterOp(uid, 'notebook', 'upsert', created.id, created.updatedAt);
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'notebook', created.id).catch(() => {});
+                    }
+                    openNotebook(created);
+                };
+
                 const formatHefterUpdated = (ts) => {
                     if (!ts) return 'Gerade eben';
                     const diffMs = Date.now() - Number(ts);
@@ -24073,6 +25287,7 @@
                                 n.title,
                                 getHefterBinderName(n.subjectId),
                                 getHefterFolderName(n.folderId),
+                                getLinkedTaskLabel(n.taskId),
                                 ...(n.pages || []).flatMap((p) => (p.textBoxes || []).flatMap((tb) => [tb.text, ...(tb.items || []).map((i) => i.text)]))
                             ].filter(Boolean).join(' ').toLowerCase();
                             return hay.includes(q);
@@ -24085,9 +25300,29 @@
                     return (hefterFolders.value || []).filter((f) => f && !f.deleted && f.subjectId === subId);
                 });
 
+                const hefterFoldersForMoveSubject = computed(() => {
+                    const subId = moveNotebookForm.value?.subjectId || '__general__';
+                    return (hefterFolders.value || []).filter((f) => f && !f.deleted && f.subjectId === subId);
+                });
+
+                const hefterFoldersForScanSubject = computed(() => {
+                    const subId = worksheetScanForm.value?.subjectId || '__general__';
+                    return (hefterFolders.value || []).filter((f) => f && !f.deleted && f.subjectId === subId);
+                });
+
                 watch(() => newNotebookForm.value.subjectId, () => {
                     const valid = hefterFoldersForFormSubject.value.some((f) => f.id === newNotebookForm.value.folderId);
                     if (!valid) newNotebookForm.value.folderId = '';
+                });
+
+                watch(() => moveNotebookForm.value.subjectId, () => {
+                    const valid = hefterFoldersForMoveSubject.value.some((f) => f.id === moveNotebookForm.value.folderId);
+                    if (!valid) moveNotebookForm.value.folderId = '';
+                });
+
+                watch(() => worksheetScanForm.value.subjectId, () => {
+                    const valid = hefterFoldersForScanSubject.value.some((f) => f.id === worksheetScanForm.value.folderId);
+                    if (!valid) worksheetScanForm.value.folderId = '';
                 });
 
                 const openNewNotebookModal = () => {
@@ -24097,7 +25332,8 @@
                         title: '',
                         subjectId: defaultSubjectId,
                         folderId: defaultFolderId,
-                        paperTemplate: 'lined'
+                        paperTemplate: 'lined',
+                        taskId: ''
                     };
                     isNewNotebookModalOpen.value = true;
                     nextTick(refreshIcons);
@@ -24114,7 +25350,8 @@
                         folderId: newNotebookForm.value.folderId || '',
                         halfYear: selectedHalfYear.value || '',
                         title,
-                        paperTemplate: newNotebookForm.value.paperTemplate || 'lined'
+                        paperTemplate: newNotebookForm.value.paperTemplate || 'lined',
+                        taskId: newNotebookForm.value.taskId || null
                     }));
                     hefterNotebooks.value = [created, ...(hefterNotebooks.value || [])];
                     persistNotebooksLocal(uid, hefterNotebooks.value);
@@ -24131,7 +25368,8 @@
                 const openNewFolderModal = () => {
                     newFolderForm.value = {
                         name: '',
-                        color: getHefterBinderColor(hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value)
+                        color: getHefterBinderColor(hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value),
+                        sectionKind: 'custom'
                     };
                     isNewFolderModalOpen.value = true;
                     nextTick(refreshIcons);
@@ -24147,6 +25385,7 @@
                         halfYear: selectedHalfYear.value || '',
                         name: cleanName,
                         color: newFolderForm.value.color || '#2d694c',
+                        sectionKind: newFolderForm.value.sectionKind || 'custom',
                         sortOrder: (hefterFolders.value || []).length
                     });
                     hefterFolders.value = [...(hefterFolders.value || []), fld];
@@ -24158,6 +25397,46 @@
                     hefterSelectedFolderId.value = fld.id;
                     isNewFolderModalOpen.value = false;
                     nextTick(refreshIcons);
+                };
+
+                const openMoveNotebookModal = (docItem) => {
+                    if (!docItem) return;
+                    moveNotebookForm.value = {
+                        docId: docItem.id,
+                        title: docItem.title || '',
+                        subjectId: docItem.subjectId || '__general__',
+                        folderId: docItem.folderId || '',
+                        taskId: docItem.taskId || ''
+                    };
+                    isMoveNotebookModalOpen.value = true;
+                    nextTick(refreshIcons);
+                };
+
+                const saveMoveNotebookModal = () => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    const docId = moveNotebookForm.value.docId;
+                    if (!uid || !docId) return;
+                    const cleanTitle = String(moveNotebookForm.value.title || '').trim() || 'Unbenanntes Blatt';
+                    const now = Date.now();
+                    const patchDoc = (item) => ({
+                        ...item,
+                        title: cleanTitle,
+                        subjectId: moveNotebookForm.value.subjectId || '__general__',
+                        folderId: moveNotebookForm.value.folderId || '',
+                        taskId: moveNotebookForm.value.taskId || null,
+                        updatedAt: now
+                    });
+                    hefterNotebooks.value = (hefterNotebooks.value || []).map((n) => n.id === docId ? patchDoc(n) : n);
+                    if (activeNotebook.value?.id === docId) {
+                        activeNotebook.value = patchDoc(activeNotebook.value);
+                    }
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    enqueueHefterOp(uid, 'notebook', 'upsert', docId, now);
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'notebook', docId).catch(() => {});
+                    }
+                    isMoveNotebookModalOpen.value = false;
+                    showToast('Einordnung gespeichert ✓');
                 };
 
                 const deleteHefterFolder = async (fld) => {
@@ -24185,6 +25464,11 @@
                     pendingDeleteNotebook.value = null;
                     const uid = user.value?.uid || auth?.currentUser?.uid || '';
                     if (!uid || !target?.id) return;
+
+                    const scanAssetsToDelete = (target.pages || [])
+                        .filter((p) => p?.backgroundType === 'scan' && p.backgroundAssetId)
+                        .map((p) => ({ assetId: p.backgroundAssetId, driveFileId: p.backgroundDriveFileId || '' }));
+
                     if (activeNotebook.value?.id === target.id) {
                         activeNotebook.value = null;
                     }
@@ -24199,7 +25483,335 @@
                     if (navigator.onLine !== false) {
                         pushSingleHefterItemToCloud(uid, 'notebook', target.id).catch(() => {});
                     }
+
+                    if (scanAssetsToDelete.length > 0) {
+                        const nextCache = { ...hefterScanUrlCache.value };
+                        for (const item of scanAssetsToDelete) {
+                            delete nextCache[item.assetId];
+                            hefterLocalStore.setJson(`hefter_asset:${item.assetId}`, null).catch(() => {});
+                            enqueueDriveOp(uid, {
+                                op: 'delete',
+                                assetId: item.assetId,
+                                driveFileId: item.driveFileId || ''
+                            });
+                        }
+                        hefterScanUrlCache.value = nextCache;
+                        flushPendingDriveOps(uid).catch(() => {});
+                    }
+
                     showToast('Kombiblatt gelöscht');
+                };
+
+                // ── ARBEITSBLATT-SCANNER (Client-Side Canvas Pipeline + IndexedDB + Drive Sync) ──
+                const openWorksheetScanModal = (opts = {}) => {
+                    const defaultSubjectId = opts.subjectId || (hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value);
+                    const defaultFolderId = opts.folderId !== undefined ? opts.folderId : (hefterSelectedFolderId.value !== 'all' ? hefterSelectedFolderId.value : '');
+                    worksheetScanForm.value = {
+                        title: opts.title || '',
+                        subjectId: defaultSubjectId || '__general__',
+                        folderId: defaultFolderId || '',
+                        taskId: opts.taskId || '',
+                        targetNotebookId: opts.targetNotebookId || '',
+                        targetPageId: opts.targetPageId || '',
+                        filter: 'contrast',
+                        rotation: 0,
+                        trimPercent: 0,
+                        rawDataUrl: '',
+                        previewUrl: '',
+                        processing: false
+                    };
+                    isWorksheetScanModalOpen.value = true;
+                    nextTick(refreshIcons);
+                };
+
+                const drawScaledScanSourceToDataUrl = (source, srcW, srcH, maxDim = 2000) => {
+                    if (!srcW || !srcH) throw new Error('Ungültige Bildabmessungen.');
+                    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+                    const w = Math.max(1, Math.round(srcW * scale));
+                    const h = Math.max(1, Math.round(srcH * scale));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) throw new Error('Canvas-Kontext nicht verfügbar.');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(source, 0, 0, w, h);
+                    return canvas.toDataURL('image/jpeg', 0.90);
+                };
+
+                const loadImageElementSafe = (srcUrl) => new Promise((resolve, reject) => {
+                    const el = new Image();
+                    el.onload = async () => {
+                        try {
+                            if (typeof el.decode === 'function') {
+                                await el.decode().catch(() => {});
+                            }
+                            const w = el.naturalWidth || el.width || 0;
+                            const h = el.naturalHeight || el.height || 0;
+                            if (!w || !h) {
+                                reject(new Error('Bild hat keine gültige Größe.'));
+                                return;
+                            }
+                            resolve({ source: el, width: w, height: h, close: null });
+                        } catch (decErr) {
+                            reject(decErr instanceof Error ? decErr : new Error('Bild konnte nicht dekodiert werden.'));
+                        }
+                    };
+                    el.onerror = () => reject(new Error('Bildformat wird nicht unterstützt oder Datei ist beschädigt.'));
+                    el.src = srcUrl;
+                });
+
+                const decodeScanFileToNormalizedDataUrl = async (file) => {
+                    if (!file) throw new Error('Keine Datei ausgewählt.');
+                    const fileName = String(file.name || '');
+                    const fileType = String(file.type || '').toLowerCase();
+                    if (fileType === 'application/pdf' || /\.pdf$/i.test(fileName)) {
+                        throw new Error('PDF wird noch nicht unterstützt — bitte ein Foto (JPG/PNG/WebP) wählen.');
+                    }
+
+                    // 1. Bevorzugt createImageBitmap (schont Speicher bei großen Handy-Fotos & respektiert EXIF-Ausrichtung)
+                    if (typeof createImageBitmap === 'function') {
+                        try {
+                            const bmp = await createImageBitmap(file);
+                            try {
+                                return drawScaledScanSourceToDataUrl(bmp, bmp.width, bmp.height, 2000);
+                            } finally {
+                                if (typeof bmp.close === 'function') bmp.close();
+                            }
+                        } catch (_) {}
+                    }
+
+                    // 2. Fallback über ObjectURL + Image
+                    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                        const objUrl = URL.createObjectURL(file);
+                        try {
+                            const loaded = await loadImageElementSafe(objUrl);
+                            return drawScaledScanSourceToDataUrl(loaded.source, loaded.width, loaded.height, 2000);
+                        } catch (_) {
+                            // Weiter zu FileReader-Fallback
+                        } finally {
+                            URL.revokeObjectURL(objUrl);
+                        }
+                    }
+
+                    // 3. Fallback über FileReader DataURL
+                    try {
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(String(reader.result || ''));
+                            reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
+                            reader.readAsDataURL(file);
+                        });
+                        if (dataUrl) {
+                            const loaded = await loadImageElementSafe(dataUrl);
+                            return drawScaledScanSourceToDataUrl(loaded.source, loaded.width, loaded.height, 2000);
+                        }
+                    } catch (_) {}
+
+                    if (fileType === 'image/heic' || fileType === 'image/heif' || /\.(heic|heif)$/i.test(fileName)) {
+                        throw new Error('HEIC/HEIF-Fotos werden von diesem Browser nicht unterstützt — bitte JPG oder PNG wählen.');
+                    }
+                    if (fileType && !fileType.startsWith('image/')) {
+                        throw new Error('Bitte eine Bilddatei (JPG, PNG oder WebP) auswählen.');
+                    }
+                    throw new Error('Bild konnte nicht geladen werden. Bitte ein anderes Foto (JPG/PNG) versuchen.');
+                };
+
+                const decodeRawScanSource = async (rawUrl) => {
+                    if (typeof createImageBitmap === 'function') {
+                        try {
+                            const res = await fetch(rawUrl);
+                            const blob = await res.blob();
+                            const bmp = await createImageBitmap(blob);
+                            if (bmp.width > 0 && bmp.height > 0) {
+                                return {
+                                    source: bmp,
+                                    width: bmp.width,
+                                    height: bmp.height,
+                                    close: () => { try { bmp.close(); } catch (_) {} }
+                                };
+                            }
+                            if (typeof bmp.close === 'function') bmp.close();
+                        } catch (_) {}
+                    }
+                    return await loadImageElementSafe(rawUrl);
+                };
+
+                const processWorksheetScanPreview = async () => {
+                    const rawUrl = worksheetScanForm.value.rawDataUrl;
+                    if (!rawUrl) return;
+                    worksheetScanForm.value.processing = true;
+                    let decoded = null;
+                    try {
+                        decoded = await decodeRawScanSource(rawUrl);
+                        const imgW = decoded.width;
+                        const imgH = decoded.height;
+                        const rot = ((Number(worksheetScanForm.value.rotation) || 0) % 360 + 360) % 360;
+                        const trimFrac = Math.max(0, Math.min(0.2, (Number(worksheetScanForm.value.trimPercent) || 0) / 100));
+                        const sx = Math.round(imgW * trimFrac);
+                        const sy = Math.round(imgH * trimFrac);
+                        const sw = Math.max(20, Math.round(imgW * (1 - 2 * trimFrac)));
+                        const sh = Math.max(20, Math.round(imgH * (1 - 2 * trimFrac)));
+
+                        const swapDims = rot === 90 || rot === 270;
+                        const rotW = swapDims ? sh : sw;
+                        const rotH = swapDims ? sw : sh;
+                        const scale = Math.min(1, 1400 / rotW, 1600 / rotH);
+                        const outW = Math.max(120, Math.round(rotW * scale));
+                        const outH = Math.max(120, Math.round(rotH * scale));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = outW;
+                        canvas.height = outH;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) throw new Error('Canvas-Kontext nicht verfügbar.');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, outW, outH);
+                        ctx.save();
+                        ctx.translate(outW / 2, outH / 2);
+                        ctx.rotate((rot * Math.PI) / 180);
+                        const drawW = swapDims ? outH : outW;
+                        const drawH = swapDims ? outW : outH;
+                        ctx.drawImage(decoded.source, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+                        ctx.restore();
+
+                        const filterMode = worksheetScanForm.value.filter || 'contrast';
+                        if (filterMode !== 'original') {
+                            const imageData = ctx.getImageData(0, 0, outW, outH);
+                            applyScanFilterToImageData(imageData.data, filterMode);
+                            ctx.putImageData(imageData, 0, 0);
+                        }
+
+                        worksheetScanForm.value.previewUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    } catch (err) {
+                        const msg = err instanceof Error ? err.message : 'Bild konnte nicht verarbeitet werden.';
+                        console.error('Scan-Verarbeitung fehlgeschlagen:', msg);
+                        showToast(msg);
+                    } finally {
+                        if (decoded && typeof decoded.close === 'function') decoded.close();
+                        worksheetScanForm.value.processing = false;
+                    }
+                };
+
+                const handleWorksheetScanFileSelected = async (ev) => {
+                    const file = ev?.target?.files?.[0];
+                    if (ev?.target) ev.target.value = '';
+                    if (!file) return;
+                    worksheetScanForm.value.processing = true;
+                    try {
+                        const normalizedDataUrl = await decodeScanFileToNormalizedDataUrl(file);
+                        worksheetScanForm.value.rawDataUrl = normalizedDataUrl;
+                        worksheetScanForm.value.rotation = 0;
+                        worksheetScanForm.value.trimPercent = 0;
+                        if (!worksheetScanForm.value.title && file.name) {
+                            worksheetScanForm.value.title = file.name.replace(/\.[^.]+$/, '').slice(0, 80);
+                        }
+                        await processWorksheetScanPreview();
+                    } catch (err) {
+                        const msg = err instanceof Error ? err.message : 'Bild konnte nicht geladen werden.';
+                        console.error('Scan-Datei fehlgeschlagen:', msg);
+                        worksheetScanForm.value.processing = false;
+                        showToast(msg);
+                    }
+                };
+
+                const setWorksheetScanFilter = async (filterId) => {
+                    worksheetScanForm.value.filter = filterId || 'contrast';
+                    await processWorksheetScanPreview();
+                };
+
+                const rotateWorksheetScanPreview = async () => {
+                    worksheetScanForm.value.rotation = (Number(worksheetScanForm.value.rotation || 0) + 90) % 360;
+                    await processWorksheetScanPreview();
+                };
+
+                const cycleWorksheetScanTrim = async () => {
+                    const nextMap = { 0: 4, 4: 8, 8: 0 };
+                    worksheetScanForm.value.trimPercent = nextMap[worksheetScanForm.value.trimPercent] ?? 0;
+                    await processWorksheetScanPreview();
+                };
+
+                const commitWorksheetScanModal = async () => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    const previewUrl = worksheetScanForm.value.previewUrl;
+                    if (!uid || !previewUrl) return;
+
+                    const assetId = generateHefterId('scn');
+                    await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
+                        assetId,
+                        dataUrl: previewUrl,
+                        updatedAt: Date.now()
+                    });
+                    setScanUrlInCache(assetId, previewUrl);
+                    enqueueDriveOp(uid, {
+                        op: 'upload',
+                        assetId,
+                        notebookId: worksheetScanForm.value.targetNotebookId || ''
+                    });
+
+                    if (worksheetScanForm.value.targetNotebookId && activeNotebook.value?.id === worksheetScanForm.value.targetNotebookId) {
+                        pushHefterUndoSnapshot();
+                        const pages = activeNotebook.value.pages || [];
+                        if (worksheetScanForm.value.targetPageId) {
+                            const existingPage = pages.find((p) => p.id === worksheetScanForm.value.targetPageId);
+                            if (existingPage) {
+                                existingPage.backgroundType = 'scan';
+                                existingPage.backgroundAssetId = assetId;
+                                existingPage.backgroundDriveFileId = null;
+                                existingPage.scanFilter = worksheetScanForm.value.filter || 'contrast';
+                                existingPage.scanRotation = worksheetScanForm.value.rotation || 0;
+                                commitNotebookChanges({ touchPage: existingPage, debounceMs: 1200 });
+                            }
+                        } else {
+                            const scanPage = createNotePage({
+                                pageIndex: pages.length,
+                                template: 'blank',
+                                backgroundType: 'scan',
+                                backgroundAssetId: assetId,
+                                scanFilter: worksheetScanForm.value.filter || 'contrast',
+                                scanRotation: worksheetScanForm.value.rotation || 0
+                            });
+                            pages.push(scanPage);
+                            activeNotebook.value.pages = pages;
+                            commitNotebookChanges({ touchPage: scanPage, debounceMs: 1200 });
+                        }
+                        isWorksheetScanModalOpen.value = false;
+                        flushPendingDriveOps(uid).catch(() => {});
+                        showToast('Arbeitsblatt eingefügt ✓');
+                        nextTick(refreshIcons);
+                        return;
+                    }
+
+                    const subjectId = worksheetScanForm.value.subjectId || '__general__';
+                    const title = String(worksheetScanForm.value.title || '').trim() || `Arbeitsblatt ${getHefterBinderName(subjectId)}`;
+                    const created = normalizeNotebookForLocal(createNotebookDoc({
+                        subjectId,
+                        folderId: worksheetScanForm.value.folderId || '',
+                        halfYear: selectedHalfYear.value || '',
+                        title,
+                        type: 'worksheet',
+                        paperTemplate: 'blank',
+                        taskId: worksheetScanForm.value.taskId || null
+                    }));
+                    created.pages = [createNotePage({
+                        pageIndex: 0,
+                        template: 'blank',
+                        backgroundType: 'scan',
+                        backgroundAssetId: assetId,
+                        scanFilter: worksheetScanForm.value.filter || 'contrast',
+                        scanRotation: worksheetScanForm.value.rotation || 0
+                    })];
+                    hefterNotebooks.value = [created, ...(hefterNotebooks.value || [])];
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    enqueueHefterOp(uid, 'notebook', 'upsert', created.id, created.updatedAt);
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'notebook', created.id).catch(() => {});
+                    }
+                    isWorksheetScanModalOpen.value = false;
+                    flushPendingDriveOps(uid).catch(() => {});
+                    openNotebook(created);
+                    showToast('Arbeitsblatt gescannt ✓');
                 };
 
                 // Kombiblatt A4 Editor State & Logik
@@ -24225,6 +25837,7 @@
                     hefterRedoStack.value = [];
                     hefterLiveStroke.value = null;
                     hefterSelectedTextBoxId.value = '';
+                    hydrateDriveScansForNotebook(norm).catch(() => {});
                     scrollToTop();
                     nextTick(() => {
                         fitHefterZoomToViewport();
@@ -24304,13 +25917,54 @@
                     nextTick(refreshIcons);
                 };
 
-                const addPageToActiveNotebook = () => {
+                const setPageTemplate = (page, templateId) => {
+                    if (!activeNotebook.value || !page) return;
+                    const validTpl = HEFTER_PAPER_TEMPLATES.some((t) => t.id === templateId) ? templateId : 'lined';
+                    if (page.template === validTpl && page.backgroundType !== 'scan') return;
+                    pushHefterUndoSnapshot();
+                    page.template = validTpl;
+                    if (page.backgroundType === 'scan') {
+                        page.backgroundType = 'paper';
+                        page.backgroundAssetId = null;
+                        page.backgroundDriveFileId = null;
+                    }
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                    nextTick(refreshIcons);
+                };
+
+                const convertScanPageToPaper = (page) => {
+                    if (!activeNotebook.value || !page || page.backgroundType !== 'scan') return;
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    const prevAssetId = page.backgroundAssetId;
+                    const prevDriveFileId = page.backgroundDriveFileId || '';
+                    pushHefterUndoSnapshot();
+                    page.backgroundType = 'paper';
+                    page.backgroundAssetId = null;
+                    page.backgroundDriveFileId = null;
+                    if (!HEFTER_PAPER_TEMPLATES.some((t) => t.id === page.template)) {
+                        page.template = activeNotebook.value.paperTemplate || 'lined';
+                    }
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1500 });
+                    if (uid && prevAssetId) {
+                        const nextCache = { ...hefterScanUrlCache.value };
+                        delete nextCache[prevAssetId];
+                        hefterScanUrlCache.value = nextCache;
+                        hefterLocalStore.setJson(`hefter_asset:${prevAssetId}`, null).catch(() => {});
+                        enqueueDriveOp(uid, { op: 'delete', assetId: prevAssetId, driveFileId: prevDriveFileId });
+                        flushPendingDriveOps(uid).catch(() => {});
+                    }
+                    nextTick(refreshIcons);
+                };
+
+                const addPageToActiveNotebook = (templateId = null) => {
                     if (!activeNotebook.value) return;
                     pushHefterUndoSnapshot();
                     const pages = activeNotebook.value.pages || [];
+                    const lastPaper = [...pages].reverse().find((p) => p?.backgroundType !== 'scan');
+                    const chosenTpl = templateId || lastPaper?.template || activeNotebook.value.paperTemplate || 'lined';
                     const nextPage = createNotePage({
                         pageIndex: pages.length,
-                        template: activeNotebook.value.paperTemplate || 'lined'
+                        template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === chosenTpl) ? chosenTpl : 'lined'
                     });
                     pages.push(nextPage);
                     activeNotebook.value.pages = pages;
@@ -24322,12 +25976,26 @@
                     if (!activeNotebook.value) return;
                     const pages = activeNotebook.value.pages || [];
                     if (pages.length <= 1) return;
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    const removed = pages.find((p) => p.id === pageId);
                     pushHefterUndoSnapshot();
                     activeNotebook.value.pages = pages
                         .filter((p) => p.id !== pageId)
                         .map((p, idx) => ({ ...p, pageIndex: idx }));
                     hefterSelectedTextBoxId.value = '';
                     commitNotebookChanges({ debounceMs: 2000 });
+                    if (uid && removed?.backgroundType === 'scan' && removed.backgroundAssetId) {
+                        const nextCache = { ...hefterScanUrlCache.value };
+                        delete nextCache[removed.backgroundAssetId];
+                        hefterScanUrlCache.value = nextCache;
+                        hefterLocalStore.setJson(`hefter_asset:${removed.backgroundAssetId}`, null).catch(() => {});
+                        enqueueDriveOp(uid, {
+                            op: 'delete',
+                            assetId: removed.backgroundAssetId,
+                            driveFileId: removed.backgroundDriveFileId || ''
+                        });
+                        flushPendingDriveOps(uid).catch(() => {});
+                    }
                     nextTick(refreshIcons);
                 };
 
@@ -24763,6 +26431,8 @@
                     ['isAdminModalOpen', isAdminModalOpen],
                     ['isNewNotebookModalOpen', isNewNotebookModalOpen],
                     ['isNewFolderModalOpen', isNewFolderModalOpen],
+                    ['isMoveNotebookModalOpen', isMoveNotebookModalOpen],
+                    ['isWorksheetScanModalOpen', isWorksheetScanModalOpen],
                     ['pendingDeleteNotebook', pendingDeleteNotebook],
                     ['pendingDeleteGrade', pendingDeleteGrade],
                     ['pendingDeleteTask', pendingDeleteTask]
@@ -24836,6 +26506,8 @@
                     isAdminModalOpen,
                     isNewNotebookModalOpen,
                     isNewFolderModalOpen,
+                    isMoveNotebookModalOpen,
+                    isWorksheetScanModalOpen,
                     isWeeklyRecapOpen
                 ].forEach((modalRef) => {
                     watch(modalRef, (isOpen, wasOpen) => {
@@ -24891,6 +26563,8 @@
                     }
 
                     const modalPriority = [
+                        ['isWorksheetScanModalOpen', isWorksheetScanModalOpen],
+                        ['isMoveNotebookModalOpen', isMoveNotebookModalOpen],
                         ['isNewFolderModalOpen', isNewFolderModalOpen],
                         ['isNewNotebookModalOpen', isNewNotebookModalOpen],
                         ['isDatePickerOpen', isDatePickerOpen],
@@ -25021,6 +26695,8 @@
                     isAdminModalOpen.value ||
                     isNewNotebookModalOpen.value ||
                     isNewFolderModalOpen.value ||
+                    isMoveNotebookModalOpen.value ||
+                    isWorksheetScanModalOpen.value ||
                     Boolean(pendingDeleteNotebook.value)
                 ));
 
@@ -25093,19 +26769,27 @@
                     isExamPrepEligible, initTaskPrepSteps, initTaskPrepStepsForForm, toggleTaskPrepStep, nextExamPrepTarget,
                     isAfterSchoolLessonChecked, toggleAfterSchoolLessonChecked, allTodayLessonsChecked, markAllAfterSchoolNothingDue,
                     timetableImportOpen, timetableImportText, timetableImportPreview, handleTimetableFileUpload, applyTimetableImport,
-                    HEFTER_PAPER_TEMPLATES, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS,
+                    googleDriveConnected, googleDriveSyncing, googleDriveError, googleDriveNeedsReconnect, connectGoogleDrive, disconnectGoogleDrive, flushPendingDriveOps,
+                    HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS,
                     appWorkspace, hasHefterAccess, hefterAccessConfig, hefterAccessStatusLabel, hefterAccessModeIndex, hefterAccessSaving, hefterAccessMsg,
                     setHefterAccessMode, toggleUserHefterAccess, isUidHefterEnabled, switchWorkspace, openAdminHefterPreview,
                     hefterFolders, hefterNotebooks, hefterSelectedSubjectId, hefterSelectedFolderId, hefterSearchQuery, hefterSyncStatusText,
-                    hefterBindersList, selectHefterBinder, hefterFoldersForSelectedBinder, hefterVisibleNotebooksAllFoldersCount, hefterFilteredNotebooks,
-                    getHefterBinderColor, getHefterBinderName, getHefterFolderName, getHefterTemplateLabel, formatHefterUpdated,
+                    hefterOverviewStats, hefterBindersList, selectHefterBinder, hefterFoldersForSelectedBinder, hefterVisibleNotebooksAllFoldersCount, hefterFilteredNotebooks,
+                    getHefterBinderColor, getHefterBinderName, getHefterFolderName, getHefterTemplateLabel, getHefterFolderDocCount, formatHefterUpdated,
+                    hefterMissingPresetSectionsCount, createDefaultSectionsForSelectedBinder,
+                    getDocFirstPageTemplate, getDocPreviewScanUrl, getDocPreviewStrokes, getDocPreviewTextSnippet, getDocPageCountLabel, getDocScanCount, getDocTemplatesSummary,
+                    getLinkedTaskLabel, hefterLinkableTasksList, getLinkedNotebooksForTask, openLinkedNotebookForTask, openLinkedNotebookById, hefterNotebooksForTaskSelect, createLinkedNotebookFromTaskForm,
                     isNewNotebookModalOpen, newNotebookForm, hefterFoldersForFormSubject, openNewNotebookModal, createNotebookFromModal,
                     isNewFolderModalOpen, newFolderForm, openNewFolderModal, createFolderFromModal, deleteHefterFolder,
+                    isMoveNotebookModalOpen, moveNotebookForm, hefterFoldersForMoveSubject, openMoveNotebookModal, saveMoveNotebookModal,
+                    isWorksheetScanModalOpen, worksheetCameraInput, worksheetGalleryInput, worksheetScanForm, hefterFoldersForScanSubject, hefterScanUrlCache,
+                    openWorksheetScanModal, handleWorksheetScanFileSelected, setWorksheetScanFilter, rotateWorksheetScanPreview, cycleWorksheetScanTrim, commitWorksheetScanModal,
+                    hydrateDriveScansForNotebook,
                     pendingDeleteNotebook, requestDeleteNotebook, confirmDeleteNotebook,
                     activeNotebook, openNotebook, closeNotebook, commitActiveNotebookTitle,
                     hefterTool, setHefterTool, hefterPenColorId, hefterPenSize, hefterHighlighterColor, hefterHighlighterSize, hefterPenOnlyMode,
                     hefterZoom, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport,
-                    hefterUndoStack, hefterRedoStack, undoHefterAction, redoHefterAction, addPageToActiveNotebook, deletePageFromActiveNotebook,
+                    hefterUndoStack, hefterRedoStack, undoHefterAction, redoHefterAction, addPageToActiveNotebook, deletePageFromActiveNotebook, setPageTemplate, convertScanPageToPaper,
                     hefterLiveStroke, computeStrokeSvgPath, resolveHefterInkColor, resolveHefterTextColor,
                     onHefterPagePointerDown, onHefterPagePointerMove, onHefterPagePointerUp, onHefterPagePointerCancel,
                     hefterSelectedTextBoxId, onTextBoxPointerDown, startDragTextBox, startResizeTextBox, toggleTextBoxChecklist, stepTextBoxFontSize, toggleTextBoxBold, deleteTextBox, onTextBoxChanged,

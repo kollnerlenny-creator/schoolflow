@@ -8,6 +8,19 @@ export const HEFTER_PAPER_TEMPLATES = [
     { id: 'cornell', label: 'Cornell', desc: 'Stichwort-Spalte, Notizen & Fazit' },
 ];
 
+export const HEFTER_SECTION_PRESETS = [
+    { kind: 'notes', name: 'Mitschriften', color: '#2d694c' },
+    { kind: 'practice', name: 'Übungsteil', color: '#cf6500' },
+    { kind: 'worksheets', name: 'Arbeitsblätter', color: '#1d4ed8' },
+    { kind: 'exams', name: 'Klausuren', color: '#dc2626' },
+];
+
+export const HEFTER_SCAN_FILTERS = [
+    { id: 'original', label: 'Original' },
+    { id: 'contrast', label: 'Dokument-Klar' },
+    { id: 'bw', label: 'S/W Scan' },
+];
+
 export const HEFTER_PEN_COLORS = [
     { id: 'ink', label: 'Tinte', light: '#1f1b16', dark: '#f5efe6' },
     { id: 'forest', label: 'Schooly-Grün', light: '#2d694c', dark: '#6ee7b7' },
@@ -41,6 +54,7 @@ export function createHefterFolder({
     halfYear = '',
     name = 'Allgemein',
     color = '#2d694c',
+    sectionKind = 'custom',
     sortOrder = 0,
 } = {}) {
     const now = Date.now();
@@ -48,13 +62,35 @@ export function createHefterFolder({
         id: id || generateHefterId('fld'),
         subjectId: String(subjectId || ''),
         halfYear: String(halfYear || ''),
-        name: String(name || 'Neues Register').trim() || 'Neues Register',
+        name: String(name || 'Neuer Bereich').trim() || 'Neuer Bereich',
         color: String(color || '#2d694c'),
+        sectionKind: String(sectionKind || 'custom'),
         sortOrder: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0,
         deleted: false,
         createdAt: now,
         updatedAt: now,
     };
+}
+
+export function buildDefaultSectionsForSubject({ subjectId, halfYear = '', existingFolders = [] } = {}) {
+    const existingNames = new Set(
+        (existingFolders || [])
+            .filter((f) => f && !f.deleted && f.subjectId === String(subjectId || ''))
+            .map((f) => String(f.name || '').trim().toLowerCase())
+    );
+    const created = [];
+    HEFTER_SECTION_PRESETS.forEach((preset, idx) => {
+        if (existingNames.has(preset.name.toLowerCase())) return;
+        created.push(createHefterFolder({
+            subjectId,
+            halfYear,
+            name: preset.name,
+            color: preset.color,
+            sectionKind: preset.kind,
+            sortOrder: idx,
+        }));
+    });
+    return created;
 }
 
 export function createNotePage({
@@ -63,6 +99,9 @@ export function createNotePage({
     template = 'lined',
     backgroundType = 'paper',
     backgroundAssetId = null,
+    backgroundDriveFileId = null,
+    scanFilter = 'contrast',
+    scanRotation = 0,
     width = A4_PAGE_WIDTH,
     height = A4_PAGE_HEIGHT,
 } = {}) {
@@ -70,8 +109,11 @@ export function createNotePage({
         id: id || generateHefterId('pg'),
         pageIndex: Number.isFinite(Number(pageIndex)) ? Number(pageIndex) : 0,
         template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === template) ? template : 'lined',
-        backgroundType: backgroundType || 'paper',
+        backgroundType: backgroundType === 'scan' ? 'scan' : 'paper',
         backgroundAssetId: backgroundAssetId || null,
+        backgroundDriveFileId: backgroundDriveFileId || null,
+        scanFilter: ['original', 'contrast', 'bw'].includes(scanFilter) ? scanFilter : 'contrast',
+        scanRotation: Number(scanRotation) || 0,
         width: Number(width) || A4_PAGE_WIDTH,
         height: Number(height) || A4_PAGE_HEIGHT,
         strokes: [],
@@ -80,6 +122,48 @@ export function createNotePage({
         deletedTextBoxIds: [],
         updatedAt: Date.now(),
     };
+}
+
+export function applyScanFilterToImageData(data, filterMode = 'contrast') {
+    if (!data || !data.length || filterMode === 'original') return data;
+    for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (filterMode === 'bw') {
+            // Sauberer Dokumenten-Scan: grauen Papier-Schleier aufhellen, Schrift knackig dunkel
+            let v;
+            if (luma > 185) {
+                v = 255;
+            } else if (luma < 92) {
+                v = Math.max(12, Math.round(luma * 0.45));
+            } else {
+                v = Math.min(255, Math.max(0, Math.round(((luma - 92) / (185 - 92)) * 240)));
+            }
+            data[i] = v;
+            data[i + 1] = v;
+            data[i + 2] = v;
+        } else {
+            // Dokument-Klar: sanfter Weißabgleich + Kontrast-Boost unter Beibehaltung von Farben/Markierungen
+            const contrastFactor = 1.28;
+            const brightBoost = 16;
+            const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+            let nr = clamp((r - 128) * contrastFactor + 128 + brightBoost);
+            let ng = clamp((g - 128) * contrastFactor + 128 + brightBoost);
+            let nb = clamp((b - 128) * contrastFactor + 128 + brightBoost);
+            if (luma > 205) {
+                const lift = Math.min(1, (luma - 205) / 50);
+                nr = clamp(nr + (255 - nr) * lift * 0.72);
+                ng = clamp(ng + (255 - ng) * lift * 0.72);
+                nb = clamp(nb + (255 - nb) * lift * 0.72);
+            }
+            data[i] = nr;
+            data[i + 1] = ng;
+            data[i + 2] = nb;
+        }
+    }
+    return data;
 }
 
 export function createNotebookDoc({
@@ -253,6 +337,11 @@ export function mergeNotebookDocs(localDoc, remoteDoc) {
         return {
             ...pageNewer,
             pageIndex: Number.isFinite(Number(pageNewer.pageIndex)) ? Number(pageNewer.pageIndex) : idx,
+            backgroundType: pageNewer.backgroundType || lp.backgroundType || rp.backgroundType || 'paper',
+            backgroundAssetId: pageNewer.backgroundAssetId || lp.backgroundAssetId || rp.backgroundAssetId || null,
+            backgroundDriveFileId: pageNewer.backgroundDriveFileId || lp.backgroundDriveFileId || rp.backgroundDriveFileId || null,
+            scanFilter: pageNewer.scanFilter || lp.scanFilter || rp.scanFilter || 'contrast',
+            scanRotation: Number.isFinite(Number(pageNewer.scanRotation)) ? Number(pageNewer.scanRotation) : 0,
             strokes: mergeEntityListById(lp.strokes, rp.strokes, deletedStrokeIds),
             textBoxes: mergeEntityListById(lp.textBoxes, rp.textBoxes, deletedTextBoxIds),
             deletedStrokeIds,
