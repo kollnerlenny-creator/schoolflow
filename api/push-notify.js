@@ -1062,6 +1062,25 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === 'admin_set_hefter_access') {
+      if (!isCallerAdmin(caller)) {
+        return res.status(403).json({ error: 'FORBIDDEN', message: 'Nur Admins dürfen den Hefter-Rollout verwalten.' });
+      }
+      const mode = ['none', 'selected', 'all'].includes(body.mode) ? body.mode : 'none';
+      const validUidRe = /^[A-Za-z0-9_-]{4,128}$/;
+      const enabledUids = Array.isArray(body.enabledUids)
+        ? Array.from(new Set(body.enabledUids.map((u) => String(u || '').trim()).filter((u) => validUidRe.test(u)))).slice(0, 500)
+        : [];
+      const payload = {
+        mode,
+        enabledUids,
+        updatedAt: new Date().toISOString(),
+        updatedByUid: caller.uid,
+      };
+      await firestoreSetDoc(projectId, accessToken, 'inviteCodes/SYSTEM_HEFTER_ACCESS', payload);
+      return res.status(200).json({ ok: true, config: payload });
+    }
+
     return res.status(400).json({ error: 'UNKNOWN_ACTION' });
   } catch (err) {
     console.error('[Schooly Push Notify] Fehler:', err?.message || err);

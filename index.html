@@ -3085,6 +3085,100 @@
         html.dark .hover\:text-\[\#1f1b16\]:hover {
             color: var(--sf-text) !important;
         }
+
+        /* ── SCHOOLY HEFTER & KOMBIBLATT PAPER TEMPLATES ── */
+        .hefter-paper-sheet {
+            background-color: #fffdf8;
+            color: #1f1b16;
+            box-shadow: 0 18px 46px -14px rgba(31, 27, 22, 0.16), 0 0 0 1px rgba(31, 27, 22, 0.08);
+            --hf-line: rgba(140, 128, 112, 0.22);
+            --hf-line-strong: rgba(207, 101, 0, 0.34);
+            --hf-dot: rgba(110, 102, 94, 0.32);
+        }
+        html.evening .hefter-paper-sheet {
+            background-color: #f6ecda;
+            --hf-line: rgba(116, 98, 76, 0.22);
+            --hf-line-strong: rgba(180, 92, 14, 0.34);
+            --hf-dot: rgba(116, 98, 76, 0.36);
+        }
+        html.dark .hefter-paper-sheet {
+            background-color: #161b18;
+            color: #f3ede4;
+            box-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            --hf-line: rgba(255, 255, 255, 0.09);
+            --hf-line-strong: rgba(245, 150, 20, 0.38);
+            --hf-dot: rgba(255, 255, 255, 0.22);
+        }
+        html.dark.dim .hefter-paper-sheet {
+            background-color: #1c2432;
+            color: #edf2f7;
+            --hf-line: rgba(203, 213, 225, 0.11);
+            --hf-line-strong: rgba(245, 150, 20, 0.42);
+            --hf-dot: rgba(203, 213, 225, 0.24);
+        }
+        .hefter-paper-lined {
+            background-image:
+                linear-gradient(90deg, transparent 118px, var(--hf-line-strong) 118px, var(--hf-line-strong) 120px, transparent 120px),
+                repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, var(--hf-line) 35px, var(--hf-line) 36px);
+            background-position: 0 0, 0 56px;
+        }
+        .hefter-paper-grid {
+            background-image:
+                linear-gradient(to right, var(--hf-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--hf-line) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        .hefter-paper-dotted {
+            background-image: radial-gradient(circle, var(--hf-dot) 1.25px, transparent 1.3px);
+            background-size: 24px 24px;
+            background-position: 12px 12px;
+        }
+        .hefter-paper-cornell {
+            background-image:
+                linear-gradient(90deg, transparent 278px, var(--hf-line-strong) 278px, var(--hf-line-strong) 280px, transparent 280px),
+                linear-gradient(to bottom, transparent 1198px, var(--hf-line-strong) 1198px, var(--hf-line-strong) 1200px, transparent 1200px),
+                repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, var(--hf-line) 35px, var(--hf-line) 36px);
+            background-position: 0 0, 0 0, 0 56px;
+        }
+        .hefter-paper-blank {
+            background-image: none;
+        }
+        .hefter-canvas-draw {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .hefter-canvas-scroll {
+            touch-action: pan-x pan-y pinch-zoom;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .hefter-paper-thumb {
+            --hf-line: rgba(140, 128, 112, 0.24);
+            --hf-line-strong: rgba(207, 101, 0, 0.36);
+            --hf-dot: rgba(110, 102, 94, 0.36);
+        }
+        .hefter-paper-thumb.tpl-lined {
+            background-image:
+                linear-gradient(90deg, transparent 14px, var(--hf-line-strong) 14px, var(--hf-line-strong) 15px, transparent 15px),
+                repeating-linear-gradient(to bottom, transparent 0px, transparent 9px, var(--hf-line) 9px, var(--hf-line) 10px);
+        }
+        .hefter-paper-thumb.tpl-grid {
+            background-image:
+                linear-gradient(to right, var(--hf-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--hf-line) 1px, transparent 1px);
+            background-size: 9px 9px;
+        }
+        .hefter-paper-thumb.tpl-dotted {
+            background-image: radial-gradient(circle, var(--hf-dot) 1px, transparent 1.1px);
+            background-size: 8px 8px;
+        }
+        .hefter-paper-thumb.tpl-cornell {
+            background-image:
+                linear-gradient(90deg, transparent 20px, var(--hf-line-strong) 20px, var(--hf-line-strong) 21px, transparent 21px),
+                linear-gradient(to bottom, transparent 78%, var(--hf-line-strong) 78%, var(--hf-line-strong) 80%, transparent 80%),
+                repeating-linear-gradient(to bottom, transparent 0px, transparent 9px, var(--hf-line) 9px, var(--hf-line) 10px);
+        }
 </style>
 </head>
 <body class="font-sans overflow-x-hidden antialiased pb-44 bg-[#f7f3eb] text-[#1f1b16]">
@@ -3496,7 +3590,7 @@
         </div>
 
         <!-- STANDALONE ADMIN CONSOLE (Keine Notenapp-Ansicht, rein für Admin-Verwaltung) -->
-        <div v-else-if="user && isAdmin" class="min-h-screen bg-[#f7f3eb] font-sans p-4 sm:p-8">
+        <div v-else-if="user && isAdmin && appWorkspace !== 'hefter'" class="min-h-screen bg-[#f7f3eb] font-sans p-4 sm:p-8">
             <div class="max-w-6xl mx-auto space-y-8 animate-fade-in">
                 <!-- Standalone Admin Header -->
                 <header class="bg-white rounded-[2rem] p-6 border border-[#e5ded2] shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -3513,7 +3607,12 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                        <button type="button" @click="openAdminHefterPreview"
+                                class="px-4 py-2.5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs transition-all cursor-pointer shadow-xs active:scale-95 flex items-center gap-1.5">
+                            <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                            <span>{{ hasHefterAccess ? 'Hefter öffnen' : 'Hefter testen' }}</span>
+                        </button>
                         <button type="button" @click="fetchInviteCodes" class="px-4 py-2.5 rounded-full bg-[#f0e6df] hover:bg-[#e6dcd3] text-[#524d44] font-black text-xs transition-all cursor-pointer flex items-center gap-1.5 active:scale-95">
                             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                             <span>Aktualisieren</span>
@@ -3756,6 +3855,68 @@
                     </p>
                 </section>
 
+                <!-- Digitaler Hefter Rollout & Freischaltung (Standalone Admin Console) -->
+                <section class="bg-white rounded-[2rem] p-6 sm:p-7 border border-[#e5ded2] shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ede3d8] pb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                <i data-lucide="notebook-pen" class="w-5 h-5 text-[#2d694c]"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-black text-[#1f1b16] font-['Epilogue']">Digitaler Hefter – Freischaltung</h2>
+                                <p class="text-xs font-bold text-[#6E665E]">Steuere genau, welche Schüler den Planer-/Hefter-Umschalter sehen dürfen.</p>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider shrink-0"
+                              :class="hefterAccessConfig.mode === 'all' ? 'bg-emerald-500/15 text-[#2d694c]' : (hefterAccessConfig.mode === 'selected' ? 'bg-amber-500/15 text-[#825500]' : 'bg-[#f4ece4] text-[#6E665E]')">
+                            {{ hefterAccessStatusLabel }}
+                        </span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#f7f3eb] p-3.5 rounded-2xl border border-[#ede3d8]">
+                        <div class="liquid-dock relative p-1 flex items-center rounded-full select-none w-full sm:w-auto sm:min-w-[340px]">
+                            <div class="liquid-glass-glider pointer-events-none"
+                                 :style="{
+                                     width: 'calc((100% - 8px) / 3)',
+                                     left: `calc(4px + ${hefterAccessModeIndex} * ((100% - 8px) / 3))`
+                                 }">
+                                <div class="glider-specular-top"></div>
+                            </div>
+                            <button type="button" @click="setHefterAccessMode('none')" :disabled="hefterAccessSaving"
+                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs cursor-pointer transition-colors"
+                                    :class="hefterAccessConfig.mode === 'none' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold'">
+                                Aus
+                            </button>
+                            <button type="button" @click="setHefterAccessMode('selected')" :disabled="hefterAccessSaving"
+                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs cursor-pointer transition-colors whitespace-nowrap"
+                                    :class="hefterAccessConfig.mode === 'selected' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold'">
+                                Ausgewählte
+                            </button>
+                            <button type="button" @click="setHefterAccessMode('all')" :disabled="hefterAccessSaving"
+                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs cursor-pointer transition-colors whitespace-nowrap"
+                                    :class="hefterAccessConfig.mode === 'all' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold'">
+                                Alle Schüler
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                            <button type="button" @click="toggleUserHefterAccess({ uid: user.uid, displayName: 'Admin-Konto' })" :disabled="hefterAccessSaving"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer active:scale-95 transition-all"
+                                    :class="isUidHefterEnabled(user.uid) ? 'bg-[#2d694c]/15 text-[#2d694c]' : 'bg-white border border-[#ded3c2] text-[#1f1b16] hover:bg-[#efe8dc]'">
+                                {{ isUidHefterEnabled(user.uid) ? 'Admin-Testkonto: Frei ✓' : 'Admin-Konto freischalten' }}
+                            </button>
+                            <button type="button" @click="openAdminHefterPreview"
+                                    class="px-4 py-2 rounded-xl bg-[#2d694c] hover:bg-[#23533c] text-white text-xs font-black cursor-pointer active:scale-95 transition-all">
+                                Jetzt im Hefter testen →
+                            </button>
+                        </div>
+                    </div>
+
+                    <p v-if="hefterAccessMsg" class="text-xs font-bold text-[#2d694c] bg-[#2d694c]/10 border border-[#2d694c]/20 py-2 px-3.5 rounded-xl">
+                        {{ hefterAccessMsg }}
+                    </p>
+                </section>
+
                 <!-- Admin-Profil & Vergleichs-Bereinigung / Mitgliederverwaltung (Standalone Admin Console) -->
                 <section class="bg-white rounded-[2rem] p-6 sm:p-7 border border-[#e5ded2] shadow-sm space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#ede3d8] pb-4">
@@ -3828,7 +3989,13 @@
                                     <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                                <button type="button" @click="toggleUserHefterAccess(m)" :disabled="hefterAccessSaving"
+                                        :title="isUidHefterEnabled(m.uid) ? 'Hefter für diesen Nutzer sperren' : 'Hefter für diesen Nutzer freischalten'"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
+                                        :class="isUidHefterEnabled(m.uid) ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#f0e6df] hover:bg-[#e6dcd3] text-[#524d44]'">
+                                    {{ isUidHefterEnabled(m.uid) ? 'Hefter: Frei ✓' : 'Hefter: Aus' }}
+                                </button>
                                 <button type="button" @click="toggleHideAdminMember(m)"
                                         :aria-label="(hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Profil einblenden: ' : 'Profil ausblenden: ') + (m.displayName || m.uid)"
                                         class="px-3 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
@@ -3849,11 +4016,12 @@
             </div>
         </div>
 
-        <!-- HAUPT APP (Für reguläre Schüler: Notenapp Layout) -->
-        <div v-else class="w-full max-w-md md:max-w-none mx-auto px-3.5 sm:px-5 md:px-0 pt-[max(0.75rem,calc(0.4rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] sm:pt-5 md:pt-7">
+        <!-- HAUPT APP (Für reguläre Schüler oder Admin im Hefter-Testmodus) -->
+        <div v-else class="w-full max-w-md md:max-w-none mx-auto pt-[max(0.75rem,calc(0.4rem+var(--schooly-safe-top,env(safe-area-inset-top,0px))))] sm:pt-5 md:pt-7"
+             :class="appWorkspace === 'hefter' && activeNotebook ? 'px-2 sm:px-4 md:px-0 pt-2 sm:pt-3 md:pt-4' : 'px-3.5 sm:px-5 md:px-0'">
             <div class="schooly-app-stage" :class="{ 'schooly-stage-receded': isAnyModalOpen }">
             <!-- STITCH TOP HEADER (Nur im Dashboard sichtbar: bündig zum Bento-Grid ausgerichtet) -->
-            <header v-if="!selectedSubject && currentTab === 'home'"
+            <header v-if="appWorkspace === 'planner' && !isAdmin && !selectedSubject && currentTab === 'home'"
                     :key="'dash-hdr-' + dashboardEnterKey"
                     class="mb-4 sm:mb-6 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 schooly-page-enter">
                 <div class="max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full flex justify-between items-center gap-2 sm:gap-3">
@@ -3889,6 +4057,31 @@
                                 </g>
                             </svg>
                         </button>
+                    </div>
+
+                    <!-- Desktop Global Workspace Switcher (Nur wenn für Schüler/Admin freigeschaltet) -->
+                    <div v-if="hasHefterAccess" class="hidden lg:flex items-center justify-center shrink-0">
+                        <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-[258px]">
+                            <div class="liquid-glass-glider pointer-events-none"
+                                 :style="{
+                                     width: 'calc((100% - 8px) / 2)',
+                                     left: appWorkspace === 'hefter' ? 'calc(4px + ((100% - 8px) / 2))' : '4px'
+                                 }">
+                                <div class="glider-specular-top"></div>
+                            </div>
+                            <button type="button" @click="switchWorkspace('planner')"
+                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                                    :class="appWorkspace === 'planner' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
+                                <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Planer &amp; Noten</span>
+                            </button>
+                            <button type="button" @click="switchWorkspace('hefter')"
+                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                                    :class="appWorkspace === 'hefter' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
+                                <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Hefter</span>
+                            </button>
+                        </nav>
                     </div>
 
                     <!-- Right Actions: Aktionen, Steuerkapsel & Profil-Avatar sauber rechts verankert -->
@@ -3960,15 +4153,45 @@
                 </div>
             </header>
 
-            <div class="md:pl-28 md:pr-8 xl:pl-32 xl:pr-10">
+            <!-- MOBILER / TAB-ÜBERGREIFENDER WORKSPACE SWITCHER (Planer & Noten <-> Hefter) -->
+            <div v-if="hasHefterAccess && appWorkspace === 'planner' && !isAdmin && !selectedSubject && !activeNotebook"
+                 class="mb-3.5 sm:mb-4 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 flex justify-center"
+                 :class="currentTab === 'home' ? 'lg:hidden' : ''">
+                <div class="max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full flex justify-center">
+                    <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-full max-w-[290px]">
+                        <div class="liquid-glass-glider pointer-events-none"
+                             :style="{
+                                 width: 'calc((100% - 8px) / 2)',
+                                 left: appWorkspace === 'hefter' ? 'calc(4px + ((100% - 8px) / 2))' : '4px'
+                             }">
+                            <div class="glider-specular-top"></div>
+                        </div>
+                        <button type="button" @click="switchWorkspace('planner')"
+                                class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                                :class="appWorkspace === 'planner' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Planer &amp; Noten</span>
+                        </button>
+                        <button type="button" @click="switchWorkspace('hefter')"
+                                class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                                :class="appWorkspace === 'hefter' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
+                            <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Hefter</span>
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <div :class="appWorkspace === 'planner' && !isAdmin ? 'md:pl-28 md:pr-8 xl:pl-32 xl:pr-10' : (activeNotebook ? 'md:px-4' : 'md:px-6 lg:px-10')">
                 <!-- MAIN INHALT -->
-                <main class="min-h-[60vh] pb-36 md:pb-14"
+                <main class="min-h-[60vh]"
+                      :class="appWorkspace === 'hefter' && activeNotebook ? 'pb-28' : 'pb-36 md:pb-14'"
                       @touchstart="handleMainTabTouchStart"
                       @touchmove="handleMainTabTouchMove"
                       @touchend="handleMainTabTouchEnd">
                 
                 <!-- 1. DASHBOARD / HOME (Clean Bento-Grid mit Seiten-Animation & gestaffelten Kacheln) -->
-                <div v-if="currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 schooly-page-enter max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 schooly-page-enter max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
 
                     <!-- APK UPDATE HINWEIS BANNER (vom Admin gesendet) -->
                     <div v-if="shouldShowApkAnnouncement" role="region" aria-label="App-Update Hinweis"
@@ -4467,7 +4690,7 @@
                 </div>
 
                 <!-- 2. FÄCHER LISTE -->
-                <div v-if="currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1180px] xl:max-w-[1320px] 2xl:max-w-[1480px] mx-auto w-full md:pl-6 lg:pl-8 xl:pl-10 md:pr-2 xl:pr-4 animate-fade-in pb-10">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1180px] xl:max-w-[1320px] 2xl:max-w-[1480px] mx-auto w-full md:pl-6 lg:pl-8 xl:pl-10 md:pr-2 xl:pr-4 animate-fade-in pb-10">
                     <!-- Kompakte Steuerleiste: Symmetrisches 3-Spalten-Grid zentriert den Halbjahr-Wechsler exakt über dem Filter-Dock -->
                     <div class="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2.5 max-w-md md:max-w-lg mx-auto px-1">
                         <div class="w-11 h-11 shrink-0 pointer-events-none" aria-hidden="true"></div>
@@ -4615,7 +4838,7 @@
 
                 <!-- 3. DETAILANSICHT EINES FACHS (Mit Morph-Öffnen/Schließen Animation) -->
                 <transition :css="false" @enter="onSubjectMorphEnter" @leave="onSubjectMorphLeave">
-                <div v-if="selectedSubject" :key="selectedSubject.id" class="space-y-6 sm:space-y-8 max-w-6xl md:max-w-[1040px] mx-auto w-full pb-16">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && selectedSubject" :key="selectedSubject.id" class="space-y-6 sm:space-y-8 max-w-6xl md:max-w-[1040px] mx-auto w-full pb-16">
                     <!-- Zurück Button -->
                     <div>
                         <button @click="closeSubject()" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-[#ede4dc] border border-[#ede3d8] text-xs sm:text-sm font-bold text-[#1f1b16] active:scale-95 transition-all shadow-2xs cursor-pointer">
@@ -4969,7 +5192,7 @@
                 </transition>
 
                 <!-- 4. PLANER (Mit Touch-Swipe zum Wechseln der Tabs) -->
-                <div v-if="currentTab === 'planner' && !selectedSubject" 
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'planner' && !selectedSubject" 
                      class="space-y-4 sm:space-y-6 animate-fade-in"
                      :class="plannerTab === 'calendar' ? 'max-w-3xl md:max-w-[1280px] xl:max-w-[1380px] mx-auto w-full' : 'max-w-4xl md:max-w-[1080px] mx-auto w-full'"
                      @touchstart="handlePlannerTouchStart"
@@ -5752,7 +5975,7 @@
                     </div>
 
                 <!-- 5. ABITUR-RECHNER & SOGYA OPTIMIERER (SACHSEN GYMNASIUM) -->
-                <div v-if="currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1040px] mx-auto w-full pb-10">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1040px] mx-auto w-full pb-10">
                     <!-- Sub-Navigation Pills (Desktop / Laptop — ohne redundanten Titel-Block) -->
                     <div class="hidden sm:flex justify-center px-2">
                         <nav class="liquid-dock relative inline-flex items-center gap-1 p-1.5 rounded-full shadow-xs shrink-0 select-none">
@@ -7596,7 +7819,7 @@
                 </div>
 
                 <!-- 6. STATS / INSIGHTS -->
-                <div v-if="currentTab === 'stats' && !selectedSubject" class="space-y-4 sm:space-y-6 max-w-4xl md:max-w-[1040px] mx-auto w-full animate-fade-in">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'stats' && !selectedSubject" class="space-y-4 sm:space-y-6 max-w-4xl md:max-w-[1040px] mx-auto w-full animate-fade-in">
                     <!-- HALBJAHR WECHSLER (Zentriert & kompakt ohne redundante Überschrift) -->
                     <div class="flex justify-center px-1">
                         <div class="relative inline-flex items-center p-1 bg-[#ede4dc] rounded-full border border-[#ded5c7] shadow-2xs shrink-0 select-none">
@@ -8016,12 +8239,389 @@
                     </div>
                 </div>
 
+                <!-- ── DIGITALER HEFTER & KOMBIBLATT ARBEITSBEREICH ── -->
+                <div v-if="appWorkspace === 'hefter' && hasHefterAccess" class="max-w-6xl xl:max-w-[1280px] mx-auto w-full schooly-page-enter">
+                    <!-- A. HEFTER REGAL / ÜBERSICHT -->
+                    <div v-if="!activeNotebook" class="space-y-5 sm:space-y-6">
+                        <!-- Top Workspace Bar -->
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div class="flex items-center justify-between gap-3">
+                                <button type="button" @click="switchWorkspace('planner')"
+                                        class="schooly-header-capsule inline-flex items-center gap-2.5 h-12 px-4 rounded-full cursor-pointer active:scale-95 transition-transform">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="28 22 200 212" aria-hidden="true" class="w-6 h-6 shrink-0">
+                                        <path d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z M 96 121 C 88.82 121, 83 126.82, 83 134 C 83 141.18, 88.82 147, 96 147 C 103.18 147, 109 141.18, 109 134 C 109 126.82, 103.18 121, 96 121 Z M 160 121 C 152.82 121, 147 126.82, 147 134 C 147 141.18, 152.82 147, 160 147 C 167.18 147, 173 141.18, 173 134 C 173 126.82, 167.18 121, 160 121 Z M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z"
+                                              :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" fill-rule="evenodd" />
+                                        <path d="M 90 26 H 166 C 175.0 26, 182 33.0, 182 41.0 C 182 44.0, 179.5 46, 176 46 H 80 C 76.5 46, 74 44.0, 74 41.0 C 74 33.0, 81.0 26, 90 26 Z"
+                                              :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" />
+                                    </svg>
+                                    <span class="font-['Epilogue'] font-black text-sm tracking-tight">Hefter</span>
+                                </button>
+
+                                <div class="flex md:hidden items-center gap-2">
+                                    <button type="button" @click="toggleDarkMode" aria-label="Darstellungsmodus wechseln"
+                                            class="schooly-header-capsule w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
+                                        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" @click="openNewNotebookModal()"
+                                            class="h-11 px-4 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                        <span>Neues Blatt</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Global Workspace Switcher -->
+                            <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-full max-w-[300px] mx-auto md:mx-0">
+                                <div class="liquid-glass-glider pointer-events-none"
+                                     :style="{
+                                         width: 'calc((100% - 8px) / 2)',
+                                         left: 'calc(4px + ((100% - 8px) / 2))'
+                                     }">
+                                    <div class="glider-specular-top"></div>
+                                </div>
+                                <button type="button" @click="switchWorkspace('planner')"
+                                        class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs text-[#6E665E] hover:text-[#1f1b16] font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                    <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>{{ isAdmin ? 'Admin Console' : 'Planer & Noten' }}</span>
+                                </button>
+                                <button type="button" @click="switchWorkspace('hefter')"
+                                        class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs text-[#2d694c] font-black flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                    <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Hefter</span>
+                                </button>
+                            </nav>
+
+                            <div class="hidden md:flex items-center gap-2.5 shrink-0">
+                                <span class="text-xs font-bold text-[#6E665E] px-3 py-1.5 rounded-full bg-[#efe8dc]/70 border border-[#ded5c7]/60">
+                                    {{ hefterSyncStatusText }}
+                                </span>
+                                <button type="button" @click="toggleDarkMode" aria-label="Darstellungsmodus wechseln"
+                                        class="schooly-header-capsule w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
+                                    <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" @click="openNewNotebookModal()"
+                                        class="h-11 px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer active:scale-95 transition-all">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Neues Kombiblatt</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Fach-Hefter Regal & Suche -->
+                        <div class="glass-card rounded-[2rem] p-4 sm:p-6 border border-[#ded3c2] shadow-xs space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h2 class="text-lg sm:text-xl font-black font-['Epilogue'] tracking-tight">Deine Fach-Hefter</h2>
+                                    <p class="text-xs font-semibold text-[#6E665E]">Handschrift mit Stift &amp; getippte Notizen auf einem Blatt — offline bereit.</p>
+                                </div>
+                                <div class="relative w-full sm:w-64">
+                                    <i data-lucide="search" class="w-4 h-4 text-[#6E665E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <input type="text" v-model="hefterSearchQuery" placeholder="Blätter durchsuchen..."
+                                           class="w-full h-11 pl-10 pr-4 rounded-2xl bg-[#efe8dc]/80 border border-[#ded5c7] text-xs font-bold outline-none focus:border-[#2d694c]" />
+                                </div>
+                            </div>
+
+                            <!-- Ordner/Fach-Leiste -->
+                            <div class="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 no-main-swipe">
+                                <button v-for="binder in hefterBindersList" :key="binder.id" type="button"
+                                        @click="selectHefterBinder(binder.id)"
+                                        class="group shrink-0 min-w-[148px] sm:min-w-[168px] text-left rounded-[1.35rem] p-3.5 border transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-2.5 relative overflow-hidden"
+                                        :class="hefterSelectedSubjectId === binder.id ? 'bg-[#fffdf8] border-[#2d694c] shadow-sm ring-2 ring-[#2d694c]/20' : 'bg-[#f4ece4]/70 border-[#ded5c7] hover:bg-[#faf6f0]'">
+                                    <span class="absolute left-0 top-0 bottom-0 w-2" :style="{ backgroundColor: binder.color || '#2d694c' }"></span>
+                                    <div class="pl-2 flex items-center justify-between gap-2">
+                                        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
+                                              :style="{ backgroundColor: binder.color || '#2d694c' }"
+                                              v-html="getSubjectIconSvg(binder.icon || 'book-open')">
+                                        </span>
+                                        <span class="text-xs font-black text-[#6E665E] tabular-nums">{{ binder.count }}</span>
+                                    </div>
+                                    <div class="pl-2 min-w-0">
+                                        <p class="font-black text-sm truncate text-[#1f1b16]">{{ binder.name }}</p>
+                                        <p class="text-[11px] font-semibold text-[#6E665E] truncate">{{ binder.subtitle }}</p>
+                                    </div>
+                                </button>
+                            </div>
+
+                            <!-- Register-Leiste (Unterordner im gewählten Hefter) -->
+                            <div class="flex items-center gap-2 overflow-x-auto pt-1 pb-1 no-main-swipe">
+                                <button type="button" @click="hefterSelectedFolderId = 'all'"
+                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all shrink-0"
+                                        :class="hefterSelectedFolderId === 'all' ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
+                                    Alle Blätter ({{ hefterVisibleNotebooksAllFoldersCount }})
+                                </button>
+                                <div v-for="fld in hefterFoldersForSelectedBinder" :key="fld.id"
+                                     class="inline-flex items-center rounded-full shrink-0 transition-all"
+                                     :class="hefterSelectedFolderId === fld.id ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
+                                    <button type="button" @click="hefterSelectedFolderId = fld.id"
+                                            class="min-h-[38px] pl-3.5 pr-2 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: hefterSelectedFolderId === fld.id ? '#ffffff' : (fld.color || '#2d694c') }"></span>
+                                        <span>{{ fld.name }}</span>
+                                    </button>
+                                    <button type="button" @click.stop="deleteHefterFolder(fld)" title="Register entfernen" aria-label="Register entfernen"
+                                            class="w-7 h-7 mr-1 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 cursor-pointer">
+                                        <i data-lucide="x" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                                <button type="button" @click="openNewFolderModal()"
+                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full border border-dashed border-[#b9ae9e] text-xs font-extrabold text-[#524d44] hover:border-[#2d694c] hover:text-[#2d694c] whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0">
+                                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                                    <span>Register</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Dokumente-Grid -->
+                        <div v-if="hefterFilteredNotebooks.length === 0"
+                             class="glass-card rounded-[2rem] p-8 sm:p-12 border border-[#ded3c2] text-center space-y-4">
+                            <div class="w-16 h-16 rounded-[1.5rem] bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center mx-auto">
+                                <i data-lucide="notebook-pen" class="w-8 h-8"></i>
+                            </div>
+                            <div class="space-y-1 max-w-md mx-auto">
+                                <h3 class="text-lg font-black font-['Epilogue']">Noch kein Blatt in diesem Register</h3>
+                                <p class="text-xs sm:text-sm font-semibold text-[#6E665E]">
+                                    Lege ein Kombiblatt an, um direkt mit Stift oder Tastatur loszulegen — auch komplett ohne Internet.
+                                </p>
+                            </div>
+                            <button type="button" @click="openNewNotebookModal()"
+                                    class="min-h-[46px] px-6 py-3 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95 transition-all inline-flex items-center gap-2">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Erstes Kombiblatt erstellen</span>
+                            </button>
+                        </div>
+
+                        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div v-for="docItem in hefterFilteredNotebooks" :key="docItem.id"
+                                 @click="openNotebook(docItem)"
+                                 class="group glass-card rounded-[1.75rem] p-4 border border-[#ded3c2] hover:border-[#2d694c]/50 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3.5 relative">
+                                <div class="flex items-start gap-3.5">
+                                    <!-- Mini Papier-Vorschau -->
+                                    <div class="w-16 h-22 rounded-xl border border-[#ded3c2] bg-[#fffdf8] hefter-paper-thumb shrink-0 relative overflow-hidden shadow-2xs"
+                                         :class="'tpl-' + (docItem.paperTemplate || 'lined')">
+                                        <span class="absolute left-0 top-0 bottom-0 w-1.5" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                    </div>
+                                    <div class="min-w-0 flex-1 space-y-1">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <h3 class="font-black text-base text-[#1f1b16] font-['Epilogue'] leading-snug line-clamp-2 group-hover:text-[#2d694c] transition-colors">
+                                                {{ docItem.title }}
+                                            </h3>
+                                            <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen" title="Blatt löschen"
+                                                    class="w-9 h-9 rounded-xl bg-rose-500/8 hover:bg-rose-500/18 text-rose-600 flex items-center justify-center shrink-0 cursor-pointer active:scale-95">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <p class="text-xs font-bold text-[#6E665E] truncate">
+                                            {{ getHefterBinderName(docItem.subjectId) }}
+                                            <span v-if="getHefterFolderName(docItem.folderId)"> · {{ getHefterFolderName(docItem.folderId) }}</span>
+                                        </p>
+                                        <p class="text-[11px] font-semibold text-[#857e72]">
+                                            {{ getHefterTemplateLabel(docItem.paperTemplate) }} · {{ (docItem.pages || []).length }} {{ (docItem.pages || []).length === 1 ? 'Seite' : 'Seiten' }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between pt-2.5 border-t border-[#ede3d8] text-[11px] font-bold text-[#6E665E]">
+                                    <span>Zuletzt: {{ formatHefterUpdated(docItem.updatedAt) }}</span>
+                                    <span class="text-[#2d694c] font-black group-hover:translate-x-0.5 transition-transform">Öffnen →</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- B. KOMBIBLATT EDITOR (Handschrift + Getipptes + Multi-Page A4) -->
+                    <div v-else class="space-y-3 sm:space-y-4">
+                        <!-- Sticky Top Focus Bar -->
+                        <div class="sticky top-2 z-40 liquid-dock rounded-[1.5rem] px-2.5 sm:px-4 py-2 border border-[#ded3c2]/80 shadow-md flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <button type="button" @click="closeNotebook()" aria-label="Zurück zum Hefter"
+                                        class="h-11 px-3 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] text-[#1f1b16] font-black text-xs flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95">
+                                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                    <span class="hidden sm:inline">Hefter</span>
+                                </button>
+                                <input type="text" v-model="activeNotebook.title" @blur="commitActiveNotebookTitle" @keyup.enter="$event.target.blur()"
+                                       maxlength="90" aria-label="Titel des Blatts"
+                                       class="min-w-[110px] flex-1 bg-transparent font-['Epilogue'] font-black text-sm sm:text-base text-[#1f1b16] outline-none border-b border-transparent focus:border-[#2d694c] py-1 px-1 truncate" />
+                            </div>
+
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="hidden lg:inline-block text-[11px] font-bold text-[#6E665E] mr-1.5">
+                                    {{ hefterSyncStatusText }}
+                                </span>
+                                <button type="button" @click="undoHefterAction()" :disabled="hefterUndoStack.length === 0"
+                                        title="Rückgängig" aria-label="Rückgängig"
+                                        class="w-11 h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
+                                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" @click="redoHefterAction()" :disabled="hefterRedoStack.length === 0"
+                                        title="Wiederherstellen" aria-label="Wiederherstellen"
+                                        class="w-11 h-11 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] disabled:opacity-35 flex items-center justify-center cursor-pointer active:scale-95">
+                                    <i data-lucide="redo-2" class="w-4 h-4"></i>
+                                </button>
+
+                                <div class="hidden sm:flex items-center rounded-2xl bg-[#efe8dc] p-0.5">
+                                    <button type="button" @click="adjustHefterZoom(-0.15)" aria-label="Verkleinern"
+                                            class="w-9 h-10 rounded-xl hover:bg-black/5 flex items-center justify-center font-black cursor-pointer">−</button>
+                                    <button type="button" @click="fitHefterZoomToViewport()" title="An Bildschirm anpassen"
+                                            class="px-2 h-10 text-xs font-black tabular-nums cursor-pointer">{{ Math.round(hefterZoom * 100) }}%</button>
+                                    <button type="button" @click="adjustHefterZoom(0.15)" aria-label="Vergrößern"
+                                            class="w-9 h-10 rounded-xl hover:bg-black/5 flex items-center justify-center font-black cursor-pointer">+</button>
+                                </div>
+
+                                <button type="button" @click="addPageToActiveNotebook()"
+                                        class="h-11 px-3 sm:px-3.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs">
+                                    <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                                    <span class="hidden sm:inline">Seite</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- A4 Seiten-Stapel Viewport -->
+                        <div ref="hefterScrollViewport" class="w-full overflow-x-auto pb-8 pt-1 no-main-swipe">
+                            <div class="flex flex-col items-center gap-6 min-w-full">
+                                <div v-for="(page, pIdx) in (activeNotebook.pages || [])" :key="page.id"
+                                     class="relative flex flex-col items-center">
+                                    <!-- Skalierter äußerer Container (exakte Maße für Touch & Scroll) -->
+                                    <div class="relative rounded-2xl overflow-hidden"
+                                         :style="{
+                                             width: ((page.width || 1000) * hefterZoom) + 'px',
+                                             height: ((page.height || 1414) * hefterZoom) + 'px'
+                                         }">
+                                        <!-- Logische A4-Arbeitsfläche (1000 x 1414) -->
+                                        <div class="hefter-paper-sheet relative rounded-2xl overflow-hidden"
+                                             :class="[
+                                                 'hefter-paper-' + (page.template || activeNotebook.paperTemplate || 'lined'),
+                                                 (hefterTool === 'hand' || hefterPenOnlyMode) ? 'hefter-canvas-scroll' : 'hefter-canvas-draw'
+                                             ]"
+                                             :style="{
+                                                 width: (page.width || 1000) + 'px',
+                                                 height: (page.height || 1414) + 'px',
+                                                 transform: 'scale(' + hefterZoom + ')',
+                                                 transformOrigin: '0 0'
+                                             }"
+                                             @pointerdown="onHefterPagePointerDown(page, $event)"
+                                             @pointermove="onHefterPagePointerMove(page, $event)"
+                                             @pointerup="onHefterPagePointerUp(page, $event)"
+                                             @pointercancel="onHefterPagePointerCancel($event)">
+
+                                            <!-- Ebene 1: Vektor-Handschrift (Highlighter + Tinte + Live-Strich) -->
+                                            <svg :viewBox="'0 0 ' + (page.width || 1000) + ' ' + (page.height || 1414)"
+                                                 class="absolute inset-0 w-full h-full pointer-events-none">
+                                                <path v-for="st in (page.strokes || [])" :key="st.id"
+                                                      :d="st.pathData || computeStrokeSvgPath(st)"
+                                                      :fill="resolveHefterInkColor(st)"
+                                                      :fill-opacity="st.tool === 'highlighter' ? 0.34 : 1"
+                                                      :style="st.tool === 'highlighter' ? { mixBlendMode: (colorMode === 'dark' || colorMode === 'dim') ? 'screen' : 'multiply' } : {}" />
+                                                <path v-if="hefterLiveStroke && hefterLiveStroke.pageId === page.id"
+                                                      :d="hefterLiveStroke.pathData"
+                                                      :fill="resolveHefterInkColor(hefterLiveStroke)"
+                                                      :fill-opacity="hefterLiveStroke.tool === 'highlighter' ? 0.34 : 1"
+                                                      :style="hefterLiveStroke.tool === 'highlighter' ? { mixBlendMode: (colorMode === 'dark' || colorMode === 'dim') ? 'screen' : 'multiply' } : {}" />
+                                            </svg>
+
+                                            <!-- Ebene 2: Getippte Textboxen & Checklisten -->
+                                            <div v-for="tb in (page.textBoxes || [])" :key="tb.id"
+                                                 :data-textbox-id="tb.id"
+                                                 @pointerdown.stop="onTextBoxPointerDown(page, tb, $event)"
+                                                 class="hefter-textbox absolute rounded-xl transition-shadow"
+                                                 :class="[
+                                                     hefterSelectedTextBoxId === tb.id ? 'ring-2 ring-[#2d694c] bg-[#fffdf8]/75 dark:bg-[#161b18]/75 shadow-sm z-20' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-10',
+                                                     (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser') ? 'pointer-events-none' : 'pointer-events-auto'
+                                                 ]"
+                                                 :style="{
+                                                     left: (tb.x || 80) + 'px',
+                                                     top: (tb.y || 80) + 'px',
+                                                     width: (tb.w || 340) + 'px',
+                                                     minHeight: (tb.h || 64) + 'px'
+                                                 }">
+                                                <!-- Kontextleiste bei ausgewählter Textbox -->
+                                                <div v-if="hefterSelectedTextBoxId === tb.id"
+                                                     @pointerdown.stop
+                                                     class="absolute -top-11 left-0 flex items-center gap-1 px-2 py-1 rounded-full bg-[#1f1b16] text-white shadow-lg text-xs whitespace-nowrap z-30">
+                                                    <button type="button" @pointerdown.stop="startDragTextBox(page, tb, $event)"
+                                                            title="Verschieben" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-grab flex items-center gap-1 font-bold">
+                                                        <i data-lucide="move" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                    <button type="button" @click.stop="toggleTextBoxChecklist(page, tb)"
+                                                            :title="tb.kind === 'checklist' ? 'In Text umwandeln' : 'Als Checkliste'"
+                                                            class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold"
+                                                            :class="tb.kind === 'checklist' ? 'text-[#6ee7b7]' : ''">
+                                                        ☐ Liste
+                                                    </button>
+                                                    <button type="button" @click.stop="stepTextBoxFontSize(page, tb, -2)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A−</button>
+                                                    <button type="button" @click.stop="stepTextBoxFontSize(page, tb, 2)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A+</button>
+                                                    <button type="button" @click.stop="toggleTextBoxBold(page, tb)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black" :class="tb.bold ? 'text-[#f3c471]' : ''">B</button>
+                                                    <button type="button" @click.stop="deleteTextBox(page, tb.id)" aria-label="Textbox löschen" class="px-2 py-1 rounded-full hover:bg-rose-500/40 text-rose-300 cursor-pointer">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                </div>
+
+                                                <!-- Text-Modus -->
+                                                <textarea v-if="tb.kind !== 'checklist'"
+                                                          :ref="'tbInput_' + tb.id"
+                                                          v-model="tb.text"
+                                                          @focus="hefterSelectedTextBoxId = tb.id"
+                                                          @input="onTextBoxChanged(page, tb, $event)"
+                                                          placeholder="Hier tippen..."
+                                                          rows="2"
+                                                          class="w-full h-full bg-transparent outline-none resize-none px-3 py-2 leading-snug font-sans"
+                                                          :class="tb.bold ? 'font-bold' : 'font-medium'"
+                                                          :style="{
+                                                              fontSize: (tb.fontSize || 22) + 'px',
+                                                              color: resolveHefterTextColor(tb)
+                                                          }"></textarea>
+
+                                                <!-- Checklisten-Modus -->
+                                                <div v-else class="p-2.5 space-y-1.5">
+                                                    <div v-for="(item, iIdx) in (tb.items || [])" :key="item.id || iIdx" class="flex items-start gap-2">
+                                                        <button type="button" @click.stop="toggleChecklistRow(page, tb, iIdx)"
+                                                                class="mt-1 w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                                                                :class="item.done ? 'bg-[#2d694c] border-[#2d694c] text-white' : 'border-[#857e72]'">
+                                                            <i v-if="item.done" data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                        <input type="text" v-model="item.text" @input="onChecklistChanged(page, tb)"
+                                                               placeholder="Aufgabe / Punkt..."
+                                                               class="flex-1 bg-transparent outline-none py-0.5 leading-snug"
+                                                               :class="[item.done ? 'line-through opacity-55' : '', tb.bold ? 'font-bold' : 'font-medium']"
+                                                               :style="{ fontSize: (tb.fontSize || 22) + 'px', color: resolveHefterTextColor(tb) }" />
+                                                        <button type="button" @click.stop="removeChecklistRow(page, tb, iIdx)" aria-label="Punkt entfernen"
+                                                                class="w-6 h-6 rounded-full opacity-50 hover:opacity-100 flex items-center justify-center cursor-pointer">
+                                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                    </div>
+                                                    <button type="button" @click.stop="addChecklistRow(page, tb)"
+                                                            class="text-xs font-black text-[#2d694c] hover:underline px-1 pt-1 cursor-pointer">
+                                                        + Punkt hinzufügen
+                                                    </button>
+                                                </div>
+
+                                                <!-- Breite anpassen (Bottom-Right Grip) -->
+                                                <button v-if="hefterSelectedTextBoxId === tb.id"
+                                                        type="button" @pointerdown.stop="startResizeTextBox(page, tb, $event)"
+                                                        aria-label="Breite anpassen"
+                                                        class="absolute -right-2 -bottom-2 w-6 h-6 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-ew-resize z-30">
+                                                    <i data-lucide="move-horizontal" class="w-3 h-3"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 flex items-center gap-3 text-[11px] font-bold text-[#6E665E]">
+                                        <span>Seite {{ pIdx + 1 }}</span>
+                                        <span v-if="(activeNotebook.pages || []).length > 1">·</span>
+                                        <button v-if="(activeNotebook.pages || []).length > 1" type="button" @click="deletePageFromActiveNotebook(page.id)"
+                                                class="text-rose-600 hover:underline cursor-pointer">
+                                            Seite entfernen
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 </main>
             </div>
             </div><!-- /.schooly-app-stage -->
 
             <!-- STITCH BOTTOM FLOATING NAVIGATION BAR (Nur Handy / schmale Bildschirme, ergonomisch in der Daumenzone) -->
-            <div class="md:hidden fixed left-0 right-0 z-50 flex justify-center px-3 sm:px-5 pointer-events-none pb-[calc(1.95rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
+            <div v-if="appWorkspace === 'planner' && !isAdmin" class="md:hidden fixed left-0 right-0 z-50 flex justify-center px-3 sm:px-5 pointer-events-none pb-[calc(1.95rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
                 <div class="w-full max-w-md mx-auto pointer-events-auto">
                     <nav aria-label="Mobile Navigation" class="liquid-dock relative p-1.5 flex justify-between items-center rounded-full select-none shadow-[0_22px_50px_-6px_rgba(31,27,22,0.18)]">
                         <!-- Smooth Sliding Liquid Glass Pill (Glider) -->
@@ -8078,7 +8678,7 @@
             </div>
 
             <!-- MOBILE FLOATING ACTION BUTTON (+ SCHNELL HINZUFÜGEN) -->
-            <div v-if="user && !isOnboarding && !selectedSubject && !isQuickAddModalOpen && !isGradeModalOpen && !isTaskModalOpen && !isSubjectModalOpen && !isReportCardModalOpen && !isAppSettingsModalOpen && !isNotificationsOpen && !isFriendsOpen && !isDatePickerOpen && !isBulkImportOpen && !isPdfExportModalOpen && !isAvatarModalOpen && !isWeeklyRecapOpen && !isAdminModalOpen"
+            <div v-if="appWorkspace === 'planner' && !isAdmin && user && !isOnboarding && !selectedSubject && !isQuickAddModalOpen && !isGradeModalOpen && !isTaskModalOpen && !isSubjectModalOpen && !isReportCardModalOpen && !isAppSettingsModalOpen && !isNotificationsOpen && !isFriendsOpen && !isDatePickerOpen && !isBulkImportOpen && !isPdfExportModalOpen && !isAvatarModalOpen && !isWeeklyRecapOpen && !isAdminModalOpen"
                  class="md:hidden fixed right-4 z-40 pointer-events-auto" style="bottom: calc(6.75rem + env(safe-area-inset-bottom));">
                 <button type="button" @click="openQuickAddModal()" title="Schnell hinzufügen" aria-label="Schnell hinzufügen"
                         class="w-14 h-14 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white shadow-[0_14px_30px_-4px_rgba(45,105,76,0.48)] flex items-center justify-center active:scale-95 transition-all cursor-pointer">
@@ -8087,7 +8687,7 @@
             </div>
 
             <!-- DESKTOP LEFT NAVIGATION RAIL (Nur Laptop / Desktop >= md, gleicher Liquid-Glass-Stil & konzentrische Pillen-Rundung wie Mobile) -->
-            <aside aria-label="Desktop Navigation" class="hidden md:flex flex-col items-center gap-3 fixed left-4 xl:left-6 top-1/2 -translate-y-1/2 z-40">
+            <aside v-if="appWorkspace === 'planner' && !isAdmin" aria-label="Desktop Navigation" class="hidden md:flex flex-col items-center gap-3 fixed left-4 xl:left-6 top-1/2 -translate-y-1/2 z-40">
                 <button type="button" @click="openQuickAddModal()" title="Schnell hinzufügen (Note, Termin, Fach)" aria-label="Schnell hinzufügen"
                         class="w-[54px] h-[54px] rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white shadow-[0_12px_28px_-4px_rgba(45,105,76,0.45)] flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>
@@ -8138,6 +8738,96 @@
                     </button>
                 </nav>
             </aside>
+
+            <!-- FLOATING KOMBIBLATT TOOL DOCK (Nur im geöffneten Blatt sichtbar, Daumenzone) -->
+            <div v-if="appWorkspace === 'hefter' && hasHefterAccess && activeNotebook"
+                 class="fixed left-0 right-0 z-50 flex justify-center px-3 pointer-events-none pb-[calc(1rem+env(safe-area-inset-bottom))]" style="bottom: 0px;">
+                <div class="pointer-events-auto flex flex-col items-center gap-2 max-w-xl w-full">
+                    <!-- Kompakte Farb- & Stärken-Leiste für Stift/Marker/Text -->
+                    <div v-if="hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'text'"
+                         class="liquid-dock px-3 py-1.5 rounded-full border border-[#ded3c2]/80 shadow-lg flex items-center gap-2.5 overflow-x-auto max-w-full">
+                        <!-- Farben -->
+                        <div class="flex items-center gap-1.5">
+                            <template v-if="hefterTool === 'highlighter'">
+                                <button v-for="col in HEFTER_HIGHLIGHTER_COLORS" :key="col.id" type="button"
+                                        @click="hefterHighlighterColor = col.value" :aria-label="col.label"
+                                        class="w-7 h-7 rounded-full border-2 cursor-pointer transition-transform active:scale-90 shrink-0"
+                                        :class="hefterHighlighterColor === col.value ? 'border-[#1f1b16] scale-110' : 'border-white/70'"
+                                        :style="{ backgroundColor: col.value }"></button>
+                            </template>
+                            <template v-else>
+                                <button v-for="col in HEFTER_PEN_COLORS" :key="col.id" type="button"
+                                        @click="hefterPenColorId = col.id" :aria-label="col.label"
+                                        class="w-7 h-7 rounded-full border-2 cursor-pointer transition-transform active:scale-90 shrink-0"
+                                        :class="hefterPenColorId === col.id ? 'border-[#2d694c] ring-2 ring-[#2d694c]/40 scale-110' : 'border-white/70'"
+                                        :style="{ backgroundColor: (colorMode === 'dark' || colorMode === 'dim') ? col.dark : col.light }"></button>
+                            </template>
+                        </div>
+
+                        <span v-if="hefterTool !== 'text'" class="w-px h-5 bg-[#cec5b8]/60 shrink-0"></span>
+
+                        <!-- Strichstärken -->
+                        <div v-if="hefterTool !== 'text'" class="flex items-center gap-1.5">
+                            <button v-for="sz in (hefterTool === 'highlighter' ? [16, 24, 34] : [2.8, 4.4, 7.2])" :key="sz" type="button"
+                                    @click="hefterTool === 'highlighter' ? (hefterHighlighterSize = sz) : (hefterPenSize = sz)"
+                                    aria-label="Strichstärke"
+                                    class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+                                    :class="(hefterTool === 'highlighter' ? hefterHighlighterSize === sz : hefterPenSize === sz) ? 'bg-[#2d694c]/18' : 'hover:bg-black/5'">
+                                <span class="rounded-full bg-[#1f1b16]"
+                                      :style="{
+                                          width: (hefterTool === 'highlighter' ? Math.round(sz * 0.45) : Math.round(sz * 2)) + 'px',
+                                          height: (hefterTool === 'highlighter' ? Math.round(sz * 0.45) : Math.round(sz * 2)) + 'px'
+                                      }"></span>
+                            </button>
+                        </div>
+
+                        <span class="w-px h-5 bg-[#cec5b8]/60 shrink-0"></span>
+
+                        <!-- Handballenerkennung / Nur Stift -->
+                        <button type="button" @click="hefterPenOnlyMode = !hefterPenOnlyMode"
+                                title="Handballen-Schutz: Finger scrollt, nur Eingabestift schreibt"
+                                class="h-8 px-2.5 rounded-full text-[11px] font-black whitespace-nowrap flex items-center gap-1 cursor-pointer transition-all shrink-0"
+                                :class="hefterPenOnlyMode ? 'bg-[#2d694c] text-white' : 'bg-[#efe8dc] text-[#524d44]'">
+                            <i data-lucide="pen-tool" class="w-3 h-3"></i>
+                            <span>Nur Stift</span>
+                        </button>
+                    </div>
+
+                    <!-- Haupt-Werkzeugleiste -->
+                    <nav aria-label="Zeichen- und Textwerkzeuge" class="liquid-dock p-1.5 rounded-full border border-[#ded3c2]/85 shadow-xl flex items-center gap-1">
+                        <button type="button" @click="setHefterTool('hand')" title="Hand / Scrollen &amp; Text verschieben"
+                                class="min-w-[48px] h-11 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition-all active:scale-95"
+                                :class="hefterTool === 'hand' ? 'bg-[#2d694c] text-white shadow-sm' : 'text-[#524d44] hover:bg-black/5'">
+                            <i data-lucide="hand" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Hand</span>
+                        </button>
+                        <button type="button" @click="setHefterTool('pen')" title="Stift (Handschrift)"
+                                class="min-w-[48px] h-11 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition-all active:scale-95"
+                                :class="hefterTool === 'pen' ? 'bg-[#2d694c] text-white shadow-sm' : 'text-[#524d44] hover:bg-black/5'">
+                            <i data-lucide="pen-line" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Stift</span>
+                        </button>
+                        <button type="button" @click="setHefterTool('highlighter')" title="Textmarker"
+                                class="min-w-[48px] h-11 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition-all active:scale-95"
+                                :class="hefterTool === 'highlighter' ? 'bg-[#2d694c] text-white shadow-sm' : 'text-[#524d44] hover:bg-black/5'">
+                            <i data-lucide="highlighter" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Marker</span>
+                        </button>
+                        <button type="button" @click="setHefterTool('eraser')" title="Radierer (Strich entfernen)"
+                                class="min-w-[48px] h-11 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition-all active:scale-95"
+                                :class="hefterTool === 'eraser' ? 'bg-[#2d694c] text-white shadow-sm' : 'text-[#524d44] hover:bg-black/5'">
+                            <i data-lucide="eraser" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Radierer</span>
+                        </button>
+                        <button type="button" @click="setHefterTool('text')" title="Tippen / Textbox &amp; Checkliste hinzufügen"
+                                class="min-w-[48px] h-11 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer transition-all active:scale-95"
+                                :class="hefterTool === 'text' ? 'bg-[#2d694c] text-white shadow-sm' : 'text-[#524d44] hover:bg-black/5'">
+                            <i data-lucide="type" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Text</span>
+                        </button>
+                    </nav>
+                </div>
+            </div>
         </div>
 
         <!-- MODALS (Designtechnisch optimierte Bottom-Sheets für ein erstklassiges Mobile-Gefühl) -->
@@ -10175,6 +10865,143 @@
             </div>
         </div>
 
+        <!-- MODAL: NEUES KOMBIBLATT ANLEGEN -->
+        <transition name="morph-dialog">
+            <div v-if="isNewNotebookModalOpen" data-modal="isNewNotebookModalOpen" @click.self="closeModal('isNewNotebookModalOpen')" class="fixed inset-0 z-[99988] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+                <div class="morph-dialog-card glass-card w-full max-w-md p-6 space-y-5 max-h-[90vh] overflow-y-auto border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
+                    <div class="flex items-center justify-between gap-3 border-b border-[#ede3d8] pb-3.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-10 h-10 rounded-2xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
+                                <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+                            </div>
+                            <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue']">Neues Kombiblatt</h2>
+                        </div>
+                        <button type="button" @click="closeModal('isNewNotebookModalOpen')" aria-label="Schließen"
+                                class="w-10 h-10 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Titel</label>
+                            <input type="text" v-model="newNotebookForm.title" maxlength="90" @keyup.enter="createNotebookFromModal"
+                                   placeholder="z. B. Mitschrieb Analysis"
+                                   class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-3 text-sm font-bold text-[#1f1b16] outline-none focus:border-[#2d694c]" />
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Hefter / Fach</label>
+                                <select v-model="newNotebookForm.subjectId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="__general__">Allgemeiner Hefter</option>
+                                    <option v-for="s in sortedSubjectsList" :key="s.id" :value="s.id">{{ s.name }}</option>
+                                </select>
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Register</label>
+                                <select v-model="newNotebookForm.folderId"
+                                        class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-3 py-2.5 text-xs font-bold text-[#1f1b16] outline-none cursor-pointer">
+                                    <option value="">Ohne Register</option>
+                                    <option v-for="fld in hefterFoldersForFormSubject" :key="fld.id" :value="fld.id">{{ fld.name }}</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Papiervorlage</label>
+                            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                <button v-for="tpl in HEFTER_PAPER_TEMPLATES" :key="tpl.id" type="button"
+                                        @click="newNotebookForm.paperTemplate = tpl.id"
+                                        class="p-2 rounded-2xl border flex flex-col items-center gap-1.5 cursor-pointer transition-all"
+                                        :class="newNotebookForm.paperTemplate === tpl.id ? 'border-[#2d694c] bg-[#2d694c]/10 ring-2 ring-[#2d694c]/25' : 'border-[#ded5c7] bg-white hover:bg-[#faf6f0]'">
+                                    <span class="w-full h-11 rounded-lg border border-[#ded3c2] bg-[#fffdf8] hefter-paper-thumb" :class="'tpl-' + tpl.id"></span>
+                                    <span class="text-[11px] font-black text-[#1f1b16]">{{ tpl.label }}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 pt-2">
+                        <button type="button" @click="closeModal('isNewNotebookModalOpen')"
+                                class="flex-1 min-h-[46px] py-3 px-4 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer">
+                            Abbrechen
+                        </button>
+                        <button type="button" @click="createNotebookFromModal"
+                                class="flex-1 min-h-[46px] py-3 px-4 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer active:scale-95">
+                            Blatt öffnen
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- MODAL: NEUES REGISTER IM HEFTER -->
+        <transition name="morph-dialog">
+            <div v-if="isNewFolderModalOpen" data-modal="isNewFolderModalOpen" @click.self="closeModal('isNewFolderModalOpen')" class="fixed inset-0 z-[99989] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+                <div class="morph-dialog-card glass-card w-full max-w-sm p-6 space-y-5 border border-[#ded3c2] shadow-2xl rounded-[2rem] bg-[#fbf8f3]">
+                    <div class="flex items-center justify-between gap-2 border-b border-[#ede3d8] pb-3">
+                        <h2 class="text-lg font-black text-[#1f1b16] font-['Epilogue']">Neues Register</h2>
+                        <button type="button" @click="closeModal('isNewFolderModalOpen')" aria-label="Schließen"
+                                class="w-9 h-9 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] flex items-center justify-center cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-3">
+                        <label class="text-xs font-black uppercase tracking-wider text-[#524d44] block">Name des Registers</label>
+                        <input type="text" v-model="newFolderForm.name" maxlength="50" @keyup.enter="createFolderFromModal"
+                               placeholder="z. B. Hausaufgaben, Klausuren, Skript"
+                               class="w-full bg-[#efe8dc] border border-[#cec5b8] rounded-xl px-4 py-3 text-sm font-bold text-[#1f1b16] outline-none focus:border-[#2d694c]" />
+                        <div class="flex items-center gap-2 pt-1">
+                            <button v-for="c in ['#2d694c', '#cf6500', '#1d4ed8', '#dc2626', '#7c3aed']" :key="c" type="button"
+                                    @click="newFolderForm.color = c"
+                                    class="w-8 h-8 rounded-full border-2 cursor-pointer transition-transform"
+                                    :class="newFolderForm.color === c ? 'border-[#1f1b16] scale-110' : 'border-white'"
+                                    :style="{ backgroundColor: c }"></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" @click="closeModal('isNewFolderModalOpen')"
+                                class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-[#efe8dc] font-bold text-xs uppercase cursor-pointer">
+                            Abbrechen
+                        </button>
+                        <button type="button" @click="createFolderFromModal"
+                                class="flex-1 min-h-[44px] py-2.5 rounded-2xl bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs uppercase cursor-pointer">
+                            Anlegen
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- KOMBIBLATT LÖSCHEN BESTÄTIGUNGSDIALOG -->
+        <transition name="morph-dialog">
+            <div v-if="pendingDeleteNotebook" data-modal="pendingDeleteNotebook" @click.self="pendingDeleteNotebook = null" class="fixed inset-0 z-[99993] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
+                <div class="morph-dialog-card w-full max-w-sm bg-[#fbf8f3] border border-[#ded3c2] rounded-[2rem] p-6 shadow-2xl space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-rose-500/12 border border-rose-500/25 text-rose-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-lg font-black text-[#1f1b16] font-['Epilogue'] leading-snug">Blatt wirklich löschen?</h3>
+                            <p class="text-xs text-[#6E665E] font-medium mt-1 leading-relaxed">
+                                Möchtest du <span class="font-bold text-[#1f1b16]">„{{ pendingDeleteNotebook.title }}“</span> dauerhaft entfernen?
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 pt-1">
+                        <button type="button" @click="pendingDeleteNotebook = null" class="flex-1 py-3 px-4 rounded-2xl bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] font-bold text-xs uppercase tracking-wider cursor-pointer">
+                            Abbrechen
+                        </button>
+                        <button type="button" @click="confirmDeleteNotebook" class="flex-1 py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs uppercase tracking-wider cursor-pointer shadow-xs">
+                            Ja, löschen
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
         <!-- ADMIN MODAL: EINLADUNGSCODES VERWALTEN -->
         <transition name="morph-dialog">
             <div v-if="isAdminModalOpen" data-modal="isAdminModalOpen" @click.self="isAdminModalOpen = false" class="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-[#1f1b16]/60 backdrop-blur-sm">
@@ -10267,6 +11094,37 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Digitaler Hefter Freischaltung im Admin-Modal -->
+                    <div class="space-y-3 pt-4 border-t border-[#ede3d8]">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                                <h3 class="text-xs font-black uppercase tracking-wider text-[#6E665E]">Digitaler Hefter – Rollout</h3>
+                                <p class="text-[11px] text-[#6E665E]">Steuere, wer den Umschalter „Planer &amp; Noten | Hefter“ sieht.</p>
+                            </div>
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full uppercase"
+                                  :class="hefterAccessConfig.mode === 'all' ? 'bg-emerald-500/15 text-[#2d694c]' : (hefterAccessConfig.mode === 'selected' ? 'bg-amber-500/15 text-[#825500]' : 'bg-slate-200 text-slate-600')">
+                                {{ hefterAccessStatusLabel }}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" @click="setHefterAccessMode('none')" :disabled="hefterAccessSaving"
+                                    class="py-2 px-3 rounded-xl text-xs font-black cursor-pointer transition-all"
+                                    :class="hefterAccessConfig.mode === 'none' ? 'bg-[#2d694c] text-white' : 'bg-white border border-[#ede3d8] text-[#524d44]'">
+                                Aus
+                            </button>
+                            <button type="button" @click="setHefterAccessMode('selected')" :disabled="hefterAccessSaving"
+                                    class="py-2 px-3 rounded-xl text-xs font-black cursor-pointer transition-all"
+                                    :class="hefterAccessConfig.mode === 'selected' ? 'bg-[#2d694c] text-white' : 'bg-white border border-[#ede3d8] text-[#524d44]'">
+                                Ausgewählte
+                            </button>
+                            <button type="button" @click="setHefterAccessMode('all')" :disabled="hefterAccessSaving"
+                                    class="py-2 px-3 rounded-xl text-xs font-black cursor-pointer transition-all"
+                                    :class="hefterAccessConfig.mode === 'all' ? 'bg-[#2d694c] text-white' : 'bg-white border border-[#ede3d8] text-[#524d44]'">
+                                Alle Schüler
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Mitgliederliste & Test-Profile verwalten -->
                     <div class="space-y-3 pt-4 border-t border-[#ede3d8]">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -10316,7 +11174,12 @@
                                         <p class="text-[10px] text-[#6E665E] font-mono truncate">{{ m.email || 'Keine E-Mail' }} · {{ m.uid }}</p>
                                     </div>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
+                                <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                                    <button type="button" @click="toggleUserHefterAccess(m)" :disabled="hefterAccessSaving"
+                                            class="px-2 py-1.5 rounded-lg text-[11px] font-black cursor-pointer active:scale-95 transition-all"
+                                            :class="isUidHefterEnabled(m.uid) ? 'bg-[#2d694c] text-white' : 'bg-[#f0e6df] hover:bg-[#e6dcd3] text-[#524d44]'">
+                                        {{ isUidHefterEnabled(m.uid) ? 'Hefter ✓' : 'Hefter' }}
+                                    </button>
                                     <button type="button" @click="toggleHideAdminMember(m)"
                                             :aria-label="(hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Profil einblenden: ' : 'Profil ausblenden: ') + (m.displayName || m.uid)"
                                             :title="hiddenMemberUids.has(m.uid) || m.isHiddenFromMembers ? 'Wieder einblenden' : 'Aus Nutzerliste ausblenden'"
