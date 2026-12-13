@@ -126,11 +126,12 @@
     <!-- Kritische ES-Module frühzeitig parallel vorladen -->
     <link rel="modulepreload" href="/src/sync-engine.js">
     <link rel="modulepreload" href="/src/pending-grades-engine.js">
+    <link rel="modulepreload" href="/src/smart-features-engine.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
-    <!-- Tailwind CSS (Lokal für 100% Offline-Verfügbarkeit, nicht parser-blockierend für sofortige Splash-Anzeige) -->
-    <script src="/tailwindcss.js" defer></script>
+    <!-- Vorkompiliertes Tailwind CSS (Sofortiger Render ohne Runtime-JIT-Latenz, 100% Offline-fähig) -->
+    <link rel="stylesheet" href="/schooly-tw.css?v=1">
     <!-- Google Identity Services (für Google Kalender Anbindung) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <!-- jsPDF (für PDF-Export von Notenspiegel/Statistiken, nicht blockierend) -->
@@ -183,7 +184,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v93';
+        const CURRENT_BUILD = 'schooly-v94';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -1593,19 +1594,20 @@
 
         /* ── STAGGERED HOME KACHELN & SEITEN-ANIMATION NACH DEM SPLASH ── */
         @keyframes schoolyPageEnter {
-            0%   { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.98); }
+            0%   { opacity: 0; transform: translate3d(0, 44px, 0) scale(0.95); }
+            68%  { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.004); }
             100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .schooly-page-enter {
-            animation: schoolyPageEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: schoolyPageEnter 0.54s cubic-bezier(0.16, 1, 0.3, 1) both;
             will-change: transform, opacity;
         }
         @keyframes cardSlideUp {
-            from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.982); }
+            from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.978); }
             to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
         .card-enter {
-            animation: cardSlideUp 0.50s cubic-bezier(0.16, 1, 0.3, 1) both;
+            animation: cardSlideUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
             will-change: transform, opacity;
         }
         .card-enter-0 { animation-delay: 0.00s; }
@@ -1616,14 +1618,12 @@
         .card-enter-5 { animation-delay: 0.24s; }
         .card-enter-6 { animation-delay: 0.29s; }
         #splash {
-            transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
             will-change: opacity, transform;
         }
         html.splash-pending .schooly-app-stage,
         html.splash-pending .auth-screen {
             opacity: 0;
-            transform: translate3d(0, 24px, 0) scale(0.98);
-            will-change: opacity, transform;
         }
         html.splash-pending .card-enter,
         html.splash-pending .stats-card-enter,
@@ -1635,8 +1635,7 @@
         html.splash-ready .schooly-app-stage,
         html.splash-ready .auth-screen {
             opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-            transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         @media (prefers-reduced-motion: reduce) {
             html.splash-pending .schooly-app-stage,
@@ -2095,27 +2094,28 @@
             100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes splashEyeWink {
-            0%, 100% { transform: scaleY(1); }
-            48%      { transform: scaleY(0.14); }
+            0%, 100% { transform: scaleY(1) scaleX(1); }
+            26%, 62% { transform: scaleY(0.06) scaleX(1.22); }
+            84%      { transform: scaleY(1.08) scaleX(0.97); }
         }
         .splash-a2-base {
             transform-box: fill-box;
             transform-origin: center bottom;
-            animation: splashCardIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: splashCardIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .splash-a2-mid {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splashLayerDrop 280ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
+            animation: splashLayerDrop 260ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
         }
         .splash-a2-top {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splashLayerDrop 280ms cubic-bezier(0.22, 1, 0.36, 1) 195ms both;
+            animation: splashLayerDrop 260ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
         }
         .splash-a2-eye-r {
             transform-origin: 160px 140px;
-            animation: splashEyeWink 280ms ease-in-out 540ms 1 both;
+            animation: splashEyeWink 480ms ease-in-out 420ms 1 both;
         }
         .splash-word-primary {
             animation: splashWordIn 320ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
@@ -2224,13 +2224,17 @@
             border-color: #ddd6fe !important;
         }
 
-        /* ── LIGHT MODE & ABENDPAPIER (AUGENSCHONEND) ── */
+        /* ── LIGHT MODE & ABENDPAPIER (AUGENSCHONEND) & SEMANTISCHE TOKENS ── */
         html:not(.dark) {
             --sf-l-bg: #e9e0d1;
             --sf-l-surface: #ffffff;
             --sf-l-surface-2: #f4eee4;
             --sf-l-surface-3: #e1d6c5;
             --sf-l-text: #1f1b16;
+            --surface-card: #ffffff;
+            --surface-subtle: #f4eee4;
+            --text-primary: #1f1b16;
+            --border-subtle: #ded5c7;
         }
         html:not(.dark).evening {
             --sf-l-bg: #eadcc7;
@@ -2238,6 +2242,40 @@
             --sf-l-surface-2: #e4d4bc;
             --sf-l-surface-3: #dbc9ae;
             --sf-l-text: #2c241c;
+            --surface-card: #f4eadb;
+            --surface-subtle: #e4d4bc;
+            --text-primary: #2c241c;
+            --border-subtle: #cbb99e;
+        }
+        .schooly-urgency-critical {
+            background-color: rgba(225, 29, 72, 0.12);
+            color: #be123c;
+            border-color: rgba(225, 29, 72, 0.28);
+        }
+        .schooly-urgency-soon {
+            background-color: rgba(217, 119, 6, 0.14);
+            color: #b45309;
+            border-color: rgba(217, 119, 6, 0.28);
+        }
+        .schooly-urgency-calm {
+            background-color: rgba(45, 105, 76, 0.12);
+            color: #2d694c;
+            border-color: rgba(45, 105, 76, 0.24);
+        }
+        html.dark .schooly-urgency-critical {
+            background-color: rgba(244, 63, 94, 0.18);
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.35);
+        }
+        html.dark .schooly-urgency-soon {
+            background-color: rgba(245, 158, 11, 0.18);
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, 0.35);
+        }
+        html.dark .schooly-urgency-calm {
+            background-color: rgba(94, 194, 143, 0.18);
+            color: #6ee7b7;
+            border-color: rgba(94, 194, 143, 0.32);
         }
         html:not(.dark) body,
         html:not(.dark) #splash,
@@ -2512,6 +2550,10 @@
             --sf-grad-a: #1b221e;
             --sf-grad-b: #171c19;
             --sf-grad-c: #1d2821;
+            --surface-card: var(--sf-surface);
+            --surface-subtle: var(--sf-surface-2);
+            --text-primary: var(--sf-text);
+            --border-subtle: var(--sf-border);
         }
         html.dark.dim {
             --sf-bg: #252b28;
@@ -2542,6 +2584,10 @@
             --sf-grad-a: #313b35;
             --sf-grad-b: #2b332f;
             --sf-grad-c: #34413a;
+            --surface-card: var(--sf-surface);
+            --surface-subtle: var(--sf-surface-2);
+            --text-primary: var(--sf-text);
+            --border-subtle: var(--sf-border);
         }
         html.dark body {
             background-color: var(--sf-bg) !important;
@@ -2853,6 +2899,15 @@
         html.dark .text-emerald-700,
         html.dark .text-emerald-800 {
             color: var(--sf-green-bright) !important;
+        }
+        html.dark .bg-amber-500\/20 {
+            background-color: rgba(245, 158, 11, 0.22) !important;
+            border: 1px solid rgba(251, 191, 36, 0.28) !important;
+        }
+        html.dark .text-amber-700,
+        html.dark .text-amber-800,
+        html.dark .text-amber-900 {
+            color: #fcd34d !important;
         }
 
         /* Segmented Docks, Filter Pills, Liquid Nav & Gliders */
@@ -3907,7 +3962,10 @@
 
             <div class="md:pl-28 md:pr-8 xl:pl-32 xl:pr-10">
                 <!-- MAIN INHALT -->
-                <main class="min-h-[60vh] pb-36 md:pb-14">
+                <main class="min-h-[60vh] pb-36 md:pb-14"
+                      @touchstart="handleMainTabTouchStart"
+                      @touchmove="handleMainTabTouchMove"
+                      @touchend="handleMainTabTouchEnd">
                 
                 <!-- 1. DASHBOARD / HOME (Clean Bento-Grid mit Seiten-Animation & gestaffelten Kacheln) -->
                 <div v-if="currentTab === 'home' && !selectedSubject" :key="'home-stage-' + dashboardEnterKey" class="space-y-4 sm:space-y-5 schooly-page-enter max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full">
@@ -3973,22 +4031,30 @@
                                             </h2>
                                         </div>
 
-                                        <!-- Integrierter Halbjahr-Wechsler -->
-                                        <nav aria-label="Halbjahr auswählen"
-                                             class="schooly-hero-hy-track p-1 sm:p-1.5 flex relative z-10 w-full max-w-xs sm:max-w-[340px] rounded-full select-none">
-                                            <div class="schooly-hero-hy-thumb absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 rounded-full pointer-events-none"
-                                                 :style="{
-                                                     width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`,
-                                                     left: `calc(4px + ${Math.max(0, (halfYears || []).indexOf(selectedHalfYear))} * (100% - 8px) / ${(halfYears?.length || 1)})`
-                                                 }"></div>
-                                            <button v-for="s in halfYears" :key="s" type="button"
-                                                    @click.stop="setHalfYear(s)"
-                                                    @keydown.stop
-                                                    :class="selectedHalfYear === s ? 'is-active' : ''"
-                                                    class="schooly-hero-hy-btn flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer rounded-full active:scale-95">
-                                                {{ s }}
+                                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                                            <!-- Integrierter Halbjahr-Wechsler -->
+                                            <nav aria-label="Halbjahr auswählen"
+                                                 class="schooly-hero-hy-track p-1 sm:p-1.5 flex relative z-10 w-full max-w-xs sm:max-w-[320px] rounded-full select-none">
+                                                <div class="schooly-hero-hy-thumb absolute top-1 bottom-1 sm:top-1.5 sm:bottom-1.5 rounded-full pointer-events-none"
+                                                     :style="{
+                                                         width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`,
+                                                         left: `calc(4px + ${Math.max(0, (halfYears || []).indexOf(selectedHalfYear))} * (100% - 8px) / ${(halfYears?.length || 1)})`
+                                                     }"></div>
+                                                <button v-for="s in halfYears" :key="s" type="button"
+                                                        @click.stop="setHalfYear(s)"
+                                                        @keydown.stop
+                                                        :class="selectedHalfYear === s ? 'is-active' : ''"
+                                                        class="schooly-hero-hy-btn flex-1 py-1.5 sm:py-2 text-xs sm:text-sm tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer rounded-full active:scale-95">
+                                                    {{ s }}
+                                                </button>
+                                            </nav>
+                                            <button type="button"
+                                                    @click.stop="toggleDashboardCompactMode"
+                                                    :title="dashboardCompactMode ? 'Detailansicht zeigen' : 'Kompakt-Dashboard aktivieren'"
+                                                    class="schooly-avg-subchip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold cursor-pointer active:scale-95 transition-all shrink-0">
+                                                <span>{{ dashboardCompactMode ? 'Kompakt' : 'Details' }}</span>
                                             </button>
-                                        </nav>
+                                        </div>
                                     </div>
 
                                     <!-- Rechts: Prominenter Notendurchschnitt (auf Handy deutlich größer & markanter) -->
@@ -4052,12 +4118,29 @@
                         </div>
                     </div>
 
+                    <!-- ABITUR SAFE-CHECK WARNUNG BANNER (LIVE) -->
+                    <div v-if="gradeSystem === '15' && (abiSafeCheck.status === 'danger' || abiSafeCheck.status === 'warn')"
+                         @click="currentTab = 'abitur'"
+                         role="button"
+                         tabindex="0"
+                         class="rounded-[1.5rem] px-4 py-3.5 sm:px-5 border flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition-all card-enter card-enter-1"
+                         :class="abiSafeCheck.status === 'danger' ? 'schooly-urgency-critical' : 'schooly-urgency-soon'">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <span class="w-8 h-8 rounded-xl bg-white/70 flex items-center justify-center font-black text-sm shrink-0">!</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs sm:text-sm font-black truncate">{{ abiSafeCheck.headline }}</p>
+                                <p class="text-[11px] font-semibold opacity-85 truncate">{{ abiSafeCheck.detail }}</p>
+                            </div>
+                        </div>
+                        <span class="text-xs font-black shrink-0">Abi-Check →</span>
+                    </div>
+
                     <!-- BENTO-GRID (Mobile: kompakt priorisiert | Desktop: ausgewogenes 3-Spalten-Grid ohne Leerräume) -->
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
 
                         <!-- SCHNELLZUGRIFF WIDGET (Mobile direkt oben nach Hero/Test, Desktop in unterer Utility-Leiste) -->
                         <div class="order-2 lg:order-4 bg-white rounded-[1.75rem] p-4 sm:p-5 border border-[#ded5c7] shadow-xs space-y-2.5 sm:space-y-3 card-enter card-enter-3"
-                             :class="gradeSystem !== '6' ? 'lg:col-span-7' : 'lg:col-span-12'">
+                             :class="gradeSystem !== '6' && !dashboardCompactMode ? 'lg:col-span-7' : 'lg:col-span-12'">
                             <div class="flex items-center justify-between px-0.5">
                                 <h4 class="text-xs font-extrabold text-[#6E665E]">Schnellzugriff</h4>
                                 <button v-if="weeklyRecapWeekReady" type="button" @click="openWeeklyRecap()"
@@ -4104,23 +4187,27 @@
                                  :class="nextExamCountdown ? 'flex' : 'hidden lg:flex'"
                                  @click="nextExamCountdown ? (currentTab = 'planner', plannerTab = 'upcoming') : openTaskModal()">
                                 <template v-if="nextExamCountdown">
-                                    <div class="w-11 h-11 rounded-2xl bg-[#f4ece4] text-[#2d694c] flex items-center justify-center shrink-0">
+                                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border"
+                                         :class="'schooly-urgency-' + nextExamCountdownUrgency.level">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="w-5.5 h-5.5"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="schooly-type-badge px-2 py-0.5 rounded-full text-[10px] font-bold">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                                                  :class="'schooly-urgency-' + nextExamCountdownUrgency.level">
                                                 {{ nextExamCountdown.type === 'Test' ? 'Nächster Test' : 'Nächste ' + nextExamCountdown.type }}
                                             </span>
                                             <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[#524d44] min-w-0">
                                                 <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: nextExamCountdown.subject.color }"></span>
                                                 <span class="truncate">{{ nextExamCountdown.subject.name }}</span>
                                             </span>
+                                            <a v-if="isSafeExternalUrl(nextExamCountdown.materialLink)" :href="nextExamCountdown.materialLink" target="_blank" rel="noopener noreferrer" @click.stop class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#2d694c]/12 text-[#2d694c] hover:underline">Material ↗</a>
                                         </div>
                                         <h3 class="text-sm sm:text-base font-bold text-[#1f1b16] font-['Epilogue'] truncate mt-0.5">{{ nextExamCountdown.title }}</h3>
                                     </div>
                                     <div class="text-right shrink-0">
-                                        <div class="text-2xl sm:text-3xl font-black text-[#2d694c] leading-none tabular-nums">{{ nextExamCountdown.daysUntil }}</div>
+                                        <div class="text-2xl sm:text-3xl font-black leading-none tabular-nums"
+                                             :class="nextExamCountdownUrgency.level === 'critical' ? 'text-rose-600' : (nextExamCountdownUrgency.level === 'soon' ? 'text-amber-600' : 'text-[#2d694c]')">{{ nextExamCountdown.daysUntil }}</div>
                                         <div class="text-[10px] font-bold text-[#6E665E] mt-0.5">{{ nextExamCountdown.daysUntil === 1 ? 'Tag' : 'Tage' }}</div>
                                     </div>
                                 </template>
@@ -4167,7 +4254,7 @@
                                                 <div class="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#6E665E] mt-0.5 truncate">
                                                     <span class="truncate">{{ item.subjectName }}</span>
                                                     <span class="schooly-type-badge px-1.5 py-0.2 rounded-full text-[9.5px] font-bold shrink-0">{{ item.type }}</span>
-                                                    <span v-if="item.date" class="shrink-0" :class="item.isOverdue ? 'text-[#b45309] font-bold' : ''">· {{ formatDate(item.date) }}{{ item.isOverdue ? ' · fällig' : '' }}</span>
+                                                    <span v-if="item.date" class="shrink-0" :class="item.isOverdue ? 'text-rose-600 font-black' : ''">· {{ formatDate(item.date) }}{{ item.isOverdue ? ' · überfällig' : '' }}</span>
                                                 </div>
                                             </div>
                                             <span class="text-[11px] font-extrabold text-[#2d694c] inline-flex items-center gap-0.5 shrink-0">
@@ -4187,7 +4274,7 @@
                             </div>
                         </div>
 
-                        <!-- 1. Heute-Widget ("Fokus heute") -->
+                        <!-- 1. Heute-Widget (Tageszeit-Fokus, Nach-Schul-Checkoff & Abend-Check "Was muss morgen mit?") -->
                         <div class="order-4 lg:order-1 lg:col-span-4 card-enter card-enter-3 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between">
                             <div>
                                 <div class="flex items-start justify-between gap-2 mb-3.5">
@@ -4196,8 +4283,8 @@
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-4.5 h-4.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
                                         </div>
                                         <div class="min-w-0">
-                                            <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] leading-tight whitespace-nowrap">Fokus heute</h3>
-                                            <span class="block text-[11px] font-bold text-[#6E665E] mt-0.5 leading-tight">{{ dateFocusRangeStr }}</span>
+                                            <h3 class="font-extrabold text-sm sm:text-base text-[#1f1b16] font-['Epilogue'] leading-tight truncate">{{ timeFocusMode.title }}</h3>
+                                            <span class="block text-[11px] font-bold text-[#6E665E] mt-0.5 leading-tight">{{ timeFocusMode.badge }} · {{ dateFocusRangeStr }}</span>
                                         </div>
                                     </div>
                                     <span v-if="timetableABEnabled" class="px-2.5 py-1 rounded-full bg-[#2d694c]/12 text-[#2d694c] text-[10px] font-extrabold shrink-0">
@@ -4205,19 +4292,52 @@
                                     </span>
                                 </div>
 
-                                <div v-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="flex flex-wrap gap-1.5 mb-3">
-                                    <span v-for="(s, lIdx) in todayOverview.lessons" :key="s.id + '-' + lIdx"
-                                          class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-[#f4ece4]">
-                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: s.color }"></span>
-                                        <span class="text-[#1f1b16]">{{ s.name }}</span>
-                                        <span v-if="s.time || s.room" class="text-[10px] font-semibold text-[#6E665E]">
-                                            {{ [s.time, s.room].filter(Boolean).join(' · ') }}
+                                <!-- Abend-Modus: "Was muss morgen mit?" -->
+                                <div v-if="timeFocusMode.tomorrowPreviewRecommended && !dashboardCompactMode && tomorrowPreview && (tomorrowPreview.lessons.length > 0 || tomorrowPreview.dueTasks.length > 0)"
+                                     class="mb-3.5 bg-[#f7f2ea] border border-[#ede3d8] rounded-2xl p-3 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-black text-[#2d694c]">{{ tomorrowPreview.targetLabel }}</span>
+                                        <span class="text-[10px] font-bold text-[#6E665E]">{{ tomorrowPreview.lessons.length }} Fächer</span>
+                                    </div>
+                                    <div v-if="tomorrowPreview.lessons.length > 0" class="flex flex-wrap gap-1.5">
+                                        <span v-for="(s, lIdx) in tomorrowPreview.lessons" :key="'tmw-' + s.id + '-' + lIdx"
+                                              class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-[#ede3d8] text-[#1f1b16]">
+                                            <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: s.color }"></span>
+                                            <span>{{ s.name }}</span>
+                                            <span v-if="s.room" class="text-[9.5px] text-[#6E665E]">· {{ s.room }}</span>
                                         </span>
-                                    </span>
+                                    </div>
+                                    <p v-if="tomorrowPreview.dueTasks.length > 0" class="text-[11px] font-bold text-amber-700">
+                                        Fällig: {{ tomorrowPreview.dueTasks.map(t => t.subject ? `${t.subject.name}: ${t.title}` : t.title).slice(0, 2).join(', ') }}
+                                    </p>
+                                </div>
+
+                                <!-- Nach-Schul-Fächer-Check ("Heute nichts auf") -->
+                                <div v-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="mb-3 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2 px-0.5">
+                                        <span class="text-[10.5px] font-extrabold text-[#6E665E]">Heute im Unterricht</span>
+                                        <button v-if="!dashboardCompactMode" type="button" @click="markAllAfterSchoolNothingDue"
+                                                class="text-[10.5px] font-bold text-[#2d694c] hover:underline cursor-pointer">
+                                            {{ allTodayLessonsChecked ? 'Alles erledigt ✓' : 'Heute nichts auf ✓' }}
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button v-for="(s, lIdx) in todayOverview.lessons" :key="s.id + '-' + lIdx" type="button"
+                                                @click="toggleAfterSchoolLessonChecked(s.id)"
+                                                :title="isAfterSchoolLessonChecked(s.id) ? 'Wieder offen markieren' : 'Antippen: Heute keine Hausaufgabe in ' + s.name"
+                                                class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full transition-all cursor-pointer active:scale-95 border"
+                                                :class="isAfterSchoolLessonChecked(s.id) ? 'bg-[#2d694c]/12 text-[#2d694c] border-[#2d694c]/30 line-through opacity-80' : 'bg-[#f4ece4] border-transparent text-[#1f1b16] hover:bg-[#eae1d3]'">
+                                            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: s.color }"></span>
+                                            <span>{{ s.name }}</span>
+                                            <span v-if="s.time || s.room" class="text-[10px] font-semibold text-[#6E665E]">
+                                                {{ [s.time, s.room].filter(Boolean).join(' · ') }}
+                                            </span>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div v-if="todayOverview && todayOverview.tasksToday && todayOverview.tasksToday.length > 0" class="space-y-2">
-                                    <div v-for="t in todayOverview.tasksToday.slice(0, 4)" :key="t.id"
+                                    <div v-for="t in todayOverview.tasksToday.slice(0, dashboardCompactMode ? 3 : 4)" :key="t.id"
                                          @click="!t.isGoogleEvent && openEditTaskModal(t)"
                                          class="flex items-center gap-2.5 text-sm bg-[#f4ece4] px-3 py-2.5 rounded-2xl transition-colors"
                                          :class="!t.isGoogleEvent ? 'cursor-pointer hover:bg-[#eae1d3]' : ''">
@@ -4235,14 +4355,14 @@
                                     </div>
                                     <div class="flex items-center justify-between px-1 pt-0.5">
                                         <span v-if="todayOverview.tasksToday.every(x => x.done)" class="text-[11px] font-bold text-[#2d694c]">Alle Aufgaben für heute erledigt 🎉</span>
-                                        <span v-else-if="todayOverview.tasksToday.length > 4" class="text-xs text-[#6E665E] font-medium">+ {{ todayOverview.tasksToday.length - 4 }} weitere</span>
+                                        <span v-else-if="todayOverview.tasksToday.length > (dashboardCompactMode ? 3 : 4)" class="text-xs text-[#6E665E] font-medium">+ {{ todayOverview.tasksToday.length - (dashboardCompactMode ? 3 : 4) }} weitere</span>
                                     </div>
                                 </div>
                                 <div v-else-if="todayOverview && todayOverview.lessons && todayOverview.lessons.length > 0" class="pt-1">
                                     <p class="text-xs sm:text-sm text-[#6E665E] font-medium">Keine Aufgaben oder Tests für heute eingetragen. 🎉</p>
                                 </div>
                                 <div v-else class="pt-1 space-y-2.5">
-                                    <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">Freier Tag — keine Termine</p>
+                                    <p class="text-xs sm:text-sm font-bold text-[#1f1b16]">{{ timeFocusMode.tomorrowPreviewRecommended ? timeFocusMode.subtitle : 'Freier Tag — keine Termine' }}</p>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="button" @click="currentTab = 'planner'; plannerTab = 'timetable'"
                                                 class="px-3 py-1.5 rounded-full bg-[#ede4dc] hover:bg-[#e2d8cd] text-[#1f1b16] text-[11px] font-bold cursor-pointer active:scale-95 transition-all">
@@ -4257,7 +4377,7 @@
                             </div>
                         </div>
 
-                        <!-- 3. Anstehende Aufgaben Vorschau -->
+                        <!-- 3. Anstehende Aufgaben Vorschau (inkl. 7-Tage-Vorbereitungs-Checkliste & Dringlichkeit) -->
                         <div class="order-5 lg:order-3 lg:col-span-4 bg-white rounded-[1.75rem] p-5 border border-[#ded5c7] shadow-xs flex flex-col justify-between card-enter card-enter-5">
                             <div>
                                 <div class="flex items-center justify-between mb-3.5">
@@ -4271,7 +4391,7 @@
                                     Aktuell keine Aufgaben! 🎉
                                 </div>
                                 <div v-else class="space-y-2">
-                                    <div v-for="(t, tIdx) in upcomingTasks.slice(0,3)" :key="t.id"
+                                    <div v-for="(t, tIdx) in upcomingTasks.slice(0, dashboardCompactMode ? 2 : 3)" :key="t.id"
                                          @click="!t.isGoogleEvent && openEditTaskModal(t)"
                                          class="flex items-center gap-2.5 bg-[#f4ece4] px-3 py-2.5 min-h-[58px] rounded-2xl transition-all active:scale-[0.99]"
                                          :class="!t.isGoogleEvent ? 'cursor-pointer hover:bg-[#eae1d3]' : ''">
@@ -4292,9 +4412,32 @@
                                                 <span class="truncate">{{ t.subject.name }}</span>
                                                 <span class="schooly-type-badge px-1.5 py-0.2 rounded-full text-[10px] font-bold">{{ t.type }}</span>
                                                 <span>· {{ formatDate(t.date) }}</span>
+                                                <a v-if="isSafeExternalUrl(t.materialLink)" :href="t.materialLink" target="_blank" rel="noopener noreferrer" @click.stop class="text-[#2d694c] font-extrabold hover:underline">Link ↗</a>
                                             </div>
                                         </div>
-                                        <span class="text-[11px] font-extrabold text-[#2d694c] shrink-0">{{ getDaysUntilStr(t.date) }}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10.5px] font-extrabold shrink-0 border"
+                                              :class="'schooly-urgency-' + getTaskDeadlineUrgency(t.date).level">{{ getDaysUntilStr(t.date) }}</span>
+                                    </div>
+
+                                    <!-- 7-Tage-Vorbereitungs-Checkliste direkt für die nächste Klausur/Test <= 14 Tage -->
+                                    <div v-if="!dashboardCompactMode && nextExamPrepTarget" class="mt-2 bg-[#f7f2ea] border border-[#ede3d8] rounded-2xl p-3 space-y-2">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-[11px] font-black text-[#1f1b16] truncate">Vorbereitung: {{ nextExamPrepTarget.title }}</span>
+                                            <button v-if="!nextExamPrepTarget.prepSteps || nextExamPrepTarget.prepSteps.length === 0" type="button"
+                                                    @click.stop="initTaskPrepSteps(nextExamPrepTarget)"
+                                                    class="text-[10.5px] font-extrabold text-[#2d694c] hover:underline cursor-pointer shrink-0">
+                                                + 3 Schritte
+                                            </button>
+                                        </div>
+                                        <div v-if="nextExamPrepTarget.prepSteps && nextExamPrepTarget.prepSteps.length > 0" class="space-y-1">
+                                            <button v-for="step in nextExamPrepTarget.prepSteps" :key="step.id" type="button"
+                                                    @click.stop="toggleTaskPrepStep(nextExamPrepTarget, step.id)"
+                                                    class="w-full flex items-center gap-2 text-left text-[11.5px] font-semibold py-0.5 cursor-pointer">
+                                                <span class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-[10px]"
+                                                      :class="step.done ? 'bg-[#2d694c] border-[#2d694c] text-white' : 'border-[#c8beb0] bg-white text-transparent'">✓</span>
+                                                <span class="truncate" :class="step.done ? 'line-through text-[#857e72]' : 'text-[#1f1b16]'">{{ step.title }}</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -4304,7 +4447,7 @@
                         </div>
 
                         <!-- LK-Bonus Toggle Widget -->
-                        <div v-if="gradeSystem !== '6'" @click="lkBonusActive = !lkBonusActive"
+                        <div v-if="gradeSystem !== '6' && !dashboardCompactMode" @click="lkBonusActive = !lkBonusActive"
                              class="order-6 lg:order-5 lg:col-span-5 bg-white rounded-[1.75rem] p-4.5 sm:p-5 border border-[#ded5c7] flex justify-between items-center cursor-pointer shadow-xs hover:shadow-md transition-shadow card-enter card-enter-6">
                             <div class="flex items-center gap-3.5 min-w-0">
                                 <div class="w-11 h-11 rounded-2xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shrink-0 shadow-xs">
@@ -4406,13 +4549,23 @@
                                     <span class="flex items-center justify-center" v-html="getSubjectIconSvg(s.icon || 'book-open', 'w-5 h-5 md:w-5.5 md:h-5.5 xl:w-6 xl:h-6')"></span>
                                 </div>
                                 <div class="overflow-hidden min-w-0 flex-1">
-                                    <div class="flex items-center gap-2 min-w-0">
+                                    <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                                         <h3 class="text-[15px] md:text-[17px] xl:text-[18px] font-bold text-[#1f1b16] font-['Epilogue'] truncate leading-tight">
                                             {{ s.name }}
                                         </h3>
                                         <span v-if="gradeSystem !== '6'" class="text-[8.5px] md:text-[9.5px] font-black px-1.5 md:px-2 py-0.5 rounded-full uppercase tracking-wider shrink-0"
                                               :class="isLKSubject(s) ? 'bg-[#2d694c] text-white' : 'bg-[#ede4dc] text-[#524d44]'">
                                             {{ isLKSubject(s) ? 'LK' : 'GK' }}
+                                        </span>
+                                        <span v-if="getSubjectTrend(s).hasTrend"
+                                              class="text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 tabular-nums"
+                                              :class="getSubjectTrend(s).direction === 'up' ? 'bg-emerald-500/15 text-emerald-700' : (getSubjectTrend(s).direction === 'down' ? 'bg-rose-500/15 text-rose-700' : 'bg-black/5 text-[#6E665E]')">
+                                            {{ getSubjectTrend(s).direction === 'up' ? '↗' : (getSubjectTrend(s).direction === 'down' ? '↘' : '→') }} {{ getSubjectTrend(s).formattedDelta }}
+                                        </span>
+                                        <span v-if="gradeSystem === '15' && (s.reportCardGrade !== null ? s.reportCardGrade : s.finalPoints) !== null && Math.round(Number(s.reportCardGrade !== null ? s.reportCardGrade : s.finalPoints)) < 5"
+                                              class="text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0"
+                                              :class="Math.round(Number(s.reportCardGrade !== null ? s.reportCardGrade : s.finalPoints)) === 0 ? 'bg-rose-600 text-white' : 'bg-amber-500/20 text-amber-800'">
+                                            {{ Math.round(Number(s.reportCardGrade !== null ? s.reportCardGrade : s.finalPoints)) === 0 ? '0 Pkt · Nicht belegt' : 'unter 5 Pkt.' }}
                                         </span>
                                     </div>
                                     <div class="flex items-center gap-1.5 text-[11px] md:text-xs xl:text-[13px] text-[#6E665E] font-medium mt-0.5 md:mt-1 truncate">
@@ -4540,8 +4693,18 @@
                                 </div>
                             </div>
 
-                            <!-- Noten-Zähler Badges -->
-                            <div class="flex items-center gap-2.5 text-xs text-[#6E665E] font-semibold">
+                            <!-- Noten-Zähler Badges + Trend & Unterpunktungs-Warnung -->
+                            <div class="flex items-center flex-wrap gap-2 text-xs text-[#6E665E] font-semibold">
+                                <span v-if="activeSubjectData && getSubjectTrend(activeSubjectData).hasTrend"
+                                      class="px-3 py-1.5 rounded-full font-black tabular-nums"
+                                      :class="getSubjectTrend(activeSubjectData).direction === 'up' ? 'bg-emerald-500/15 text-emerald-700' : (getSubjectTrend(activeSubjectData).direction === 'down' ? 'bg-rose-500/15 text-rose-700' : 'bg-[#f4ece4] text-[#6E665E]')">
+                                    {{ getSubjectTrend(activeSubjectData).direction === 'up' ? '↗' : (getSubjectTrend(activeSubjectData).direction === 'down' ? '↘' : '→') }} {{ getSubjectTrend(activeSubjectData).formattedDelta }} ({{ getSubjectTrend(activeSubjectData).label }})
+                                </span>
+                                <span v-if="gradeSystem === '15' && activeSubjectData && (activeSubjectData.reportCardGrade ?? activeSubjectData.finalPoints) !== null && Math.round(Number(activeSubjectData.reportCardGrade ?? activeSubjectData.finalPoints)) < 5"
+                                      class="px-3 py-1.5 rounded-full font-black"
+                                      :class="Math.round(Number(activeSubjectData.reportCardGrade ?? activeSubjectData.finalPoints)) === 0 ? 'bg-rose-600 text-white' : 'bg-amber-500/20 text-amber-800'">
+                                    {{ Math.round(Number(activeSubjectData.reportCardGrade ?? activeSubjectData.finalPoints)) === 0 ? '0 Pkt. · Kurs nicht belegt!' : 'Unterpunktung (unter 5 Pkt.)' }}
+                                </span>
                                 <div class="flex items-center gap-1.5 bg-[#f4ece4] px-3 py-1.5 rounded-full">
                                     <span class="w-2 h-2 rounded-full" :style="{ backgroundColor: selectedSubject.color || '#2d694c' }"></span>
                                     <span>{{ (sortedGrades || []).filter(g => !g.pending).length }} Noten</span>
@@ -4633,8 +4796,8 @@
                                                 <i data-lucide="sparkles" class="w-3 h-3"></i>
                                                 <span>Aus Planer · Antippen zum Eintragen</span>
                                             </p>
-                                            <p v-else class="text-[11px] font-medium text-[#6E665E] mt-0.5">
-                                                {{ formatDate(g.date) }}
+                                            <p v-else class="text-[11px] font-medium text-[#6E665E] mt-0.5 truncate">
+                                                {{ formatDate(g.date) }}<span v-if="g.notes"> · {{ g.notes }}</span>
                                             </p>
                                         </div>
                                     </div>
@@ -4721,27 +4884,45 @@
                                 <!-- Horizont: Nächste 1, 2 oder 3 Leistungen -->
                                 <div class="flex items-center justify-between gap-2 bg-[#f7f2ea] px-3.5 py-2.5 rounded-2xl border border-[#ede3d8]">
                                     <span class="text-xs font-bold text-[#1f1b16]">Geplante Leistungen:</span>
-                                    <div class="flex items-center gap-1 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7]">
+                                    <div class="liquid-dock relative p-1 flex items-center rounded-full select-none shrink-0 min-w-[205px] sm:min-w-[235px]">
+                                        <div class="liquid-glass-glider pointer-events-none"
+                                             :style="{
+                                                 top: '4px',
+                                                 bottom: '4px',
+                                                 width: 'calc((100% - 8px) / 3)',
+                                                 left: `calc(4px + ${Math.max(0, Math.min(2, (Number(goalUpcomingCount) || 1) - 1))} * ((100% - 8px) / 3))`
+                                             }">
+                                            <div class="glider-specular-top"></div>
+                                        </div>
                                         <button v-for="cnt in [1, 2, 3]" :key="'gcnt-'+cnt" type="button"
                                                 @click="goalUpcomingCount = cnt"
-                                                :class="goalUpcomingCount === cnt ? 'bg-[#2d694c] text-white font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                                class="px-3 py-1 rounded-full text-[11px] cursor-pointer transition-all">
+                                                :class="goalUpcomingCount === cnt ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                                class="relative z-10 flex-1 px-2.5 py-1.5 rounded-full text-[11px] whitespace-nowrap cursor-pointer transition-all text-center active:scale-95">
                                             {{ cnt === 1 ? 'Nächste 1' : `Nächste ${cnt}` }}
                                         </button>
                                     </div>
                                 </div>
 
                                 <!-- Kategorie-Umschalter: Nächste Klausur vs. Nächste Sonstige -->
-                                <div v-if="activeSubjectData && activeSubjectData.examWeight > 0 && activeSubjectData.examWeight < 100" 
-                                     class="flex gap-1.5 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7]">
-                                    <button @click="goalCategory = 'exam'" 
-                                            :class="goalCategory === 'exam' ? 'bg-[#2d694c] text-white shadow-2xs font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'" 
-                                            class="flex-1 py-2 rounded-full text-xs cursor-pointer transition-all">
+                                <div v-if="activeSubjectData && activeSubjectData.examWeight > 0 && activeSubjectData.examWeight < 100"
+                                     class="liquid-dock relative flex p-1 rounded-full select-none">
+                                    <div class="liquid-glass-glider pointer-events-none"
+                                         :style="{
+                                             top: '4px',
+                                             bottom: '4px',
+                                             width: 'calc((100% - 8px) / 2)',
+                                             left: goalCategory === 'exam' ? '4px' : 'calc(4px + (100% - 8px) / 2)'
+                                         }">
+                                        <div class="glider-specular-top"></div>
+                                    </div>
+                                    <button type="button" @click="goalCategory = 'exam'"
+                                            :class="goalCategory === 'exam' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                            class="relative z-10 flex-1 py-2 rounded-full text-xs cursor-pointer transition-all active:scale-95">
                                         Klausur{{ goalUpcomingCount > 1 ? 'en' : '' }}
                                     </button>
-                                    <button @click="goalCategory = 'other'" 
-                                            :class="goalCategory === 'other' ? 'bg-[#2d694c] text-white shadow-2xs font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'" 
-                                            class="flex-1 py-2 rounded-full text-xs cursor-pointer transition-all">
+                                    <button type="button" @click="goalCategory = 'other'"
+                                            :class="goalCategory === 'other' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                            class="relative z-10 flex-1 py-2 rounded-full text-xs cursor-pointer transition-all active:scale-95">
                                         Sonstige{{ goalUpcomingCount > 1 ? 'n' : ' Leistung' }}
                                     </button>
                                 </div>
@@ -4773,6 +4954,9 @@
                                         {{ gradeSystem === '6'
                                             ? ((goalCalculation.count || 1) > 1 ? 'im Schnitt (oder besser)' : 'sein (oder besser)')
                                             : ((goalCalculation.count || 1) > 1 ? 'Punkte im Schnitt (oder mehr)' : 'Punkte sein (oder mehr)') }}
+                                    </p>
+                                    <p v-if="gradeSystem !== '6' && goalCalculation.reportCardTarget >= 1" class="text-[11px] text-[#6E665E] font-semibold mt-1">
+                                        ab {{ formatNumber(goalCalculation.effectiveTarget) }} Pkt. Ø → {{ goalCalculation.reportCardTarget }} Pkt. im Zeugnis<span v-if="goalCalculation.count === 1 && goalCalculation.minIntegerGrade !== null && Math.abs(goalCalculation.neededAvg - goalCalculation.minIntegerGrade) > 0.005"> · mind. {{ goalCalculation.minIntegerGrade }} Pkt.</span>
                                     </p>
                                 </div>
                                 <div v-else class="text-xs text-[#6E665E] text-center py-3 bg-[#f7f2ea] rounded-2xl border border-[#ede3d8]">
@@ -4942,12 +5126,27 @@
                                                 <span class="schooly-type-badge px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0">
                                                     {{ t.type === 'Hausaufgabe' ? 'HA' : t.type }}
                                                 </span>
+                                                <a v-if="isSafeExternalUrl(t.materialLink)" :href="t.materialLink" target="_blank" rel="noopener noreferrer" @click.stop class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#2d694c]/12 text-[#2d694c] hover:underline shrink-0">Material ↗</a>
                                             </div>
                                             <div v-if="t.type !== 'Hausaufgabe' && t.studyProgress > 0" class="flex items-center gap-2 mt-1.5">
                                                 <div class="w-20 h-1.5 rounded-full bg-[#ede4dc] overflow-hidden">
                                                     <div class="h-full rounded-full" :style="{ width: t.studyProgress + '%', backgroundColor: progressColor(t.studyProgress) }"></div>
                                                 </div>
                                                 <span class="text-[10px] font-bold tabular-nums" :style="{ color: progressColor(t.studyProgress) }">{{ t.studyProgress }}%</span>
+                                            </div>
+                                            <!-- 7-Tage-Vorbereitungs-Checkliste für Klausuren & Tests -->
+                                            <div v-if="!t.isGoogleEvent && !t.done && (t.type === 'Klausur' || t.type === 'Test') && ((t.prepSteps && t.prepSteps.length > 0) || isExamPrepEligible(t.date))" class="mt-2 flex flex-wrap items-center gap-1.5" @click.stop>
+                                                <button v-if="!t.prepSteps || t.prepSteps.length === 0" type="button" @click="initTaskPrepSteps(t)"
+                                                        class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#f4ece4] hover:bg-[#eae1d3] text-[#2d694c] cursor-pointer">
+                                                    + Vorbereitungs-Checkliste
+                                                </button>
+                                                <button v-else v-for="step in t.prepSteps" :key="step.id" type="button"
+                                                        @click="toggleTaskPrepStep(t, step.id)"
+                                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border transition-colors cursor-pointer"
+                                                        :class="step.done ? 'bg-[#2d694c] text-white border-[#2d694c] line-through' : 'bg-[#faf7f2] text-[#524d44] border-[#ded5c7]'">
+                                                    <span>{{ step.done ? '✓' : '○' }}</span>
+                                                    <span class="truncate max-w-[140px]">{{ step.title }}</span>
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
@@ -4961,8 +5160,8 @@
                                         </a>
                                     </div>
                                     <div v-else class="shrink-0 text-right pl-1">
-                                        <span class="block text-xs font-black leading-tight"
-                                              :class="t.done ? 'text-[#857e72]' : 'text-[#2d694c]'">
+                                        <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-black leading-tight border"
+                                              :class="t.done ? 'text-[#857e72] bg-transparent border-transparent' : ('schooly-urgency-' + getTaskDeadlineUrgency(t.date).level)">
                                             {{ getDaysUntilStr(t.date) }}
                                         </span>
                                         <span class="block text-[11px] font-semibold text-[#6E665E] tabular-nums mt-0.5">{{ formatDate(t.date) }}</span>
@@ -4980,11 +5179,49 @@
                                 <h3 class="font-bold text-[#1f1b16] text-lg font-['Epilogue'] mb-1">Dein Stundenplan</h3>
                                 <p class="text-xs text-[#6E665E] leading-relaxed">Lege Fächer, Reihenfolge sowie optional Uhrzeit, Raum, Lehrkraft und A/B-Wochen fest.</p>
                             </div>
-                            <button type="button" @click="toggleTimetableABEnabled"
-                                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-black transition-all cursor-pointer shrink-0 self-start sm:self-auto active:scale-95"
-                                    :class="timetableABEnabled ? 'bg-[#2d694c] text-white border-[#2d694c] shadow-xs' : 'bg-[#f4ece4] text-[#524d44] border-[#ded5c7] hover:text-[#1f1b16]'">
-                                <span>A/B-Wochen: {{ timetableABEnabled ? 'An' : 'Aus' }}</span>
-                            </button>
+                            <div class="flex items-center gap-2 flex-wrap self-start sm:self-auto shrink-0">
+                                <button type="button" @click="timetableImportOpen = !timetableImportOpen"
+                                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-black transition-all cursor-pointer active:scale-95 bg-[#f4ece4] text-[#1f1b16] border-[#ded5c7] hover:bg-[#eae0d5]">
+                                    <span>CSV / .ics Import</span>
+                                </button>
+                                <button type="button" @click="toggleTimetableABEnabled"
+                                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-black transition-all cursor-pointer active:scale-95"
+                                        :class="timetableABEnabled ? 'bg-[#2d694c] text-white border-[#2d694c] shadow-xs' : 'bg-[#f4ece4] text-[#524d44] border-[#ded5c7] hover:text-[#1f1b16]'">
+                                    <span>A/B-Wochen: {{ timetableABEnabled ? 'An' : 'Aus' }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Stundenplan CSV / .ics / Text Import Panel -->
+                        <div v-if="timetableImportOpen" class="bg-[#f7f2ea] border border-[#ded5c7] rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <h4 class="text-xs font-black text-[#1f1b16]">Stundenplan importieren (CSV, Text oder .ics)</h4>
+                                    <p class="text-[11px] text-[#6E665E]">z. B. „Montag: Mathe, Englisch“ oder „Mo;08:00-08:45;Mathe;R.204“</p>
+                                </div>
+                                <label class="px-3 py-1.5 rounded-full bg-white border border-[#ded5c7] text-[11px] font-bold text-[#2d694c] cursor-pointer hover:bg-[#f4ece4]">
+                                    <span>.ics / .csv Datei wählen</span>
+                                    <input type="file" accept=".ics,.csv,.txt,.tsv,text/calendar,text/csv,text/plain" class="hidden" @change="handleTimetableFileUpload" />
+                                </label>
+                            </div>
+                            <textarea v-model="timetableImportText" rows="4"
+                                      placeholder="Mo;08:00-08:45;Mathe;R.204&#10;Di: Englisch, Geschichte, Physik"
+                                      class="w-full bg-white border border-[#ded5c7] rounded-xl p-3 text-xs font-semibold text-[#1f1b16] outline-none focus:border-[#2d694c]"></textarea>
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="text-[11px] font-bold text-[#6E665E]">
+                                    {{ timetableImportPreview.matchedCount }} Fächer erkannt
+                                    <span v-if="timetableImportPreview.unmatchedNames.length > 0" class="text-amber-700">
+                                        · Unbekannt: {{ timetableImportPreview.unmatchedNames.slice(0, 3).join(', ') }}
+                                    </span>
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" @click="timetableImportOpen = false" class="px-3 py-1.5 rounded-full bg-white border border-[#ded5c7] text-xs font-bold text-[#524d44] cursor-pointer">Abbrechen</button>
+                                    <button type="button" @click="applyTimetableImport" :disabled="timetableImportPreview.matchedCount === 0"
+                                            class="px-4 py-1.5 rounded-full bg-[#2d694c] text-white text-xs font-black cursor-pointer disabled:opacity-40">
+                                        In {{ timetableABEnabled ? 'Woche ' + timetableEditWeek : 'Stundenplan' }} übernehmen
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- A/B-Wochen Steuerung (falls aktiviert) -->
@@ -5005,13 +5242,22 @@
                                             class="px-2.5 py-1 rounded-full text-[11px] cursor-pointer transition-all">Immer B</button>
                                 </div>
                             </div>
-                            <div class="flex gap-1.5 bg-[#ede4dc] p-1 rounded-full border border-[#ded5c7] max-w-xs">
+                            <div class="liquid-dock relative flex p-1 rounded-full max-w-xs select-none">
+                                <div class="liquid-glass-glider pointer-events-none"
+                                     :style="{
+                                         top: '4px',
+                                         bottom: '4px',
+                                         width: 'calc((100% - 8px) / 2)',
+                                         left: timetableEditWeek === 'A' ? '4px' : 'calc(4px + (100% - 8px) / 2)'
+                                     }">
+                                    <div class="glider-specular-top"></div>
+                                </div>
                                 <button type="button" @click="timetableEditWeek = 'A'"
-                                        :class="timetableEditWeek === 'A' ? 'bg-white text-[#2d694c] font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                        class="flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all">Woche A bearbeiten</button>
+                                        :class="timetableEditWeek === 'A' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                        class="relative z-10 flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all active:scale-95">Woche A bearbeiten</button>
                                 <button type="button" @click="timetableEditWeek = 'B'"
-                                        :class="timetableEditWeek === 'B' ? 'bg-white text-[#2d694c] font-black shadow-2xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                        class="flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all">Woche B bearbeiten</button>
+                                        :class="timetableEditWeek === 'B' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                        class="relative z-10 flex-1 py-1.5 rounded-full text-xs cursor-pointer transition-all active:scale-95">Woche B bearbeiten</button>
                             </div>
                         </div>
 
@@ -5509,26 +5755,35 @@
                 <div v-if="currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1040px] mx-auto w-full pb-10">
                     <!-- Sub-Navigation Pills (Desktop / Laptop — ohne redundanten Titel-Block) -->
                     <div class="hidden sm:flex justify-center px-2">
-                        <div class="inline-flex items-center gap-1.5 bg-[#ede4dc] p-1.5 rounded-full border border-[#ded5c7] shadow-2xs shrink-0">
-                            <button @click="saxonActiveSubTab = 'calculator'"
-                                    :class="saxonActiveSubTab === 'calculator' ? 'bg-[#2d694c] text-white font-black shadow-xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                    class="px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
+                        <nav class="liquid-dock relative inline-flex items-center gap-1 p-1.5 rounded-full shadow-xs shrink-0 select-none">
+                            <div v-show="abiSubTabIndicator.width > 0"
+                                 class="liquid-glass-glider pointer-events-none"
+                                 :style="{
+                                     left: abiSubTabIndicator.left + 'px',
+                                     width: abiSubTabIndicator.width + 'px'
+                                 }">
+                                <div class="glider-specular-top"></div>
+                                <div class="glider-dot-glow"></div>
+                            </div>
+                            <button ref="abiTabCalc" @click="saxonActiveSubTab = 'calculator'"
+                                    :class="saxonActiveSubTab === 'calculator' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                    class="relative z-10 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
                                 <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
                                 <span>Kurseinbringung & Rechner</span>
                             </button>
-                            <button @click="saxonActiveSubTab = 'rules'"
-                                    :class="saxonActiveSubTab === 'rules' ? 'bg-[#2d694c] text-white font-black shadow-xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                    class="px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
+                            <button ref="abiTabRules" @click="saxonActiveSubTab = 'rules'"
+                                    :class="saxonActiveSubTab === 'rules' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                    class="relative z-10 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
                                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
                                 <span>Bestehens-Check</span>
                             </button>
-                            <button @click="saxonActiveSubTab = 'table'"
-                                    :class="saxonActiveSubTab === 'table' ? 'bg-[#2d694c] text-white font-black shadow-xs' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
-                                    class="px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
+                            <button ref="abiTabTable" @click="saxonActiveSubTab = 'table'"
+                                    :class="saxonActiveSubTab === 'table' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'"
+                                    class="relative z-10 px-3.5 py-1.5 rounded-full text-xs transition-all whitespace-nowrap cursor-pointer active:scale-95 flex items-center gap-1.5">
                                 <i data-lucide="table" class="w-3.5 h-3.5"></i>
                                 <span>Notentabelle</span>
                             </button>
-                        </div>
+                        </nav>
                     </div>
 
                     <!-- ══════════════════════════════════════════════════════════════ -->
@@ -5572,6 +5827,11 @@
                                         <strong class="font-black text-[#6d4500] block mb-0.5">Mindestanforderung:</strong>
                                         <span>{{ saxonAbiturResult.fehler_details }}</span>
                                     </div>
+                                </div>
+                                <div v-if="abiSafeCheck && abiSafeCheck.status !== 'ok'" class="p-3 rounded-2xl border text-xs flex items-center gap-2.5"
+                                     :class="abiSafeCheck.status === 'danger' ? 'schooly-urgency-critical' : 'schooly-urgency-soon'">
+                                    <span class="font-black shrink-0">!</span>
+                                    <span><strong>{{ abiSafeCheck.headline }}:</strong> {{ abiSafeCheck.detail }}</span>
                                 </div>
                             </div>
 
@@ -6648,6 +6908,16 @@
                                     <i data-lucide="wand-2" class="w-4 h-4"></i>
                                     <span>Ziel-Ø auf offene Werte anwenden</span>
                                 </button>
+                            </div>
+
+                            <!-- Mobile Abitur Safe-Check Live-Hinweis -->
+                            <div v-if="abiSafeCheck && abiSafeCheck.status !== 'ok'" class="p-3.5 rounded-2xl border text-xs flex items-start gap-2.5"
+                                 :class="abiSafeCheck.status === 'danger' ? 'schooly-urgency-critical' : 'schooly-urgency-soon'">
+                                <span class="font-black shrink-0">!</span>
+                                <div class="min-w-0">
+                                    <strong class="block font-black">{{ abiSafeCheck.headline }}</strong>
+                                    <span class="opacity-90">{{ abiSafeCheck.detail }}</span>
+                                </div>
                             </div>
 
                             <!-- Menü Überschrift -->
@@ -7967,6 +8237,30 @@
                         </button>
                     </div>
 
+                    <div class="bg-white border border-[#ded5c7] rounded-[1.5rem] p-3.5 shadow-2xs space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-[#2d694c]">Blitz-Eingabe (lokal &amp; sofort)</span>
+                            <span class="text-[10px] font-bold text-[#857e72]">Enter zum Speichern</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text"
+                                   v-model="quickCaptureText"
+                                   @keydown.enter.prevent="submitQuickCapture"
+                                   placeholder="z.B. Mathe Test 13 Punkte heute · Physik HA S.42 bis Fr"
+                                   class="flex-1 min-w-0 bg-[#faf7f2] border border-[#ded5c7] focus:border-[#2d694c] outline-none px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-[#1f1b16] placeholder:text-[#857e72]" />
+                            <button type="button"
+                                    @click="submitQuickCapture"
+                                    :disabled="!quickCaptureParsed.ok"
+                                    class="px-4 py-2.5 rounded-xl bg-[#2d694c] hover:bg-[#23533c] disabled:opacity-40 text-white text-xs font-black cursor-pointer active:scale-95 transition-all shrink-0">
+                                OK
+                            </button>
+                        </div>
+                        <div v-if="quickCaptureText.trim()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg"
+                             :class="quickCaptureParsed.ok ? 'bg-[#2d694c]/10 text-[#2d694c]' : 'bg-[#f4ece4] text-[#6E665E]'">
+                            {{ quickCaptureParsed.ok ? quickCaptureParsed.previewSummary : 'Fach, Note (z. B. 12 Pkt.) oder Termin (z. B. HA bis Fr) eingeben…' }}
+                        </div>
+                    </div>
+
                     <div class="space-y-2.5 pt-1">
                         <button type="button" @click="closeModal('isQuickAddModalOpen'); openQuickGradeModal()"
                                 class="w-full p-4 rounded-[1.5rem] bg-white hover:bg-[#f4ece4] border border-[#ede3d8] flex items-center gap-3.5 text-left transition-all cursor-pointer active:scale-[0.985] shadow-2xs">
@@ -8236,6 +8530,7 @@
                         </div>
 
                         <input type="text" placeholder="Beschreibung (optional)" v-model="gradeForm.label" class="w-full bg-black/20 border border-white/5 p-5 rounded-3xl font-bold text-lg text-white placeholder:text-slate-600 modal-input" />
+                        <input type="text" placeholder="Thema / Fehlerquelle (optional, z. B. Vorzeichenfehler)" v-model="gradeForm.notes" class="w-full bg-black/20 border border-white/5 p-4 rounded-2xl font-semibold text-sm text-white placeholder:text-slate-500 modal-input" />
                         
                         <div @click="openDatePicker('grade')" class="w-full bg-[#f4ece4] border border-[#ded5c7] p-4.5 rounded-2xl font-black text-base text-[#1f1b16] flex justify-between items-center cursor-pointer hover:border-[#2d694c] transition-all">
                             <span>{{ gradeForm.date ? formatDate(gradeForm.date) : 'Datum auswählen' }}</span>
@@ -8450,6 +8745,13 @@
                         <span>{{ taskForm.date ? formatDate(taskForm.date) : 'Datum auswählen' }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-accent shrink-0"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
                     </div>
+                    <button v-if="!taskForm.id && taskForm.subjectId && timetableSmartContext?.nextLessonDateBySubject?.[taskForm.subjectId]"
+                            type="button"
+                            @click="taskForm.date = timetableSmartContext.nextLessonDateBySubject[taskForm.subjectId]"
+                            class="w-full px-4 py-2.5 rounded-2xl bg-[#2d694c]/15 hover:bg-[#2d694c]/25 border border-[#2d694c]/35 text-xs font-extrabold text-[#2d694c] flex items-center justify-between gap-2 cursor-pointer transition-colors">
+                        <span class="truncate">Nächste {{ getSubjectNameById(taskForm.subjectId) }}-Stunde ({{ formatDate(timetableSmartContext.nextLessonDateBySubject[taskForm.subjectId]) }})</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider shrink-0">Übernehmen</span>
+                    </button>
 
                     <div v-if="!taskForm.id" class="bg-black/20 border border-white/5 rounded-3xl p-5">
                         <div class="flex items-center justify-between cursor-pointer" @click="taskForm.repeat = (taskForm.repeat && taskForm.repeat !== 'none') ? 'none' : 'weekly'">
@@ -8499,7 +8801,28 @@
                         </div>
                     </div>
 
+                    <div v-if="taskForm.type === 'Klausur' || taskForm.type === 'Test'" class="bg-black/20 border border-white/5 p-4 rounded-3xl space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold uppercase text-slate-400">7-Tage Lern-Checkliste</span>
+                            <button type="button" @click="initTaskPrepStepsForForm"
+                                    class="px-3 py-1 rounded-full bg-[#2d694c]/25 hover:bg-[#2d694c]/40 text-[11px] font-black text-emerald-300 cursor-pointer transition-colors">
+                                {{ (taskForm.prepSteps && taskForm.prepSteps.length > 0) ? 'Checkliste aktiv ✓' : '+ 3 Schritte anlegen' }}
+                            </button>
+                        </div>
+                        <div v-if="taskForm.prepSteps && taskForm.prepSteps.length > 0" class="space-y-1.5">
+                            <div v-for="step in taskForm.prepSteps" :key="step.id"
+                                 @click="step.done = !step.done"
+                                 class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-black/20 cursor-pointer text-xs font-bold"
+                                 :class="step.done ? 'text-emerald-300 line-through opacity-75' : 'text-slate-200'">
+                                <span>{{ step.done ? '✓' : '○' }}</span>
+                                <span class="truncate">{{ step.title }}</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
+                        <label class="text-xs font-bold uppercase text-slate-400 ml-1 block mb-2">Material- / Aufgaben-Link (optional)</label>
+                        <input type="url" v-model="taskForm.materialLink" placeholder="https://..." class="w-full bg-black/20 border border-white/5 px-4 py-3.5 rounded-2xl font-semibold text-sm text-white placeholder:text-slate-600 modal-input mb-4" />
                         <label class="text-xs font-bold uppercase text-slate-400 ml-1 block mb-3">Notizen {{ taskForm.type !== 'Hausaufgabe' ? '(z.B. Lernstoff, Themen)' : '(optional)' }}</label>
                         <textarea v-model="taskForm.notes" rows="3" placeholder="z.B. Kapitel 4-6, Vokabeln Unit 3, Formelsammlung mitbringen..." class="w-full bg-black/20 border border-white/5 p-5 rounded-3xl font-medium text-sm text-white placeholder:text-slate-600 modal-input resize-none no-scrollbar"></textarea>
                     </div>
@@ -8819,6 +9142,15 @@
                                 <span class="truncate">Dark</span>
                             </button>
                         </div>
+                        <div class="pt-2 border-t border-[#ede3d8] flex items-center justify-between gap-3 cursor-pointer" @click="toggleDashboardCompactMode">
+                            <div class="min-w-0">
+                                <p class="text-xs font-black text-[#1f1b16]">Kompakt-Dashboard</p>
+                                <p class="text-[11px] text-[#857e72]">Zeigt weniger Details auf der Startseite für schnelleren Überblick</p>
+                            </div>
+                            <div class="w-11 h-6 rounded-full relative transition-colors shrink-0" :class="dashboardCompactMode ? 'bg-[#2d694c]' : 'bg-[#ded5c7]'">
+                                <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-xs" :class="dashboardCompactMode ? 'left-6' : 'left-1'"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- 5c. Bundesland (Ferien & Feiertage - Custom Schooly Dropdown) -->
@@ -8932,6 +9264,28 @@
                                     class="bg-[#f4ede4] hover:bg-[#eae0d5] text-[#6E665E] font-bold text-xs py-3 px-3.5 rounded-2xl flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50 min-h-[44px]">
                                 Schlüssel erneuern
                             </button>
+                        </div>
+                        <div class="pt-2 border-t border-[#ede3d8] flex items-center justify-between gap-3 cursor-pointer" @click="toggleWidgetMaterialYou">
+                            <div class="min-w-0">
+                                <p class="text-xs font-black text-[#1f1b16]">Material You Farben (Widgets)</p>
+                                <p class="text-[11px] text-[#857e72]">Passt die Android-Widgets ab Android 12+ an dein Wallpaper an</p>
+                            </div>
+                            <div class="w-11 h-6 rounded-full relative transition-colors shrink-0" :class="widgetMaterialYouEnabled ? 'bg-[#2d694c]' : 'bg-[#ded5c7]'">
+                                <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-xs" :class="widgetMaterialYouEnabled ? 'left-6' : 'left-1'"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 8b2. Privatsphäre bei Freunden -->
+                    <div class="bg-white p-5 rounded-2xl border border-[#ede3d8] shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between gap-3 cursor-pointer" @click="toggleShareGradesWithFriends">
+                            <div class="min-w-0">
+                                <label class="text-xs font-black uppercase tracking-wider text-[#6E665E] block cursor-pointer">Privatsphäre im Vergleich</label>
+                                <p class="text-xs text-[#1f1b16] font-bold mt-1">{{ shareGradesWithFriends ? 'Noten & Durchschnitt für Freunde sichtbar' : 'Nur Fächer sichtbar (Noten privat)' }}</p>
+                            </div>
+                            <div class="w-11 h-6 rounded-full relative transition-colors shrink-0" :class="shareGradesWithFriends ? 'bg-[#2d694c]' : 'bg-[#ded5c7]'">
+                                <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-xs" :class="shareGradesWithFriends ? 'left-6' : 'left-1'"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -9627,6 +9981,16 @@
                     </div>
 
                     <div v-else>
+                        <!-- Granulare Privatsphäre-Leiste -->
+                        <div class="flex items-center justify-between gap-2 mb-3 bg-[#f7f2ea] border border-[#ede3d8] rounded-2xl px-3.5 py-2.5">
+                            <span class="text-xs font-bold text-[#524d44]">Meine Noten für Freunde:</span>
+                            <button type="button" @click="toggleShareGradesWithFriends"
+                                    class="px-3 py-1 rounded-full text-[11px] font-black cursor-pointer transition-colors"
+                                    :class="shareGradesWithFriends ? 'bg-[#2d694c] text-white' : 'bg-white border border-[#ded5c7] text-[#6E665E]'">
+                                {{ shareGradesWithFriends ? 'Sichtbar' : 'Privat (nur Fächer)' }}
+                            </button>
+                        </div>
+
                         <!-- Freund auswählen Chips -->
                         <div class="flex gap-2 flex-wrap mb-4">
                             <button v-for="f in comparableFriends" :key="f.uid"
@@ -9646,6 +10010,10 @@
                         <div v-if="!selectedFriend" class="text-center py-8 text-[#6E665E] text-sm font-bold">Wähle einen Freund aus</div>
 
                         <div v-else class="space-y-4">
+                            <div v-if="!friendGradesVisible" class="bg-[#faf6ef] border border-[#ded5c7] rounded-2xl p-4 text-xs text-[#6E665E] font-bold flex items-center gap-2.5">
+                                <span class="w-2 h-2 rounded-full bg-[#825500] shrink-0"></span>
+                                <span>{{ selectedFriend.displayName || 'Freund' }} teilt aktuell keine Noten (nur Fächer sichtbar).</span>
+                            </div>
                             <!-- 1. HEAD-TO-HEAD DUELL CARD -->
                             <div class="bg-gradient-to-br from-[#faf6ef] to-[#f2ece2] border border-[#ded3c2] rounded-3xl p-5 shadow-xs">
                                 <div class="flex items-center justify-between mb-4">
@@ -10119,6 +10487,7 @@
         import { buildComparisonReport, normalizeSubjectName, findEquivalentPair, subjectNamesMatch } from "/src/comparison-engine.js";
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
+        import { toLocalYmd, addDaysToYmd, parseQuickCaptureInput, getTimeOfDayFocusMode, getTomorrowSchoolPreview, suggestTimetableContext, buildExamPrepSubtasks, computeSubjectTrend, getDeadlineUrgency, evaluateAbiturSafeCheck, parseTimetableImportText, applyPrivacyToFriendSubjects, calculateSubjectGoal } from "/src/smart-features-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -10456,11 +10825,47 @@
                 })();
                 const resolvedInitialTab = ['home', 'subjects', 'planner', 'stats', 'abitur'].includes(initialUrlTab)
                     ? initialUrlTab
-                    : (initialUrlTab === 'tasks' || initialUrlTab === 'add-task' ? 'planner' : 'home');
+                    : ((initialUrlTab === 'tasks' || initialUrlTab === 'add-task' || initialUrlTab === 'timetable') ? 'planner' : 'home');
                 let pendingWidgetAction = ['add-task', 'add-grade', 'add-pending-grade', 'quick-add', 'pending-grade'].includes(initialUrlTab)
                     ? { type: initialUrlTab, gradeKey: initialUrlGradeKey }
                     : null;
                 const currentTab = ref(resolvedInitialTab);
+                const mainTabOrder = ['home', 'subjects', 'planner', 'stats', 'abitur'];
+                const mainTabTouchStart = ref(null);
+                const mainTabTouchLock = ref(null);
+                const handleMainTabTouchStart = (e) => {
+                    if (!e?.touches?.length) { mainTabTouchStart.value = null; return; }
+                    if (isAnyModalOpen.value || selectedSubject.value || e.target?.closest?.('.no-tab-swipe, .no-main-swipe, .overflow-x-auto, table, input, textarea, select, [data-no-swipe]')) {
+                        mainTabTouchStart.value = null;
+                        return;
+                    }
+                    mainTabTouchStart.value = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                    mainTabTouchLock.value = null;
+                };
+                const handleMainTabTouchMove = (e) => {
+                    if (!mainTabTouchStart.value || mainTabTouchLock.value || !e?.touches?.length) return;
+                    const diffX = e.touches[0].clientX - mainTabTouchStart.value.x;
+                    const diffY = e.touches[0].clientY - mainTabTouchStart.value.y;
+                    if (Math.abs(diffX) > 16 || Math.abs(diffY) > 16) {
+                        mainTabTouchLock.value = Math.abs(diffX) > Math.abs(diffY) * 1.4 ? 'horizontal' : 'vertical';
+                    }
+                };
+                const handleMainTabTouchEnd = (e) => {
+                    if (!mainTabTouchStart.value || !e?.changedTouches?.length) return;
+                    const diffX = e.changedTouches[0].clientX - mainTabTouchStart.value.x;
+                    const wasHorizontal = mainTabTouchLock.value === 'horizontal';
+                    mainTabTouchStart.value = null;
+                    mainTabTouchLock.value = null;
+                    if (wasHorizontal && Math.abs(diffX) > 78 && !isAnyModalOpen.value && !selectedSubject.value) {
+                        const idx = mainTabOrder.indexOf(currentTab.value);
+                        if (idx === -1) return;
+                        if (diffX < 0 && idx < mainTabOrder.length - 1) {
+                            currentTab.value = mainTabOrder[idx + 1];
+                        } else if (diffX > 0 && idx > 0) {
+                            currentTab.value = mainTabOrder[idx - 1];
+                        }
+                    }
+                };
                 const dashboardEnterKey = ref(0);
                 let nativeSplashDismissHandled = false;
                 window.__onNativeSplashDismissStart = () => {
@@ -10646,7 +11051,7 @@
                     };
                     reader.readAsDataURL(file);
                 };
-                const plannerTab = ref('upcoming');
+                const plannerTab = ref(initialUrlTab === 'timetable' ? 'timetable' : 'upcoming');
                 // Gleitender Indikator für die Planer-Tab-Pille (misst echte Button-Positionen statt fixer Bruchteile)
                 const tabUpcoming = ref(null), tabPast = ref(null), tabTimetable = ref(null), tabCalendar = ref(null);
                 const plannerIndicator = ref({ left: 0, width: 0 });
@@ -10871,6 +11276,7 @@
 
                 const selectedHalfYear = ref(initialSavedHalfYear || computeCurrentHalfYear(11));
                 const setHalfYear = (s) => {
+                    if (selectedHalfYear.value !== s) triggerNativeHaptic('light');
                     selectedHalfYear.value = s;
                     try {
                         localStorage.setItem('sf_selected_half_year', s);
@@ -10910,10 +11316,32 @@
 
                 // FORMS & SETTINGS
                 const subjectForm = ref({ name: '', isLK: false, color: '#6366f1', examWeight: 50, abiType: null, icon: 'book-open' });
-                const gradeForm = ref({ id: null, points: 10, type: 'Klausur', label: '', date: '', pending: false });
+                const gradeForm = ref({ id: null, points: 10, type: 'Klausur', label: '', notes: '', date: '', pending: false });
                 const gradeFormSubjectId = ref('');
                 const gradeFormSourceTaskId = ref(null);
-                const taskForm = ref({ id: null, title: '', type: 'Hausaufgabe', subjectId: '', date: new Date().toISOString().split('T')[0], done: false, notes: '', studyProgress: 0 });
+                const taskForm = ref({ id: null, title: '', type: 'Hausaufgabe', subjectId: '', date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0 });
+                const quickCaptureText = ref('');
+                const dashboardCompactMode = ref((() => {
+                    try { return localStorage.getItem('sf_dashboard_compact') === '1'; } catch (_) { return false; }
+                })());
+                const widgetMaterialYouEnabled = ref((() => {
+                    try {
+                        const nativeVal = window.SchoolyAndroidWidget?.getWidgetColorMode?.();
+                        if (nativeVal === 'material_you') return true;
+                        return localStorage.getItem('sf_widget_color_mode') === 'material_you';
+                    } catch (_) { return false; }
+                })());
+                const shareGradesWithFriends = ref((() => {
+                    try { return localStorage.getItem('sf_share_grades_friends') !== '0'; } catch (_) { return true; }
+                })());
+                const afterSchoolCheckedByDate = ref((() => {
+                    try {
+                        const raw = localStorage.getItem('sf_after_school_checked');
+                        return raw ? JSON.parse(raw) : {};
+                    } catch (_) { return {}; }
+                })());
+                const timetableImportOpen = ref(false);
+                const timetableImportText = ref('');
                 const tempReportCardPoints = ref(3);
                 const selectedReportCardKey = ref('11/1'); // key für reportCardGrades Map
                 
@@ -11082,6 +11510,18 @@
                 const saxonP5 = ref('');
                 const saxonTargetGrade = ref('1.5');
                 const saxonActiveSubTab = ref('calculator'); // 'calculator' | 'rules' | 'table'
+                const abiTabCalc = ref(null), abiTabRules = ref(null), abiTabTable = ref(null);
+                const abiSubTabIndicator = ref({ left: 6, width: 0 });
+                const updateAbiSubTabIndicator = () => {
+                    const map = { calculator: abiTabCalc, rules: abiTabRules, table: abiTabTable };
+                    const el = map[saxonActiveSubTab.value]?.value;
+                    if (el && el.offsetWidth > 0) {
+                        abiSubTabIndicator.value = { left: el.offsetLeft, width: el.offsetWidth };
+                    }
+                };
+                watch(currentTab, (tab) => {
+                    if (tab === 'abitur') nextTick(updateAbiSubTabIndicator);
+                });
                 const saxonMobileSection = ref('overview');
                 const mobileTableMode = ref('clean');
                 const mobileSelectedSemester = ref('all'); // 'all' | '11/1' | '11/2' | '12/1' | '12/2' // 'clean' | 'abitur' // 'overview' | 'table' | 'einbringung' | 'pruefungen' | 'ergebnis'
@@ -11876,6 +12316,7 @@
                         let photo = '';
                         let dName = '';
                         let cClass = '';
+                        let shareGrades = undefined;
 
                         // 1. Aus publicProfiles laden (keine privaten settings/config anderer Nutzer lesen)
                         try {
@@ -11885,6 +12326,9 @@
                                 photo = data.photoUrl || data.userAvatar || '';
                                 dName = data.displayName || '';
                                 cClass = data.currentClass || '';
+                                if (typeof data.shareGradesWithFriends === 'boolean') {
+                                    shareGrades = data.shareGradesWithFriends;
+                                }
                             }
                         } catch (_) {}
 
@@ -11899,7 +12343,7 @@
                             try { photo = localStorage.getItem('sf_friend_avatar_' + friendUid) || ''; } catch (_) {}
                         }
 
-                        if (photo || dName || cClass) {
+                        if (photo || dName || cClass || typeof shareGrades === 'boolean') {
                             if (photo && photo.length <= 50000) {
                                 try { localStorage.setItem('sf_friend_avatar_' + friendUid, photo); } catch (_) {}
                             }
@@ -11908,12 +12352,14 @@
                                 const nextPhoto = photo || sf.photoUrl || '';
                                 const nextName = dName || sf.displayName || '';
                                 const nextClass = cClass || sf.currentClass || '';
-                                if (nextPhoto !== (sf.photoUrl || '') || nextName !== (sf.displayName || '') || nextClass !== (sf.currentClass || '')) {
+                                const nextShare = typeof shareGrades === 'boolean' ? shareGrades : sf.shareGradesWithFriends;
+                                if (nextPhoto !== (sf.photoUrl || '') || nextName !== (sf.displayName || '') || nextClass !== (sf.currentClass || '') || nextShare !== sf.shareGradesWithFriends) {
                                     selectedFriend.value = {
                                         ...sf,
                                         photoUrl: nextPhoto,
                                         displayName: nextName,
-                                        currentClass: nextClass
+                                        currentClass: nextClass,
+                                        ...(typeof nextShare === 'boolean' ? { shareGradesWithFriends: nextShare } : {})
                                     };
                                 }
                             }
@@ -11925,12 +12371,14 @@
                                 const nextPhoto = photo || cur.photoUrl || '';
                                 const nextName = dName || cur.displayName || '';
                                 const nextClass = cClass || cur.currentClass || '';
-                                if (nextPhoto !== (cur.photoUrl || '') || nextName !== (cur.displayName || '') || nextClass !== (cur.currentClass || '')) {
+                                const nextShare = typeof shareGrades === 'boolean' ? shareGrades : cur.shareGradesWithFriends;
+                                if (nextPhoto !== (cur.photoUrl || '') || nextName !== (cur.displayName || '') || nextClass !== (cur.currentClass || '') || nextShare !== cur.shareGradesWithFriends) {
                                     friends.value[fIdx] = {
                                         ...cur,
                                         photoUrl: nextPhoto,
                                         displayName: nextName,
-                                        currentClass: nextClass
+                                        currentClass: nextClass,
+                                        ...(typeof nextShare === 'boolean' ? { shareGradesWithFriends: nextShare } : {})
                                     };
                                 }
                             }
@@ -11940,12 +12388,14 @@
                                 const nextPhoto = photo || curM.photoUrl || '';
                                 const nextName = dName || curM.displayName || '';
                                 const nextClass = cClass || curM.currentClass || '';
-                                if (nextPhoto !== (curM.photoUrl || '') || nextName !== (curM.displayName || '') || nextClass !== (curM.currentClass || '')) {
+                                const nextShare = typeof shareGrades === 'boolean' ? shareGrades : curM.shareGradesWithFriends;
+                                if (nextPhoto !== (curM.photoUrl || '') || nextName !== (curM.displayName || '') || nextClass !== (curM.currentClass || '') || nextShare !== curM.shareGradesWithFriends) {
                                     allMembers.value[mIdx] = {
                                         ...curM,
                                         photoUrl: nextPhoto,
                                         displayName: nextName,
-                                        currentClass: nextClass
+                                        currentClass: nextClass,
+                                        ...(typeof nextShare === 'boolean' ? { shareGradesWithFriends: nextShare } : {})
                                     };
                                 }
                             }
@@ -12220,7 +12670,7 @@
 
                 // Schreibt/aktualisiert oeffentliches Profil bei jedem Login (niemals fuer Admin-Konten)
                 const ensurePublicProfile = async (uid) => {
-                    if (!uid || navigator.onLine === false || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                    if (!uid || navigator.onLine === false || !auth?.currentUser || auth.currentUser.uid !== uid) return;
                     await loadHiddenMemberUids().catch(() => {});
                     if (isAdmin.value || isAdminAccountUser(auth.currentUser) || isAdminAccountUser(user.value) || knownAdminUids.value.has(uid)) {
                         try {
@@ -12247,6 +12697,7 @@
                             displayName: nameToUse,
                             email: user.value && user.value.email ? user.value.email : '',
                             currentClass: currentClass.value || 11,
+                            shareGradesWithFriends: Boolean(shareGradesWithFriends.value),
                             updatedAt: new Date().toISOString()
                         };
                         if (effectiveAvatar && isImageAvatar(effectiveAvatar)) {
@@ -12257,7 +12708,7 @@
 
                         const { setDoc: setD, doc: docFn } = window.__firestoreModule || {};
                         if (setD && docFn) {
-                            const profileSig = `${uid}|${profileData.displayName}|${profileData.currentClass}|${(profileData.photoUrl || '').length}`;
+                            const profileSig = `${uid}|${profileData.displayName}|${profileData.currentClass}|${profileData.shareGradesWithFriends}|${(profileData.photoUrl || '').length}`;
                             if (window.__lastPublicProfileSig === profileSig) return;
                             window.__lastPublicProfileSig = profileSig;
                             await setD(docFn(db, 'publicProfiles', uid), profileData, { merge: true });
@@ -13372,7 +13823,7 @@
                     const rulesNorm = buildNormalizedReminderRules(examReminderRules.value, examReminderDaysList.value);
 
                     return {
-                        colorMode: colorMode.value || 'light',
+                        colorMode: widgetMaterialYouEnabled.value ? 'material_you' : (colorMode.value || 'light'),
                         average: {
                             hasGrades,
                             value: hasGrades ? Number(avgNum.toFixed(2)) : 0,
@@ -13693,12 +14144,18 @@
                     await loadSelectedFriendSubjects(friendUid, true);
                 }, { immediate: true });
 
-                // Vergleichsdaten & Gesamtauswertung über die reine Comparison-Engine (inkl. LK x2, Zeugnisnoten, alle Fächer, 1-6 System)
+                // Vergleichsdaten & Gesamtauswertung über die reine Comparison-Engine (inkl. LK x2, Zeugnisnoten, alle Fächer, 1-6 System & Privatsphäre)
+                const friendGradesVisible = computed(() => {
+                    if (!selectedFriend.value) return true;
+                    return applyPrivacyToFriendSubjects(selectedFriend.value, []).gradesVisible;
+                });
+
                 const comparisonReport = computed(() => {
                     if (!selectedFriend.value) return { rows: [], summary: null };
+                    const privacyRes = applyPrivacyToFriendSubjects(selectedFriend.value, friendSubjectsLoaded.value || []);
                     return buildComparisonReport({
                         mySubjects: processedData.value?.semesterSubjects || [],
-                        friendSubjects: friendSubjectsLoaded.value || [],
+                        friendSubjects: privacyRes.subjects,
                         halfYear: selectedHalfYear.value,
                         myClass: currentClass.value,
                         friendClass: selectedFriend.value?.currentClass ?? null,
@@ -14090,14 +14547,14 @@
                             return;
                         }
                         splash.style.opacity = "0";
-                        splash.style.transform = "scale(1.035)";
+                        splash.style.transform = "scale(1.03)";
                         splash.style.pointerEvents = "none";
                         setTimeout(() => {
                             root.classList.remove("splash-pending");
                             root.classList.add("splash-ready");
                             dashboardEnterKey.value += 1;
-                        }, 105);
-                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 310);
+                        }, 135);
+                        setTimeout(() => { try { splash.remove(); } catch (_) {} }, 240);
                         setTimeout(() => { root.classList.remove("splash-ready"); }, 640);
                     };
                     if (immediate) {
@@ -14105,7 +14562,7 @@
                         return;
                     }
                     const startedAt = window.__splashVisibleAt || window.__splashStartAt || Date.now();
-                    const remainingMs = Math.max(0, 1220 - (Date.now() - startedAt));
+                    const remainingMs = Math.max(0, 1020 - (Date.now() - startedAt));
                     if (!splashHideTimer) {
                         splashHideTimer = setTimeout(doFade, remainingMs);
                     }
@@ -14113,7 +14570,7 @@
 
                 let lastListenerRefreshAt = 0;
                 const ensureLiveListeners = (uid, { force = false } = {}) => {
-                    if (!uid || !auth.currentUser || auth.currentUser.uid !== uid) return;
+                    if (!uid || !auth?.currentUser || auth.currentUser.uid !== uid) return;
                     if (isAdminAccountUser(auth.currentUser)) return;
                     if (firestoreQueueBroken || window.__firestoreQueueBroken) {
                         if (!tryRecoverFirestoreQueue()) return;
@@ -14184,8 +14641,12 @@
 
                     autoSetCurrentHalfYear();
 
-                    nextTick(updatePlannerIndicator);
+                    nextTick(() => {
+                        updatePlannerIndicator();
+                        updateAbiSubTabIndicator();
+                    });
                     window.addEventListener('resize', updatePlannerIndicator);
+                    window.addEventListener('resize', updateAbiSubTabIndicator);
 
                     let lastHiddenAt = document.hidden ? Date.now() : 0;
 
@@ -14194,14 +14655,14 @@
                         if (typeof window.__checkSchoolySwUpdate === 'function') {
                             window.__checkSchoolySwUpdate(force);
                         }
-                        const uid = user.value?.uid || auth.currentUser?.uid;
-                        if (isAdminAccountUser(auth.currentUser || user.value)) return;
+                        const uid = user.value?.uid || auth?.currentUser?.uid;
+                        if (isAdminAccountUser(auth?.currentUser || user.value)) return;
                         refreshPendingSyncCount(uid);
                         if (uid && navigator.onLine !== false) {
                             if (firestoreQueueBroken || window.__firestoreQueueBroken) {
                                 tryRecoverFirestoreQueue();
                             }
-                            if (!auth.currentUser || auth.currentUser.uid !== uid) {
+                            if (!auth?.currentUser || auth.currentUser.uid !== uid) {
                                 await waitForFirebaseAuth(4500);
                             }
                             const shouldForceListeners = force && (Date.now() - lastListenerRefreshAt > 3000);
@@ -14218,21 +14679,21 @@
                             lastHiddenAt = Date.now();
                         } else {
                             const hiddenDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
-                            const uid = user.value?.uid || auth.currentUser?.uid;
+                            const uid = user.value?.uid || auth?.currentUser?.uid;
                             if (uid) pendingOpsRetryCounts.delete(uid);
                             handleAppResumeSync(hiddenDuration >= 800);
                         }
                     });
                     window.addEventListener('pageshow', (e) => {
                         if (e.persisted || !document.hidden) {
-                            const uid = user.value?.uid || auth.currentUser?.uid;
+                            const uid = user.value?.uid || auth?.currentUser?.uid;
                             if (uid) pendingOpsRetryCounts.delete(uid);
                             handleAppResumeSync(Boolean(e.persisted));
                         }
                     });
                     window.addEventListener('focus', () => {
                         if (!document.hidden) {
-                            const uid = user.value?.uid || auth.currentUser?.uid;
+                            const uid = user.value?.uid || auth?.currentUser?.uid;
                             if (uid) pendingOpsRetryCounts.delete(uid);
                             const staleSync = Date.now() - lastServerSyncAt > 4000;
                             handleAppResumeSync(staleSync);
@@ -14240,14 +14701,14 @@
                     });
                     // Beim Schließen/Hintergrund-Wechsel ausstehende Schreibvorgänge sofort anstoßen
                     window.addEventListener('pagehide', () => {
-                        const uid = user.value?.uid || auth.currentUser?.uid;
+                        const uid = user.value?.uid || auth?.currentUser?.uid;
                         if (uid && navigator.onLine !== false && readPendingOps(uid).length > 0) {
                             flushPendingUserOps(uid);
                         }
                     });
                     // Synchronisation zwischen mehreren Fenstern/Tabs desselben Geräts
                     window.addEventListener('storage', (ev) => {
-                        const uid = user.value?.uid || auth.currentUser?.uid;
+                        const uid = user.value?.uid || auth?.currentUser?.uid;
                         if (!uid || !ev?.key) return;
                         if (ev.key === 'sf_pending_ops_' + uid) {
                             refreshPendingSyncCount(uid);
@@ -14270,7 +14731,7 @@
                     if ('serviceWorker' in navigator) {
                         navigator.serviceWorker.addEventListener('message', (event) => {
                             if (event?.data?.type === 'SCHOOLY_TRIGGER_SYNC') {
-                                const uid = user.value?.uid || auth.currentUser?.uid;
+                                const uid = user.value?.uid || auth?.currentUser?.uid;
                                 if (uid && navigator.onLine !== false) {
                                     pendingOpsRetryCounts.delete(uid);
                                     flushPendingUserOps(uid, { forceReset: true }).then(() => syncAllUserDataFromServer(uid, { force: true }));
@@ -14286,7 +14747,7 @@
                             if (readPendingOps(uid).length > 0) {
                                 flushPendingUserOps(uid);
                             }
-                            if (auth.currentUser?.uid === uid && !isAdminAccountUser(auth.currentUser)) {
+                            if (auth?.currentUser?.uid === uid && !isAdminAccountUser(auth.currentUser)) {
                                 ensureLiveListeners(uid, { force: false });
                                 syncAllUserDataFromServer(uid, { force: false });
                             }
@@ -14390,81 +14851,82 @@
                         isOnline.value = false;
                     });
 
-                    // Falls vorher per signInWithRedirect zu Google weitergeleitet wurde, Redirect-Ergebnis zuerst mit Timeout abschließen
-                    let hasPendingGoogleRedirect = false;
-                    try {
-                        const rawPendingRedirect = sessionStorage.getItem('sf_pending_google_auth');
-                        if (rawPendingRedirect) {
-                            const parsedPending = JSON.parse(rawPendingRedirect);
-                            const isFresh = parsedPending && (Date.now() - Number(parsedPending.ts || 0)) < 5 * 60 * 1000;
-                            if (isFresh) {
-                                hasPendingGoogleRedirect = true;
-                            } else {
-                                sessionStorage.removeItem('sf_pending_google_auth');
+                    // Firebase Auth erst nach abgeschlossenem IndexedDB-Bootstrap abonnieren (erlaubt synchrones Vue-Mount bei 0ms)
+                    authBootstrapPromise.then(() => {
+                        // Falls vorher per signInWithRedirect zu Google weitergeleitet wurde, Redirect-Ergebnis zuerst mit Timeout abschließen
+                        let hasPendingGoogleRedirect = false;
+                        try {
+                            const rawPendingRedirect = sessionStorage.getItem('sf_pending_google_auth');
+                            if (rawPendingRedirect) {
+                                const parsedPending = JSON.parse(rawPendingRedirect);
+                                const isFresh = parsedPending && (Date.now() - Number(parsedPending.ts || 0)) < 5 * 60 * 1000;
+                                if (isFresh) {
+                                    hasPendingGoogleRedirect = true;
+                                } else {
+                                    sessionStorage.removeItem('sf_pending_google_auth');
+                                }
                             }
+                        } catch (_) {
+                            try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
                         }
-                    } catch (_) {
-                        try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
-                    }
-                    if (hasPendingGoogleRedirect) {
-                        authFlowValidationPending = true;
-                    }
-                    withTimeout(getRedirectResult(auth), 6000, 'redirect-result-timeout').then(async (redirectRes) => {
-                        if (redirectRes && redirectRes.user) {
-                            let pendingMeta = null;
-                            try {
-                                const raw = sessionStorage.getItem('sf_pending_google_auth');
-                                if (raw) pendingMeta = JSON.parse(raw);
-                                sessionStorage.removeItem('sf_pending_google_auth');
-                            } catch (_) {}
-                            await completeGoogleAuthResult(redirectRes, pendingMeta || { mode: 'login', enteredCode: '', adminMode: false });
-                        } else if (hasPendingGoogleRedirect) {
+                        if (hasPendingGoogleRedirect) {
+                            authFlowValidationPending = true;
+                        }
+                        withTimeout(getRedirectResult(auth), 6000, 'redirect-result-timeout').then(async (redirectRes) => {
+                            if (redirectRes && redirectRes.user) {
+                                let pendingMeta = null;
+                                try {
+                                    const raw = sessionStorage.getItem('sf_pending_google_auth');
+                                    if (raw) pendingMeta = JSON.parse(raw);
+                                    sessionStorage.removeItem('sf_pending_google_auth');
+                                } catch (_) {}
+                                await completeGoogleAuthResult(redirectRes, pendingMeta || { mode: 'login', enteredCode: '', adminMode: false });
+                            } else if (hasPendingGoogleRedirect) {
+                                try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
+                                authFlowValidationPending = false;
+                                if (auth?.currentUser) {
+                                    await activateAuthenticatedUser(auth.currentUser);
+                                } else if (!user.value) {
+                                    authError.value = 'Google-Anmeldung wurde vom Browser-Speicher nicht übertragen. Bitte Pop-ups erlauben oder mit E-Mail & Passwort anmelden.';
+                                }
+                            }
+                        }).catch((err) => {
                             try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
                             authFlowValidationPending = false;
-                            if (auth?.currentUser) {
-                                await activateAuthenticatedUser(auth.currentUser);
-                            } else if (!user.value) {
-                                authError.value = 'Google-Anmeldung wurde vom Browser-Speicher nicht übertragen. Bitte Pop-ups erlauben oder mit E-Mail & Passwort anmelden.';
+                            if (err && err.code && err.code !== 'auth/no-auth-event' && err.code !== 'deadline-exceeded') {
+                                authError.value = mapFirebaseAuthError(err);
                             }
-                        }
-                    }).catch((err) => {
-                        try { sessionStorage.removeItem('sf_pending_google_auth'); } catch (_) {}
-                        authFlowValidationPending = false;
-                        if (err && err.code && err.code !== 'auth/no-auth-event' && err.code !== 'deadline-exceeded') {
-                            authError.value = mapFirebaseAuthError(err);
-                        }
-                    });
+                        });
 
-                    onAuthStateChanged(auth, async (currentUser) => {
-                        authStateSettled = true;
-                        authLoading.value = false;
-                        hideSplash();
+                        onAuthStateChanged(auth, async (currentUser) => {
+                            authStateSettled = true;
+                            authLoading.value = false;
+                            hideSplash();
 
-                        if (authFlowValidationPending || (!currentUser && (loading.value || googleAuthLoading.value))) {
-                            refreshIcons();
-                            return;
-                        }
+                            if (authFlowValidationPending || (!currentUser && (loading.value || googleAuthLoading.value))) {
+                                refreshIcons();
+                                return;
+                            }
 
-                        if (currentUser) {
-                            await activateAuthenticatedUser(currentUser);
-                        } else {
-                            const activeUid = user.value?.uid || initialCachedUser?.uid || '';
-                            const hasPending = activeUid ? readPendingOps(activeUid).length > 0 : false;
-                            if (hasPending && user.value) {
-                                // Offline-Änderungen niemals durch automatischen Auto-Logout verdecken;
-                                // erst nach prüfen der Verbindung gezielt zur erneuten Anmeldung auffordern.
-                                if (navigator.onLine !== false) {
-                                    syncNeedsRelogin.value = true;
+                            if (currentUser) {
+                                await activateAuthenticatedUser(currentUser);
+                            } else {
+                                const activeUid = user.value?.uid || initialCachedUser?.uid || '';
+                                const hasPending = activeUid ? readPendingOps(activeUid).length > 0 : false;
+                                if (hasPending && user.value) {
+                                    if (navigator.onLine !== false) {
+                                        syncNeedsRelogin.value = true;
+                                    }
+                                } else if (!initialCachedUser || navigator.onLine !== false) {
+                                    serverAdminVerified.value = false;
+                                    user.value = null;
+                                    isOnboarding.value = false;
+                                    unsubscribeAllListeners();
+                                    try { localStorage.removeItem('sf_cached_user'); } catch (_) {}
                                 }
-                            } else if (!initialCachedUser || navigator.onLine !== false) {
-                                serverAdminVerified.value = false;
-                                user.value = null;
-                                isOnboarding.value = false;
-                                unsubscribeAllListeners();
-                                try { localStorage.removeItem('sf_cached_user'); } catch (_) {}
                             }
-                        }
-                        refreshIcons();
+                            refreshIcons();
+                        });
                     });
                 });
 
@@ -14805,6 +15267,10 @@
                     if (Array.isArray(data.googleSelectedCalendarIds)) googleSelectedCalendarIds.value = data.googleSelectedCalendarIds;
                     if (typeof data.colorMode === 'string') applyColorMode(data.colorMode);
                     else if (typeof data.darkMode === 'boolean') applyColorMode(data.darkMode);
+                    if (typeof data.shareGradesWithFriends === 'boolean') {
+                        shareGradesWithFriends.value = data.shareGradesWithFriends;
+                        try { localStorage.setItem('sf_share_grades_friends', data.shareGradesWithFriends ? '1' : '0'); } catch (_) {}
+                    }
                     if (typeof data.federalState === 'string') {
                         federalState.value = data.federalState;
                         tempFederalState.value = data.federalState;
@@ -14814,7 +15280,7 @@
                     autoSetCurrentHalfYear();
                 };
 
-                const getActiveUid = () => user.value?.uid || auth.currentUser?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
+                const getActiveUid = () => user.value?.uid || auth?.currentUser?.uid || initialCachedUser?.uid || localStorage.getItem('sf_last_uid') || '';
 
                 const enqueueConfigPatch = (uid, fieldGroup, patch) => {
                     if (!uid || !patch) return;
@@ -15063,7 +15529,7 @@
 
                     await flushPendingUserOps(uid);
                     try {
-                        if (!isAdmin.value && !isAdminAccountUser(auth.currentUser)) {
+                        if (!isAdmin.value && !isAdminAccountUser(auth?.currentUser)) {
                             await ensurePublicProfile(uid);
                         }
                     } catch (err) {
@@ -16991,6 +17457,177 @@
                     return { ...next, daysUntil };
                 });
 
+                const getTaskDeadlineUrgency = (dateStr) => {
+                    if (!dateStr) return { level: 'calm', label: '', isUrgent: false };
+                    const today = new Date(); today.setHours(0, 0, 0, 0);
+                    const target = new Date(String(dateStr) + 'T00:00:00');
+                    const days = Number.isNaN(target.getTime()) ? 99 : Math.round((target - today) / 86400000);
+                    return getDeadlineUrgency(days);
+                };
+
+                const nextExamCountdownUrgency = computed(() => {
+                    return nextExamCountdown.value ? getDeadlineUrgency(nextExamCountdown.value.daysUntil) : { level: 'calm', label: '', isUrgent: false };
+                });
+
+                const isExamPrepEligible = (dateStr) => {
+                    if (!dateStr) return false;
+                    const today = new Date(); today.setHours(0, 0, 0, 0);
+                    const target = new Date(String(dateStr) + 'T00:00:00');
+                    if (Number.isNaN(target.getTime())) return false;
+                    const days = Math.round((target - today) / 86400000);
+                    return days >= 0 && days <= 7;
+                };
+
+                const timeFocusMode = computed(() => getTimeOfDayFocusMode(new Date()));
+
+                const tomorrowPreview = computed(() => getTomorrowSchoolPreview({
+                    timetable: timetable.value || {},
+                    timetableWeekB: timetableWeekB.value || {},
+                    timetableABEnabled: Boolean(timetableABEnabled.value),
+                    timetableActiveWeekMode: timetableActiveWeekMode.value || 'A',
+                    timetableSlotMeta: timetableSlotMeta.value || {},
+                    subjects: subjects.value || [],
+                    tasks: enrichedTasks.value || [],
+                    now: new Date(),
+                    resolveWeekForDateFn: resolveTimetableWeekForDate
+                }));
+
+                const timetableSmartContext = computed(() => suggestTimetableContext({
+                    timetable: timetable.value || {},
+                    timetableWeekB: timetableWeekB.value || {},
+                    timetableABEnabled: Boolean(timetableABEnabled.value),
+                    timetableActiveWeekMode: timetableActiveWeekMode.value || 'A',
+                    timetableSlotMeta: timetableSlotMeta.value || {},
+                    subjects: subjects.value || [],
+                    now: new Date(),
+                    resolveWeekForDateFn: resolveTimetableWeekForDate
+                }));
+
+                const todayYmdKey = computed(() => todayOverview.value?.dateStr || toLocalYmd(new Date()));
+                const isAfterSchoolLessonChecked = (subjectId) => {
+                    const list = afterSchoolCheckedByDate.value?.[todayYmdKey.value] || [];
+                    return list.includes(subjectId);
+                };
+                const persistAfterSchoolChecked = () => {
+                    try { localStorage.setItem('sf_after_school_checked', JSON.stringify(afterSchoolCheckedByDate.value)); } catch (_) {}
+                };
+                const toggleAfterSchoolLessonChecked = (subjectId) => {
+                    if (!subjectId) return;
+                    const day = todayYmdKey.value;
+                    const current = Array.isArray(afterSchoolCheckedByDate.value?.[day]) ? [...afterSchoolCheckedByDate.value[day]] : [];
+                    const idx = current.indexOf(subjectId);
+                    if (idx === -1) current.push(subjectId);
+                    else current.splice(idx, 1);
+                    afterSchoolCheckedByDate.value = { ...afterSchoolCheckedByDate.value, [day]: current };
+                    persistAfterSchoolChecked();
+                    triggerNativeHaptic('light');
+                };
+                const allTodayLessonsChecked = computed(() => {
+                    const lessons = todayOverview.value?.lessons || [];
+                    if (lessons.length === 0) return false;
+                    return lessons.every(s => isAfterSchoolLessonChecked(s.id));
+                });
+                const markAllAfterSchoolNothingDue = () => {
+                    const day = todayYmdKey.value;
+                    const lessons = todayOverview.value?.lessons || [];
+                    if (lessons.length === 0) return;
+                    const nextIds = allTodayLessonsChecked.value ? [] : Array.from(new Set(lessons.map(s => s.id)));
+                    afterSchoolCheckedByDate.value = { ...afterSchoolCheckedByDate.value, [day]: nextIds };
+                    persistAfterSchoolChecked();
+                    triggerNativeHaptic(nextIds.length > 0 ? 'confirm' : 'light');
+                    if (nextIds.length > 0) showToast('Alle Fächer für heute abgehakt ✓');
+                };
+
+                const nextExamPrepTarget = computed(() => {
+                    const list = upcomingTasks.value || [];
+                    return list.find(t => !t.isGoogleEvent && !t.done && (t.type === 'Klausur' || t.type === 'Test') && ((t.prepSteps && t.prepSteps.length > 0) || isExamPrepEligible(t.date))) || null;
+                });
+
+                const timetableImportPreview = computed(() => parseTimetableImportText(timetableImportText.value, subjects.value || []));
+                const handleTimetableFileUpload = (ev) => {
+                    const file = ev?.target?.files?.[0];
+                    if (ev?.target) ev.target.value = '';
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        timetableImportText.value = String(reader.result || '');
+                    };
+                    reader.readAsText(file);
+                };
+                const applyTimetableImport = () => {
+                    const parsed = timetableImportPreview.value;
+                    if (!parsed || parsed.matchedCount === 0) return;
+                    const week = timetableABEnabled.value ? (timetableEditWeek.value || 'A') : 'A';
+                    const targetRef = week === 'B' ? timetableWeekB : timetable;
+                    const updatedWeek = { ...(targetRef.value || emptyTimetableWeek()) };
+                    ['mo', 'di', 'mi', 'do', 'fr'].forEach((dayKey) => {
+                        const imported = parsed.daysMap?.[dayKey] || [];
+                        if (imported.length > 0) {
+                            const existing = Array.isArray(updatedWeek[dayKey]) ? updatedWeek[dayKey] : [];
+                            updatedWeek[dayKey] = Array.from(new Set([...existing, ...imported]));
+                        }
+                    });
+                    targetRef.value = updatedWeek;
+                    if (parsed.slotMeta && Object.keys(parsed.slotMeta).length > 0) {
+                        const nextMeta = { ...(timetableSlotMeta.value || {}) };
+                        Object.entries(parsed.slotMeta).forEach(([daySubjKey, meta]) => {
+                            const [dayKey, subjId] = daySubjKey.split(':');
+                            if (!dayKey || !subjId) return;
+                            const fullKey = buildTimetableSlotMetaKey(week, dayKey, subjId);
+                            const prev = nextMeta[fullKey] || {};
+                            nextMeta[fullKey] = {
+                                time: meta.time || prev.time || '',
+                                room: meta.room || prev.room || '',
+                                teacher: meta.teacher || prev.teacher || ''
+                            };
+                        });
+                        timetableSlotMeta.value = nextMeta;
+                    }
+                    saveTimetable();
+                    timetableImportOpen.value = false;
+                    timetableImportText.value = '';
+                    triggerNativeHaptic('confirm');
+                    showToast(`${parsed.matchedCount} Stunden in Woche ${week} importiert ✓`);
+                };
+
+                const toggleDashboardCompactMode = () => {
+                    dashboardCompactMode.value = !dashboardCompactMode.value;
+                    try { localStorage.setItem('sf_dashboard_compact', dashboardCompactMode.value ? '1' : '0'); } catch (_) {}
+                    triggerNativeHaptic('light');
+                };
+
+                const toggleWidgetMaterialYou = async () => {
+                    widgetMaterialYouEnabled.value = !widgetMaterialYouEnabled.value;
+                    const modeStr = widgetMaterialYouEnabled.value ? 'material_you' : 'theme';
+                    try { localStorage.setItem('sf_widget_color_mode', modeStr); } catch (_) {}
+                    try { window.SchoolyAndroidWidget?.setWidgetColorMode?.(modeStr); } catch (_) {}
+                    if (isNativeAndroidWidgetApp) pushSummaryToAndroidBridge();
+                    triggerNativeHaptic('light');
+                    showToast(widgetMaterialYouEnabled.value ? 'Widgets nutzen jetzt Material You ✓' : 'Widgets nutzen wieder dein App-Theme');
+                };
+
+                const toggleShareGradesWithFriends = async () => {
+                    shareGradesWithFriends.value = !shareGradesWithFriends.value;
+                    try { localStorage.setItem('sf_share_grades_friends', shareGradesWithFriends.value ? '1' : '0'); } catch (_) {}
+                    const uid = getActiveUid();
+                    window.__lastPublicProfileSig = '';
+                    if (uid) {
+                        enqueueConfigPatch(uid, 'privacy', { shareGradesWithFriends: Boolean(shareGradesWithFriends.value) });
+                        await flushPendingUserOps(uid);
+                        await ensurePublicProfile(uid);
+                    }
+                    triggerNativeHaptic('light');
+                    showToast(shareGradesWithFriends.value ? 'Noten für Freunde wieder sichtbar' : 'Noten privat – Freunde sehen nur deine Fächer');
+                };
+
+                const quickCaptureParsed = computed(() => parseQuickCaptureInput(
+                    quickCaptureText.value,
+                    subjects.value || [],
+                    todayYmdKey.value,
+                    gradeSystem.value === '6' ? '6' : '15',
+                    timetableSmartContext.value
+                ));
+
                 // ── GOOGLE KALENDER ANBINDUNG (read-only) ──
                 let googleConnectTimeout = null;
                 const initGoogleTokenClient = () => {
@@ -17826,12 +18463,14 @@
                 const prevSelectMonth = () => { if(calSelectMonth.value === 0) { calSelectMonth.value = 11; calSelectYear.value--; } else { calSelectMonth.value--; } };
 
                 const openTaskModal = () => {
-                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: subjects.value[0]?.id || '', date: new Date().toISOString().split('T')[0], done: false, notes: '', studyProgress: 0, repeat: 'none', repeatUntil: '' };
+                    const smartSubjectId = timetableSmartContext.value?.activeSubjectId || subjects.value[0]?.id || '';
+                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: new Date().toISOString().split('T')[0], done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '' };
                     isTaskModalOpen.value = true;
                     refreshIcons();
                 };
                 const openTaskModalWithDate = (dateStr) => {
-                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: subjects.value[0]?.id || '', date: dateStr, done: false, notes: '', studyProgress: 0, repeat: 'none', repeatUntil: '' };
+                    const smartSubjectId = timetableSmartContext.value?.activeSubjectId || subjects.value[0]?.id || '';
+                    taskForm.value = { id: null, title: '', type: 'Hausaufgabe', subjectId: smartSubjectId, date: dateStr, done: false, notes: '', materialLink: '', prepSteps: [], studyProgress: 0, repeat: 'none', repeatUntil: '' };
                     isTaskModalOpen.value = true;
                     refreshIcons();
                 }
@@ -17841,9 +18480,39 @@
                     if (migratedProgress === undefined) {
                         migratedProgress = task.studyStatus === 'ready' ? 100 : (task.studyStatus === 'started' ? 50 : 0);
                     }
-                    taskForm.value = { studyProgress: 0, repeat: 'none', repeatUntil: '', applyToSeries: false, ...task, studyProgress: migratedProgress, _originalDate: task.date };
+                    taskForm.value = { studyProgress: 0, repeat: 'none', repeatUntil: '', applyToSeries: false, materialLink: '', prepSteps: [], ...task, studyProgress: migratedProgress, prepSteps: Array.isArray(task.prepSteps) ? task.prepSteps.map(st => ({ ...st })) : [], _originalDate: task.date };
                     isTaskModalOpen.value = true;
                     refreshIcons();
+                };
+                const initTaskPrepStepsForForm = () => {
+                    if (Array.isArray(taskForm.value.prepSteps) && taskForm.value.prepSteps.length > 0) return;
+                    taskForm.value = { ...taskForm.value, prepSteps: buildExamPrepSubtasks([]) };
+                };
+                const initTaskPrepSteps = async (task) => {
+                    const uid = getActiveUid();
+                    if (!uid || !task || !task.id || task.isGoogleEvent) return;
+                    const steps = buildExamPrepSubtasks(task.prepSteps || []);
+                    tasks.value = (tasks.value || []).map(t => t.id === task.id ? { ...t, prepSteps: steps } : t);
+                    try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
+                    const { id: _dropId, subject: _dropSubj, ...rest } = (tasks.value.find(t => t.id === task.id) || task);
+                    enqueuePendingOp(uid, { key: `task:${task.id}`, opType: 'upsert_task', taskId: task.id, data: sanitizeFirestoreValue({ ...rest, prepSteps: steps }) });
+                    triggerNativeHaptic('light');
+                    await flushPendingUserOps(uid);
+                };
+                const toggleTaskPrepStep = async (task, stepId) => {
+                    const uid = getActiveUid();
+                    if (!uid || !task || !task.id || task.isGoogleEvent) return;
+                    const baseSteps = Array.isArray(task.prepSteps) && task.prepSteps.length > 0 ? task.prepSteps : buildExamPrepSubtasks([]);
+                    const nextSteps = baseSteps.map(st => st.id === stepId ? { ...st, done: !st.done } : st);
+                    const doneSteps = nextSteps.filter(st => st.done).length;
+                    const nextProgress = Math.round((doneSteps / nextSteps.length) * 100);
+                    tasks.value = (tasks.value || []).map(t => t.id === task.id ? { ...t, prepSteps: nextSteps, studyProgress: nextProgress } : t);
+                    try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
+                    const liveTask = tasks.value.find(t => t.id === task.id) || task;
+                    const { id: _dropId, subject: _dropSubj, ...rest } = liveTask;
+                    enqueuePendingOp(uid, { key: `task:${task.id}`, opType: 'upsert_task', taskId: task.id, data: sanitizeFirestoreValue({ ...rest, prepSteps: nextSteps, studyProgress: nextProgress }) });
+                    triggerNativeHaptic('light');
+                    await flushPendingUserOps(uid);
                 };
                 
                 const openEditTaskFromPlanner = (compositeId) => {
@@ -17868,6 +18537,10 @@
                     const uid = getActiveUid();
                     if (!uid || !taskForm.value.title || !taskForm.value.subjectId) return;
                     const formSnapshot = { ...taskForm.value };
+                    const cleanLink = isSafeExternalUrl(formSnapshot.materialLink) ? String(formSnapshot.materialLink).trim() : '';
+                    if (formSnapshot.materialLink && String(formSnapshot.materialLink).trim() && !cleanLink) {
+                        showToast('Link ignoriert (bitte mit https:// beginnen)');
+                    }
                     closeModal('isTaskModalOpen');
                     try {
                         const taskData = sanitizeFirestoreValue({
@@ -17877,12 +18550,14 @@
                             date: formSnapshot.date || new Date().toISOString().split('T')[0],
                             done: Boolean(formSnapshot.done),
                             notes: formSnapshot.notes || '',
+                            materialLink: cleanLink,
+                            prepSteps: Array.isArray(formSnapshot.prepSteps) ? formSnapshot.prepSteps.map(st => ({ id: st.id, title: st.title, done: Boolean(st.done) })) : [],
                             studyProgress: Number(formSnapshot.studyProgress) || 0
                         });
                         if (formSnapshot.id) {
                             pendingTaskDoneMap.set(formSnapshot.id, { done: Boolean(taskData.done), expiresAt: Date.now() + 20000 });
                             if (formSnapshot.repeatGroupId && formSnapshot.applyToSeries) {
-                                const seriesData = { title: taskData.title, type: taskData.type, subjectId: taskData.subjectId, notes: taskData.notes, studyProgress: taskData.studyProgress };
+                                const seriesData = { title: taskData.title, type: taskData.type, subjectId: taskData.subjectId, notes: taskData.notes, materialLink: taskData.materialLink, prepSteps: taskData.prepSteps, studyProgress: taskData.studyProgress };
                                 const originalDate = formSnapshot._originalDate || formSnapshot.date;
                                 const affectedIds = new Set();
                                 tasks.value = tasks.value.map(t => {
@@ -17936,6 +18611,7 @@
                             try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
                             enqueuePendingOp(uid, { key: `task:${taskId}`, opType: 'upsert_task', taskId, data: taskData });
                         }
+                        triggerNativeHaptic('confirm');
                         await flushPendingUserOps(uid);
                     } catch (err) { 
                         console.error("Fehler beim Speichern der Aufgabe: ", err); 
@@ -18183,6 +18859,8 @@
                         date: task.date || '',
                         done: false,
                         notes: task.notes || '',
+                        materialLink: task.materialLink || '',
+                        prepSteps: Array.isArray(task.prepSteps) ? task.prepSteps : [],
                         studyProgress: task.studyProgress || 0
                     });
                     enqueuePendingOp(uid, { key: `task:${task.id}`, opType: 'upsert_task', taskId: task.id, data: syncPayload });
@@ -18216,6 +18894,8 @@
                         date: existingTask.date || '',
                         done: nextDone,
                         notes: existingTask.notes || '',
+                        materialLink: existingTask.materialLink || '',
+                        prepSteps: Array.isArray(existingTask.prepSteps) ? existingTask.prepSteps : [],
                         studyProgress: existingTask.studyProgress || 0
                     });
 
@@ -19273,6 +19953,25 @@
                     return calculateSaxonAbitur(saxonInputPayload.value);
                 });
 
+                const abiSafeCheck = computed(() => {
+                    return evaluateAbiturSafeCheck(
+                        saxonAbiturResult.value,
+                        processedData.value?.semesterSubjects || [],
+                        gradeSystem.value === '6' ? '6' : '15'
+                    );
+                });
+
+                const getSubjectTrend = (subj) => {
+                    return computeSubjectTrend({
+                        subject: subj,
+                        selectedHalfYear: selectedHalfYear.value,
+                        halfYears: halfYears.value,
+                        getExamWeightForFn: getExamWeightFor,
+                        determineSemesterFromDateFn: determineSemesterFromDate,
+                        currentClass: currentClass.value
+                    });
+                };
+
                 const stepTargetGrade = (delta) => {
                     const cur = parseFloat(saxonTargetGrade.value) || 1.5;
                     const next = Math.max(1.0, Math.min(4.0, Math.round((cur + delta) * 10) / 10));
@@ -19540,7 +20239,12 @@
                     }
                 }, { immediate: true });
 
-                watch([saxonActiveSubTab, saxonMobileSection, mobileTableMode, mobileSelectedSemester], () => { nextTick(refreshIcons); });
+                watch([saxonActiveSubTab, saxonMobileSection, mobileTableMode, mobileSelectedSemester], () => {
+                    nextTick(() => {
+                        refreshIcons();
+                        updateAbiSubTabIndicator();
+                    });
+                });
 
                 // STATS / INSIGHTS TAB STATE (Notentabelle & Streichungsanalyse)
                 const insightsSubTab = ref('overview'); // 'overview' | 'charts' | 'compare'
@@ -19871,44 +20575,14 @@
                 const goalCalculation = computed(() => {
                     const s = activeSubjectData.value;
                     if (!s) return { status: 'no-data' };
-                    const wE = (s.examWeight ?? 50) / 100, wO = 1 - wE;
-                    const category = (wE === 0) ? 'other' : (wO === 0) ? 'exam' : goalCategory.value;
-                    if (category === 'exam' && wE === 0) return { status: 'not-applicable', category };
-                    if (category === 'other' && wO === 0) return { status: 'not-applicable', category };
-
-                    const grades = (s.semesterGrades || []).filter(g => !g.pending);
-                    const exams = grades.filter(g => g.type === 'Klausur');
-                    const others = grades.filter(g => g.type !== 'Klausur');
-                    const sumE = exams.reduce((a, b) => a + b.points, 0), nE = exams.length;
-                    const sumO = others.reduce((a, b) => a + b.points, 0), nO = others.length;
-                    const target = Number(goalTargetPoints.value) || (gradeSystem.value === '6' ? 2 : 10);
-                    const count = [1, 2, 3].includes(Number(goalUpcomingCount.value)) ? Number(goalUpcomingCount.value) : 1;
-
-                    let neededAvg;
-                    if (category === 'exam') {
-                        const otherAvg = nO > 0 ? sumO / nO : null;
-                        const newN = nE + count;
-                        const reqTotal = (otherAvg === null || wO === 0)
-                            ? (target * newN - sumE)
-                            : (((target - otherAvg * wO) / wE) * newN - sumE);
-                        neededAvg = reqTotal / count;
-                    } else {
-                        const examAvg = nE > 0 ? sumE / nE : null;
-                        const newN = nO + count;
-                        const reqTotal = (examAvg === null || wE === 0)
-                            ? (target * newN - sumO)
-                            : (((target - examAvg * wE) / wO) * newN - sumO);
-                        neededAvg = reqTotal / count;
-                    }
-
-                    const best = gradeSystem.value === '6' ? 1 : 15;
-                    const worst = gradeSystem.value === '6' ? 6 : 0;
-                    const isUnreachable = gradeSystem.value === '6' ? neededAvg < best : neededAvg > best;
-                    const isTrivial = gradeSystem.value === '6' ? neededAvg > worst : neededAvg < worst; // selbst die schlechteste Note würde reichen
-                    if (isUnreachable) return { status: 'unreachable', category, count };
-
-                    const clamped = gradeSystem.value === '6' ? Math.max(best, Math.min(worst, neededAvg)) : Math.min(best, Math.max(worst, neededAvg));
-                    return { status: isTrivial ? 'trivial' : 'ok', neededAvg: clamped, category, count, wE, wO };
+                    return calculateSubjectGoal({
+                        grades: s.semesterGrades || [],
+                        examWeight: s.examWeight ?? 50,
+                        goalTargetPoints: goalTargetPoints.value,
+                        goalCategory: goalCategory.value,
+                        upcomingCount: goalUpcomingCount.value,
+                        gradeSystem: gradeSystem.value === '6' ? '6' : '15'
+                    });
                 });
                 
                 const subjectDetailGradeTab = ref('all'); // 'all' | 'exam' | 'other'
@@ -20006,25 +20680,90 @@
                 };
                 const openQuickGradeModal = () => {
                     if (!selectedSubject.value) {
-                        gradeFormSubjectId.value = subjects.value?.[0]?.id || '';
+                        gradeFormSubjectId.value = timetableSmartContext.value?.activeSubjectId || subjects.value?.[0]?.id || '';
                     } else {
                         gradeFormSubjectId.value = selectedSubject.value.id;
                     }
-                    gradeForm.value = { id: null, points: gradeSystem.value === '6' ? 3 : 10, type: 'Klausur', label: '', date: new Date().toISOString().split('T')[0], pending: false };
+                    gradeForm.value = { id: null, points: gradeSystem.value === '6' ? 3 : 10, type: 'Klausur', label: '', notes: '', date: new Date().toISOString().split('T')[0], pending: false };
                     gradeFormSourceTaskId.value = null;
                     isGradeModalOpen.value = true;
                     refreshIcons();
                 };
                 const openAddGradeModal = () => {
                     if (!selectedSubject.value) {
-                        gradeFormSubjectId.value = subjects.value?.[0]?.id || '';
+                        gradeFormSubjectId.value = timetableSmartContext.value?.activeSubjectId || subjects.value?.[0]?.id || '';
                     } else {
                         gradeFormSubjectId.value = selectedSubject.value.id;
                     }
-                    gradeForm.value = { id: null, points: gradeSystem.value === '6' ? 3 : 10, type: 'Klausur', label: '', date: new Date().toISOString().split('T')[0], pending: false };
+                    gradeForm.value = { id: null, points: gradeSystem.value === '6' ? 3 : 10, type: 'Klausur', label: '', notes: '', date: new Date().toISOString().split('T')[0], pending: false };
                     gradeFormSourceTaskId.value = null;
                     isGradeModalOpen.value = true;
                     refreshIcons();
+                };
+                const submitQuickCapture = async () => {
+                    const uid = getActiveUid();
+                    if (!uid) return;
+                    const parsed = quickCaptureParsed.value;
+                    if (!parsed || !parsed.ok || !parsed.subjectId) {
+                        showToast('Bitte Fach und Note oder Termin angeben (z. B. "Mathe Test 13 Punkte")');
+                        return;
+                    }
+                    quickCaptureText.value = '';
+                    closeModal('isQuickAddModalOpen');
+                    if (parsed.kind === 'grade' && parsed.points !== null) {
+                        const safeDate = parsed.date || todayYmdKey.value || new Date().toISOString().split('T')[0];
+                        const collName = currentClass.value >= 11 ? 'subjects' : 'subjects_lower';
+                        const gradeId = generateStableId('g');
+                        const ng = sanitizeFirestoreValue({
+                            id: gradeId,
+                            points: parsed.points,
+                            type: parsed.type === 'Sonstige Leistung' ? 'Sonstige Leistung' : 'Klausur',
+                            label: parsed.title || '',
+                            notes: '',
+                            date: safeDate,
+                            pending: false,
+                            semester: determineSemesterFromDate(safeDate),
+                            sourceTaskId: null,
+                            updatedAt: Date.now()
+                        });
+                        const sIdx = subjects.value.findIndex(s => s.id === parsed.subjectId);
+                        if (sIdx !== -1) {
+                            const updatedGrades = [...(subjects.value[sIdx].grades || []), ng];
+                            subjects.value[sIdx] = { ...subjects.value[sIdx], grades: updatedGrades };
+                            subjects.value = [...subjects.value];
+                            try { localStorage.setItem('sf_subjects_' + uid, JSON.stringify(subjects.value)); } catch (_) {}
+                            enqueuePendingOp(uid, {
+                                key: `grade:${collName}:${parsed.subjectId}:${ng.id}`,
+                                opType: 'upsert_grade',
+                                collName,
+                                subjectId: parsed.subjectId,
+                                gradeId: ng.id,
+                                grade: ng
+                            });
+                            triggerNativeHaptic('confirm');
+                            showToast(`${parsed.subjectName}: ${parsed.points} gespeichert ✓`);
+                            await flushPendingUserOps(uid);
+                        }
+                    } else {
+                        const taskId = doc(collection(db, 'users', uid, 'tasks')).id;
+                        const taskPayload = sanitizeFirestoreValue({
+                            title: parsed.title || parsed.type || 'Aufgabe',
+                            type: parsed.type || 'Hausaufgabe',
+                            subjectId: parsed.subjectId,
+                            date: parsed.date || todayYmdKey.value,
+                            done: false,
+                            notes: '',
+                            materialLink: '',
+                            prepSteps: [],
+                            studyProgress: 0
+                        });
+                        tasks.value = [...(tasks.value || []), { id: taskId, ...taskPayload }];
+                        try { localStorage.setItem('sf_tasks_' + uid, JSON.stringify(tasks.value)); } catch (_) {}
+                        enqueuePendingOp(uid, { key: `task:${taskId}`, opType: 'upsert_task', taskId, data: taskPayload });
+                        triggerNativeHaptic('confirm');
+                        showToast(`${parsed.subjectName}: ${taskPayload.type} gespeichert ✓`);
+                        await flushPendingUserOps(uid);
+                    }
                 };
                 // Note direkt aus einer geplanten Klausur/Test heraus eintragen (statt nur die Aufgabe zu bearbeiten)
                 const openGradeFromPlannerTask = (compositeId) => {
@@ -20236,6 +20975,7 @@
                         points: safePoints,
                         type: gradeForm.value.type || 'Klausur',
                         label: gradeForm.value.label || '',
+                        notes: gradeForm.value.notes || '',
                         date: safeDate,
                         pending: Boolean(gradeForm.value.pending),
                         semester: calculatedSemester,
@@ -20285,6 +21025,7 @@
                     }
 
                     closeModal('isGradeModalOpen');
+                    triggerNativeHaptic('confirm');
                     if (!wasSubjectOpen) {
                         showToast(`Note in ${targetSubject.name} gespeichert ✓`);
                     }
@@ -20805,6 +21546,7 @@
 
                 // Extra watch: re-trigger charts when stats tab or insightsSubTab becomes active, reset scroll to top, and refresh icons
                 watch(currentTab, (tab) => {
+                    triggerNativeHaptic('light');
                     selectedSubject.value = null;
                     scrollToTop();
                     nextTick(() => {
@@ -20851,7 +21593,7 @@
                 watch([plannerSearchQuery, timetableABEnabled, timetableEditWeek, timetableActiveWeekMode], () => nextTick(refreshIcons));
 
                 if (isNativeAndroidWidgetApp) {
-                    watch([processedData, nextExamCountdown, upcomingTasks, pendingGradesList, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, apkAnnouncement], () => {
+                    watch([processedData, nextExamCountdown, upcomingTasks, pendingGradesList, timetable, timetableWeekB, timetableABEnabled, timetableActiveWeekMode, timetableSlotMeta, gradeSystem, selectedHalfYear, colorMode, widgetMaterialYouEnabled, examRemindersEnabled, examReminderDays, examReminderDaysList, examReminderRules, examReminderTime, apkAnnouncement], () => {
                         if (!user.value) return;
                         if (widgetWatchTimer) clearTimeout(widgetWatchTimer);
                         widgetWatchTimer = setTimeout(pushSummaryToAndroidBridge, 350);
@@ -21976,7 +22718,7 @@
                     DEFAULT_ANDROID_APK_URL, apkAnnouncement, shouldShowApkAnnouncement, dismissApkAnnouncement, loadApkAnnouncement, markNotificationRead, markMatchingApkNotificationsRead, nativeApkVersionName,
                     apkBroadcastForm, apkBroadcastSending, apkBroadcastStatus, apkBroadcastError, apkClearLoading, sendApkUpdateBroadcast, clearApkUpdateBroadcast,
                     getLkCount, getGkCount, pointsToGrade, getSubjectNameById, getSubjectColorById, getTotalGradesCount, getTypeGradesCount, getSubjectGradesCount, getBestGrade, getWorstGrade, getTypePercentage, getTypeAverage, getValidBulkImportCount, getFormattedTimetableDays, subjectDetailGradeTab, filteredSubjectGrades, getPointsTier, getGrade6Tier,
-                    examScores, saxonSchoolType, saxonP3, saxonP4, saxonP5, saxonActiveSubTab, saxonMobileSection, activeSaxonMobileIndex, mobileTableMode, mobileSelectedSemester, activeMobileSemesterIndex, isLogoWinking, triggerLogoWink, triggerLogoPopWink, saxonSimulatedGrades, saxonSubjectCategories, saxonErsatzfaecher, saxonInputPayload, saxonAbiturResult, saveExamScores, setSimulatedGrade, stepSemesterPoints, presetAllGrades, autoProjectAllGrades, resetSimulatedGrades, syncRealGrades, getSubjectSemesterResolved, detectSubjectCategory, getCategoryLabel, calculateSaxonAbitur,
+                    examScores, saxonSchoolType, saxonP3, saxonP4, saxonP5, saxonActiveSubTab, abiTabCalc, abiTabRules, abiTabTable, abiSubTabIndicator, updateAbiSubTabIndicator, saxonMobileSection, activeSaxonMobileIndex, mobileTableMode, mobileSelectedSemester, activeMobileSemesterIndex, isLogoWinking, triggerLogoWink, triggerLogoPopWink, saxonSimulatedGrades, saxonSubjectCategories, saxonErsatzfaecher, saxonInputPayload, saxonAbiturResult, saveExamScores, setSimulatedGrade, stepSemesterPoints, presetAllGrades, autoProjectAllGrades, resetSimulatedGrades, syncRealGrades, getSubjectSemesterResolved, detectSubjectCategory, getCategoryLabel, calculateSaxonAbitur,
                     getSimulatedExamScore, autoProjectExamScores, setExamScoreToSimulation,
                     statsTab, activeStatsTabNavIndex, insightsSubTab, activeInsightsSubNavIndex, statsStreichungenFilter, statsMobileViewMode, isCoursePrognose, getCourseSubjectColor, allAnalyzedCourses, filteredAnalyzedCourses, coursesGroupedBySubject, getSubjectFourSemesterAverage, getSemesterOverallAverage, getFourSemesterGrandAverage,
 
@@ -22024,18 +22766,27 @@
                     activeCustomDropdown, toggleCustomDropdown, REMINDER_DAY_OPTIONS, getReminderDayLabel, getReminderDaysSummaryLabel,
                     saxonTargetGrade, stepTargetGrade, saxonTargetBreakdown, applyTargetAvgToOpenCoursesAndExams,
                     sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, markAllNotificationsRead, deleteNotification, deleteAllNotifications,
-                    comparisonData, comparisonSummary, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,
+                    comparisonData, comparisonSummary, friendGradesVisible, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,
                     getMemberAvatar, resolveAvatar, isImageAvatar, isSafeExternalUrl, generateInviteCode,
-                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop
+                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop,
+                    handleMainTabTouchStart, handleMainTabTouchMove, handleMainTabTouchEnd,
+                    quickCaptureText, quickCaptureParsed, submitQuickCapture,
+                    dashboardCompactMode, toggleDashboardCompactMode,
+                    widgetMaterialYouEnabled, toggleWidgetMaterialYou,
+                    shareGradesWithFriends, toggleShareGradesWithFriends,
+                    abiSafeCheck, getSubjectTrend,
+                    timeFocusMode, tomorrowPreview, timetableSmartContext,
+                    nextExamCountdownUrgency, getTaskDeadlineUrgency,
+                    isExamPrepEligible, initTaskPrepSteps, initTaskPrepStepsForForm, toggleTaskPrepStep, nextExamPrepTarget,
+                    isAfterSchoolLessonChecked, toggleAfterSchoolLessonChecked, allTodayLessonsChecked, markAllAfterSchoolNothingDue,
+                    timetableImportOpen, timetableImportText, timetableImportPreview, handleTimetableFileUpload, applyTimetableImport
                 };
             }
         });
         vueApp.config.globalProperties.getMemberAvatar = window.getMemberAvatar;
         vueApp.config.globalProperties.resolveAvatar = window.resolveAvatar;
         vueApp.config.globalProperties.isImageAvatar = window.isImageAvatar;
-        authBootstrapPromise.finally(() => {
-            vueApp.mount('#app');
-        });
+        vueApp.mount('#app');
     </script>
 </body>
 </html>

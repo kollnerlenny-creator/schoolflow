@@ -28,7 +28,8 @@ data class WidgetTheme(
     companion object {
         fun normalizeMode(mode: String?): String? {
             return when (mode?.trim()?.lowercase()) {
-                "light", "evening", "dim", "dark" -> mode.trim().lowercase()
+                "light", "evening", "dim", "dark", "material_you" -> mode.trim().lowercase()
+                "materialyou", "system", "dynamic" -> "material_you"
                 else -> null
             }
         }
@@ -40,8 +41,75 @@ data class WidgetTheme(
             return if (nightFlags == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
         }
 
+        private fun safeResColor(context: Context, resId: Int, fallback: Int): Int {
+            return try {
+                context.resources.getColor(resId, context.theme)
+            } catch (_: Exception) {
+                fallback
+            }
+        }
+
         fun forMode(context: Context, explicitMode: String? = null): WidgetTheme {
             return when (resolveEffectiveMode(context, explicitMode)) {
+                "material_you" -> {
+                    val nightFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                    val isNight = nightFlags == Configuration.UI_MODE_NIGHT_YES
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                        val accentCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_accent1_200 else android.R.color.system_accent1_600,
+                            if (isNight) Color.parseColor("#5EC28F") else Color.parseColor("#2D694C")
+                        )
+                        val accentBrightCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_accent1_100 else android.R.color.system_accent1_400,
+                            if (isNight) Color.parseColor("#88DFB3") else Color.parseColor("#47996F")
+                        )
+                        val surfaceBgCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_neutral1_900 else android.R.color.system_neutral1_50,
+                            if (isNight) Color.parseColor("#111412") else Color.parseColor("#F2ECE1")
+                        )
+                        val trackCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200,
+                            if (isNight) Color.parseColor("#2B3530") else Color.parseColor("#DFD5C5")
+                        )
+                        val textMainCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_neutral1_50 else android.R.color.system_neutral1_900,
+                            if (isNight) Color.parseColor("#F5F0E6") else Color.parseColor("#26231E")
+                        )
+                        val textSubCol = safeResColor(
+                            context,
+                            if (isNight) android.R.color.system_neutral2_300 else android.R.color.system_neutral2_600,
+                            if (isNight) Color.parseColor("#ABA396") else Color.parseColor("#6E665E")
+                        )
+                        WidgetTheme(
+                            mode = "material_you",
+                            cardBgRes = if (isNight) R.drawable.widget_card_bg_dark else R.drawable.widget_card_bg_light,
+                            innerPanelRes = if (isNight) R.drawable.widget_inner_panel_dark else R.drawable.widget_inner_panel_light,
+                            rowBgRes = if (isNight) R.drawable.widget_row_bg_dark else R.drawable.widget_row_bg_light,
+                            accentBadgeRes = if (isNight) R.drawable.widget_accent_badge_dark else R.drawable.widget_accent_badge_light,
+                            peachBadgeRes = if (isNight) R.drawable.widget_peach_badge_dark else R.drawable.widget_peach_badge_light,
+                            urgentBadgeRes = if (isNight) R.drawable.widget_urgent_badge_dark else R.drawable.widget_urgent_badge_light,
+                            mutedBadgeRes = if (isNight) R.drawable.widget_muted_badge_dark else R.drawable.widget_muted_badge_light,
+                            dotRes = if (isNight) R.drawable.widget_dot_dark else R.drawable.widget_dot_light,
+                            appBgColor = surfaceBgCol,
+                            textPrimary = textMainCol,
+                            textMuted = textSubCol,
+                            accent = accentCol,
+                            accentBright = accentBrightCol,
+                            trackColor = trackCol,
+                            amberColor = if (isNight) Color.parseColor("#FBBF24") else Color.parseColor("#C27A14"),
+                            peachText = if (isNight) Color.parseColor("#FFD89C") else Color.parseColor("#7A4E00"),
+                            urgent = if (isNight) Color.parseColor("#F87171") else Color.parseColor("#B91C1C"),
+                            isLightAppearance = !isNight
+                        )
+                    } else {
+                        forMode(context, if (isNight) "dark" else "light")
+                    }
+                }
                 "evening" -> WidgetTheme(
                     mode = "evening",
                     cardBgRes = R.drawable.widget_card_bg_evening,

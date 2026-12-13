@@ -130,8 +130,8 @@ class NativeSplashOverlayView(
     fun startAnimation() {
         stopAnimation()
         hasStartedTimeline = true
-        timelineAnimator = ValueAnimator.ofFloat(0f, 1150f).apply {
-            duration = 1150L
+        timelineAnimator = ValueAnimator.ofFloat(0f, 1200f).apply {
+            duration = 1200L
             interpolator = DecelerateInterpolator(1.0f)
             addUpdateListener { anim ->
                 elapsedMs = anim.animatedValue as Float
@@ -188,18 +188,32 @@ class NativeSplashOverlayView(
         val originY = (h - lockupH) / 2f - 14f * density
 
         val baseP = 1f
-        val midP = if (hasStartedTimeline) progress(40f, 300f) else 1f
-        val topP = if (hasStartedTimeline) progress(130f, 300f) else 1f
-        val wordP = if (hasStartedTimeline) progress(90f, 340f) else 0f
-        val ooP = if (hasStartedTimeline) progress(190f, 340f) else 0f
+        val midP = if (hasStartedTimeline) progress(40f, 280f) else 1f
+        val topP = if (hasStartedTimeline) progress(120f, 280f) else 1f
+        val wordP = if (hasStartedTimeline) progress(85f, 320f) else 0f
+        val ooP = if (hasStartedTimeline) progress(175f, 320f) else 0f
 
-        val winkRatio = if (hasStartedTimeline && elapsedMs in 560f..900f) {
-            val wt = (elapsedMs - 560f) / 340f
-            val distFromMid = abs(wt - 0.5f) * 2f
-            0.14f + 0.86f * distFromMid * distFromMid
+        val winkRatio = if (hasStartedTimeline && elapsedMs in 440f..940f) {
+            val wt = (elapsedMs - 440f) / 500f
+            when {
+                wt < 0.28f -> {
+                    val p = wt / 0.28f
+                    1f - 0.94f * p * p
+                }
+                wt <= 0.64f -> 0.06f
+                wt < 0.86f -> {
+                    val p = (wt - 0.64f) / 0.22f
+                    0.06f + 1.02f * p
+                }
+                else -> {
+                    val p = (wt - 0.86f) / 0.14f
+                    1.08f - 0.08f * p
+                }
+            }
         } else {
             1f
         }
+        val winkIntensity = (1f - winkRatio.coerceIn(0f, 1f)).coerceIn(0f, 1f)
 
         canvas.save()
         canvas.translate(originX, originY)
@@ -212,16 +226,24 @@ class NativeSplashOverlayView(
         canvas.translate(14f, 18f)
         canvas.scale(0.86f, 0.86f)
 
-        // 1. Base smiling face bubble (sofort sichtbar ab Frame 0)
+        // 1. Base smiling face bubble (sofort sichtbar ab Frame 0, subtiler Wink-Bounce)
         if (baseP > 0f) {
             canvas.save()
+            if (winkIntensity > 0.01f) {
+                canvas.translate(128f, 162f + winkIntensity * 2.5f)
+                canvas.rotate(-1.4f * winkIntensity)
+                val bounceScale = 1f + 0.022f * winkIntensity
+                canvas.scale(bounceScale, 1f - 0.015f * winkIntensity)
+                canvas.translate(-128f, -162f)
+            }
             primaryPaint.alpha = 255
             cutoutPaint.alpha = 255
             canvas.drawPath(baseBodyPath, primaryPaint)
             canvas.drawCircle(96f, 134f, 13f, cutoutPaint)
 
-            val eyeRy = 13f * winkRatio
-            eyeRect.set(160f - 13f, 134f - eyeRy, 160f + 13f, 134f + eyeRy)
+            val eyeRy = (13f * winkRatio).coerceAtLeast(1.1f)
+            val eyeRx = 13f * (1f + 0.24f * winkIntensity)
+            eyeRect.set(160f - eyeRx, 134f - eyeRy, 160f + eyeRx, 134f + eyeRy)
             canvas.drawOval(eyeRect, cutoutPaint)
             canvas.drawPath(smilePath, cutoutPaint)
             canvas.restore()

@@ -389,12 +389,12 @@ class MainActivity : AppCompatActivity() {
             if (::webView.isInitialized && !isFinishing && !isDestroyed) {
                 webView.evaluateJavascript(revealJs, null)
             }
-        }, 65L)
+        }, 145L)
         overlay.animate()
             .alpha(0f)
-            .scaleX(1.035f)
-            .scaleY(1.035f)
-            .setDuration(240L)
+            .scaleX(1.03f)
+            .scaleY(1.03f)
+            .setDuration(185L)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
                 if (::webView.isInitialized && !isFinishing && !isDestroyed) {
@@ -569,6 +569,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setWidgetColorMode(mode: String) {
+            WidgetDataStore.saveColorMode(applicationContext, mode, refreshWidgets = true)
+        }
+
+        @JavascriptInterface
+        fun getWidgetColorMode(): String =
+            WidgetDataStore.getColorMode(applicationContext) ?: ""
+
+        @JavascriptInterface
         fun hasNativeNotifications(): Boolean = true
 
         @JavascriptInterface
@@ -677,7 +686,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "schooly_target_tab"
         const val EXTRA_PENDING_GRADE_KEY = "schooly_pending_grade_key"
-        private const val MIN_SPLASH_DURATION_MS = 1200L
-        private const val MAX_SPLASH_HOLD_MS = 4500L
+        private const val MIN_SPLASH_DURATION_MS = 1080L
+        private const val MAX_SPLASH_HOLD_MS = 4000L
     }
 }
