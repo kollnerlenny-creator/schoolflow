@@ -127,6 +127,7 @@
     <link rel="modulepreload" href="/src/sync-engine.js">
     <link rel="modulepreload" href="/src/pending-grades-engine.js">
     <link rel="modulepreload" href="/src/smart-features-engine.js">
+    <link rel="modulepreload" href="/src/hefter-engine.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js">
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js">
@@ -184,7 +185,7 @@
         });
 
         // Automatische Cache- & Service-Worker-Bereinigung bei neuem Build (ohne IndexedDB-Löschung, um onversionchange-Konflikte in anderen Tabs zu vermeiden)
-        const CURRENT_BUILD = 'schooly-v94';
+        const CURRENT_BUILD = 'schooly-v95';
         const isAiStudioPreviewHost = /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(window.location.hostname || '');
         if (isAiStudioPreviewHost) {
             if ('serviceWorker' in navigator) {
@@ -2461,12 +2462,12 @@
             background-color: #e4d4bc !important;
         }
         html.evening .modal-input,
-        html.evening input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.login-input),
+        html.evening input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.login-input):not(.hefter-tb-input),
         html.evening select,
-        html.evening textarea,
-        html.evening input:not(.login-input):focus,
+        html.evening textarea:not(.hefter-tb-input),
+        html.evening input:not(.login-input):not(.hefter-tb-input):focus,
         html.evening select:focus,
-        html.evening textarea:focus,
+        html.evening textarea:not(.hefter-tb-input):focus,
         html.evening .modal-input:focus {
             background-color: #f6ede0 !important;
             border-color: #cbb99e !important;
@@ -2602,6 +2603,7 @@
         html.dark .bg-white\/80,
         html.dark .bg-\[\#fbf8f3\],
         html.dark .bg-\[\#fffdf9\],
+        html.dark .bg-\[\#fffdf8\]:not(.hefter-paper-sheet):not(.hefter-paper-thumb),
         html.dark .bg-\[\#fdfbf7\] {
             background-color: var(--sf-surface) !important;
         }
@@ -2618,6 +2620,7 @@
         html.dark .bg-\[\#f5efe7\],
         html.dark .bg-\[\#f2ece2\],
         html.dark .bg-\[\#f4ece4\],
+        html.dark .bg-\[\#f4ece4\]\/70,
         html.dark .bg-\[\#f4ece4\]\/60,
         html.dark .bg-\[\#f4ece4\]\/50,
         html.dark .bg-\[\#f4ede4\],
@@ -2626,6 +2629,7 @@
         html.dark .bg-\[\#f0e6df\],
         html.dark .bg-\[\#efe8dc\],
         html.dark .bg-\[\#efe8dc\]\/80,
+        html.dark .bg-\[\#efe8dc\]\/70,
         html.dark .bg-\[\#efe7dc\],
         html.dark .bg-\[\#efe5dc\] {
             background-color: var(--sf-surface-2) !important;
@@ -2963,7 +2967,8 @@
         html.dark .glider-specular-top {
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
         }
-        html.dark .liquid-dock button.text-\[\#2d694c\] {
+        html.dark .liquid-dock button.text-\[\#2d694c\],
+        html.dark .hefter-switch-btn {
             color: var(--sf-green-bright) !important;
         }
         html.dark .liquid-dock button.text-\[\#6E665E\] {
@@ -2972,16 +2977,16 @@
 
         /* Inputs, Selects, Textareas & Datepicker */
         html.dark .modal-input,
-        html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.login-input),
+        html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.login-input):not(.hefter-tb-input),
         html.dark select,
-        html.dark textarea {
+        html.dark textarea:not(.hefter-tb-input) {
             background-color: var(--sf-input-bg) !important;
             border-color: var(--sf-border-strong) !important;
             color: var(--sf-text) !important;
         }
-        html.dark input:not(.login-input):focus,
+        html.dark input:not(.login-input):not(.hefter-tb-input):focus,
         html.dark select:focus,
-        html.dark textarea:focus,
+        html.dark textarea:not(.hefter-tb-input):focus,
         html.dark .modal-input:focus {
             background-color: var(--sf-input-focus) !important;
             border-color: var(--sf-green-text) !important;
@@ -3154,9 +3159,47 @@
             -webkit-user-select: none;
         }
         .hefter-paper-thumb {
+            background-color: #fffdf8;
             --hf-line: rgba(140, 128, 112, 0.24);
             --hf-line-strong: rgba(207, 101, 0, 0.36);
             --hf-dot: rgba(110, 102, 94, 0.36);
+        }
+        html.evening .hefter-paper-thumb {
+            background-color: #f6ecda !important;
+            --hf-line: rgba(116, 98, 76, 0.24);
+            --hf-line-strong: rgba(180, 92, 14, 0.38);
+            --hf-dot: rgba(116, 98, 76, 0.38);
+        }
+        html.dark .hefter-paper-thumb {
+            background-color: #161b18 !important;
+            --hf-line: rgba(255, 255, 255, 0.11);
+            --hf-line-strong: rgba(245, 150, 20, 0.42);
+            --hf-dot: rgba(255, 255, 255, 0.24);
+        }
+        html.dark.dim .hefter-paper-thumb {
+            background-color: #1c2432 !important;
+            --hf-line: rgba(203, 213, 225, 0.13);
+            --hf-line-strong: rgba(245, 150, 20, 0.45);
+            --hf-dot: rgba(203, 213, 225, 0.26);
+        }
+        .hefter-tb-input {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        .hefter-tb-input:not(.hefter-title-input) {
+            border-color: transparent !important;
+        }
+        html.dark .hefter-title-input {
+            color: var(--sf-text) !important;
+        }
+        html.evening .hefter-tb-selected {
+            background-color: rgba(246, 236, 218, 0.82) !important;
+        }
+        html.dark .hefter-tb-selected {
+            background-color: rgba(22, 27, 24, 0.78) !important;
+        }
+        html.dark .hefter-size-dot {
+            background-color: var(--sf-text) !important;
         }
         .hefter-paper-thumb.tpl-lined {
             background-image:
@@ -4059,31 +4102,6 @@
                         </button>
                     </div>
 
-                    <!-- Desktop Global Workspace Switcher (Nur wenn für Schüler/Admin freigeschaltet) -->
-                    <div v-if="hasHefterAccess" class="hidden lg:flex items-center justify-center shrink-0">
-                        <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-[258px]">
-                            <div class="liquid-glass-glider pointer-events-none"
-                                 :style="{
-                                     width: 'calc((100% - 8px) / 2)',
-                                     left: appWorkspace === 'hefter' ? 'calc(4px + ((100% - 8px) / 2))' : '4px'
-                                 }">
-                                <div class="glider-specular-top"></div>
-                            </div>
-                            <button type="button" @click="switchWorkspace('planner')"
-                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                                    :class="appWorkspace === 'planner' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
-                                <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>Planer &amp; Noten</span>
-                            </button>
-                            <button type="button" @click="switchWorkspace('hefter')"
-                                    class="relative z-10 flex-1 py-2 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                                    :class="appWorkspace === 'hefter' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
-                                <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>Hefter</span>
-                            </button>
-                        </nav>
-                    </div>
-
                     <!-- Right Actions: Aktionen, Steuerkapsel & Profil-Avatar sauber rechts verankert -->
                     <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <!-- Admin Panel Button (Für Admin/Entwickler) -->
@@ -4152,35 +4170,6 @@
                 </div>
                 </div>
             </header>
-
-            <!-- MOBILER / TAB-ÜBERGREIFENDER WORKSPACE SWITCHER (Planer & Noten <-> Hefter) -->
-            <div v-if="hasHefterAccess && appWorkspace === 'planner' && !isAdmin && !selectedSubject && !activeNotebook"
-                 class="mb-3.5 sm:mb-4 md:pl-28 md:pr-8 xl:pl-32 xl:pr-10 flex justify-center"
-                 :class="currentTab === 'home' ? 'lg:hidden' : ''">
-                <div class="max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full flex justify-center">
-                    <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-full max-w-[290px]">
-                        <div class="liquid-glass-glider pointer-events-none"
-                             :style="{
-                                 width: 'calc((100% - 8px) / 2)',
-                                 left: appWorkspace === 'hefter' ? 'calc(4px + ((100% - 8px) / 2))' : '4px'
-                             }">
-                            <div class="glider-specular-top"></div>
-                        </div>
-                        <button type="button" @click="switchWorkspace('planner')"
-                                class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                                :class="appWorkspace === 'planner' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
-                            <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span>Planer &amp; Noten</span>
-                        </button>
-                        <button type="button" @click="switchWorkspace('hefter')"
-                                class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                                :class="appWorkspace === 'hefter' ? 'text-[#2d694c] font-black' : 'text-[#6E665E] font-bold hover:text-[#1f1b16]'">
-                            <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span>Hefter</span>
-                        </button>
-                    </nav>
-                </div>
-            </div>
 
             <div :class="appWorkspace === 'planner' && !isAdmin ? 'md:pl-28 md:pr-8 xl:pl-32 xl:pr-10' : (activeNotebook ? 'md:px-4' : 'md:px-6 lg:px-10')">
                 <!-- MAIN INHALT -->
@@ -8244,10 +8233,9 @@
                     <!-- A. HEFTER REGAL / ÜBERSICHT -->
                     <div v-if="!activeNotebook" class="space-y-5 sm:space-y-6">
                         <!-- Top Workspace Bar -->
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                            <div class="flex items-center justify-between gap-3">
-                                <button type="button" @click="switchWorkspace('planner')"
-                                        class="schooly-header-capsule inline-flex items-center gap-2.5 h-12 px-4 rounded-full cursor-pointer active:scale-95 transition-transform">
+                        <div class="flex items-center justify-between gap-2.5 flex-wrap">
+                            <div class="flex items-center gap-2.5">
+                                <div class="schooly-header-capsule schooly-header-capsule-btn inline-flex items-center gap-2.5 h-11 sm:h-12 px-4 rounded-full select-none">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="28 22 200 212" aria-hidden="true" class="w-6 h-6 shrink-0">
                                         <path d="M 68 60 H 188 C 197.0 60, 204 67.0, 204 75.0 C 204 78.0, 201.5 80, 198 80 H 58 C 54.5 80, 52 78.0, 52 75.0 C 52 67.0, 59.0 60, 68 60 Z M 60 94 H 196 C 212.0 94, 224 106.0, 224 122 V 190 C 224 214.0, 206.0 230, 182 230 H 74 C 48.0 230, 32 214.0, 32 188 V 122 C 32 106.0, 44.0 94, 60 94 Z M 96 121 C 88.82 121, 83 126.82, 83 134 C 83 141.18, 88.82 147, 96 147 C 103.18 147, 109 141.18, 109 134 C 109 126.82, 103.18 121, 96 121 Z M 160 121 C 152.82 121, 147 126.82, 147 134 C 147 141.18, 152.82 147, 160 147 C 167.18 147, 173 141.18, 173 134 C 173 126.82, 167.18 121, 160 121 Z M 78 171 C 83 166, 91 167, 96 172 C 105 181, 117 185, 130 182 C 145 179, 159 173, 170 165 C 175 161, 183 162, 187 167 C 191 172, 189 179, 183 184 C 167 197, 148 206, 125 208 C 103 210, 86 201, 76 188 C 72 183, 73 176, 78 171 Z"
                                               :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#ffffff' : '#21543a'" fill-rule="evenodd" />
@@ -8255,54 +8243,29 @@
                                               :fill="(colorMode === 'dark' || colorMode === 'dim') ? '#f59614' : '#cf6500'" />
                                     </svg>
                                     <span class="font-['Epilogue'] font-black text-sm tracking-tight">Hefter</span>
-                                </button>
-
-                                <div class="flex md:hidden items-center gap-2">
-                                    <button type="button" @click="toggleDarkMode" aria-label="Darstellungsmodus wechseln"
-                                            class="schooly-header-capsule w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
-                                        <i data-lucide="sun-moon" class="w-4 h-4"></i>
-                                    </button>
-                                    <button type="button" @click="openNewNotebookModal()"
-                                            class="h-11 px-4 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95">
-                                        <i data-lucide="plus" class="w-4 h-4"></i>
-                                        <span>Neues Blatt</span>
-                                    </button>
                                 </div>
-                            </div>
 
-                            <!-- Global Workspace Switcher -->
-                            <nav aria-label="Arbeitsbereich wechseln" class="liquid-dock relative p-1 flex items-center rounded-full select-none shadow-xs w-full max-w-[300px] mx-auto md:mx-0">
-                                <div class="liquid-glass-glider pointer-events-none"
-                                     :style="{
-                                         width: 'calc((100% - 8px) / 2)',
-                                         left: 'calc(4px + ((100% - 8px) / 2))'
-                                     }">
-                                    <div class="glider-specular-top"></div>
-                                </div>
                                 <button type="button" @click="switchWorkspace('planner')"
-                                        class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs text-[#6E665E] hover:text-[#1f1b16] font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                                    <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
+                                        title="Zurück zu Planer & Noten wechseln"
+                                        class="schooly-header-capsule schooly-header-capsule-btn h-11 sm:h-12 px-3.5 sm:px-4 rounded-full font-black text-xs flex items-center gap-2 cursor-pointer active:scale-95 transition-all shrink-0">
+                                    <i data-lucide="layout-grid" class="w-4 h-4 text-[#2d694c] hefter-switch-btn shrink-0"></i>
                                     <span>{{ isAdmin ? 'Admin Console' : 'Planer & Noten' }}</span>
                                 </button>
-                                <button type="button" @click="switchWorkspace('hefter')"
-                                        class="relative z-10 flex-1 min-h-[40px] py-1.5 px-3 rounded-full text-xs text-[#2d694c] font-black flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                                    <i data-lucide="notebook-pen" class="w-3.5 h-3.5 shrink-0"></i>
-                                    <span>Hefter</span>
-                                </button>
-                            </nav>
+                            </div>
 
-                            <div class="hidden md:flex items-center gap-2.5 shrink-0">
-                                <span class="text-xs font-bold text-[#6E665E] px-3 py-1.5 rounded-full bg-[#efe8dc]/70 border border-[#ded5c7]/60">
+                            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                                <span class="hidden lg:inline-block text-xs font-bold text-[#6E665E] px-3 py-1.5 rounded-full bg-[#efe8dc]/70 border border-[#ded5c7]/60">
                                     {{ hefterSyncStatusText }}
                                 </span>
                                 <button type="button" @click="toggleDarkMode" aria-label="Darstellungsmodus wechseln"
-                                        class="schooly-header-capsule w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
+                                        class="schooly-header-capsule schooly-header-capsule-btn w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95">
                                     <i data-lucide="sun-moon" class="w-4 h-4"></i>
                                 </button>
                                 <button type="button" @click="openNewNotebookModal()"
-                                        class="h-11 px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer active:scale-95 transition-all">
+                                        class="h-11 px-4 sm:px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-1.5 sm:gap-2 shadow-sm cursor-pointer active:scale-95 transition-all">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
-                                    <span>Neues Kombiblatt</span>
+                                    <span class="sm:hidden">Neues Blatt</span>
+                                    <span class="hidden sm:inline">Neues Kombiblatt</span>
                                 </button>
                             </div>
                         </div>
@@ -8438,7 +8401,7 @@
                                 </button>
                                 <input type="text" v-model="activeNotebook.title" @blur="commitActiveNotebookTitle" @keyup.enter="$event.target.blur()"
                                        maxlength="90" aria-label="Titel des Blatts"
-                                       class="min-w-[110px] flex-1 bg-transparent font-['Epilogue'] font-black text-sm sm:text-base text-[#1f1b16] outline-none border-b border-transparent focus:border-[#2d694c] py-1 px-1 truncate" />
+                                       class="hefter-tb-input hefter-title-input min-w-[110px] flex-1 bg-transparent font-['Epilogue'] font-black text-sm sm:text-base text-[#1f1b16] outline-none border-b border-transparent focus:border-[#2d694c] py-1 px-1 truncate" />
                             </div>
 
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -8522,7 +8485,7 @@
                                                  @pointerdown.stop="onTextBoxPointerDown(page, tb, $event)"
                                                  class="hefter-textbox absolute rounded-xl transition-shadow"
                                                  :class="[
-                                                     hefterSelectedTextBoxId === tb.id ? 'ring-2 ring-[#2d694c] bg-[#fffdf8]/75 dark:bg-[#161b18]/75 shadow-sm z-20' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-10',
+                                                     hefterSelectedTextBoxId === tb.id ? 'hefter-tb-selected ring-2 ring-[#2d694c] bg-[#fffdf8]/75 shadow-sm z-20' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-10',
                                                      (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                  ]"
                                                  :style="{
@@ -8561,7 +8524,7 @@
                                                           @input="onTextBoxChanged(page, tb, $event)"
                                                           placeholder="Hier tippen..."
                                                           rows="2"
-                                                          class="w-full h-full bg-transparent outline-none resize-none px-3 py-2 leading-snug font-sans"
+                                                          class="hefter-tb-input w-full h-full bg-transparent outline-none resize-none px-3 py-2 leading-snug font-sans"
                                                           :class="tb.bold ? 'font-bold' : 'font-medium'"
                                                           :style="{
                                                               fontSize: (tb.fontSize || 22) + 'px',
@@ -8578,7 +8541,7 @@
                                                         </button>
                                                         <input type="text" v-model="item.text" @input="onChecklistChanged(page, tb)"
                                                                placeholder="Aufgabe / Punkt..."
-                                                               class="flex-1 bg-transparent outline-none py-0.5 leading-snug"
+                                                               class="hefter-tb-input flex-1 bg-transparent outline-none py-0.5 leading-snug"
                                                                :class="[item.done ? 'line-through opacity-55' : '', tb.bold ? 'font-bold' : 'font-medium']"
                                                                :style="{ fontSize: (tb.fontSize || 22) + 'px', color: resolveHefterTextColor(tb) }" />
                                                         <button type="button" @click.stop="removeChecklistRow(page, tb, iIdx)" aria-label="Punkt entfernen"
@@ -8677,6 +8640,16 @@
                 </div>
             </div>
 
+            <!-- MOBILE HEFTER SWITCH BUTTON (Bottom-Left in der Daumenzone, nur wenn freigeschaltet) -->
+            <div v-if="hasHefterAccess && appWorkspace === 'planner' && !isAdmin && user && !isOnboarding && !selectedSubject && !isAnyModalOpen"
+                 class="md:hidden fixed left-4 z-40 pointer-events-auto" style="bottom: calc(6.75rem + env(safe-area-inset-bottom));">
+                <button type="button" @click="switchWorkspace('hefter')" title="Zum Digitalen Hefter wechseln" aria-label="Zum Digitalen Hefter wechseln"
+                        class="liquid-dock hefter-switch-btn h-12 px-4 rounded-full border border-[#ded3c2]/80 text-[#2d694c] font-black text-xs shadow-[0_14px_30px_-4px_rgba(31,27,22,0.18)] flex items-center gap-2 active:scale-95 transition-all cursor-pointer">
+                    <i data-lucide="notebook-pen" class="w-4 h-4 shrink-0"></i>
+                    <span>Hefter</span>
+                </button>
+            </div>
+
             <!-- MOBILE FLOATING ACTION BUTTON (+ SCHNELL HINZUFÜGEN) -->
             <div v-if="appWorkspace === 'planner' && !isAdmin && user && !isOnboarding && !selectedSubject && !isQuickAddModalOpen && !isGradeModalOpen && !isTaskModalOpen && !isSubjectModalOpen && !isReportCardModalOpen && !isAppSettingsModalOpen && !isNotificationsOpen && !isFriendsOpen && !isDatePickerOpen && !isBulkImportOpen && !isPdfExportModalOpen && !isAvatarModalOpen && !isWeeklyRecapOpen && !isAdminModalOpen"
                  class="md:hidden fixed right-4 z-40 pointer-events-auto" style="bottom: calc(6.75rem + env(safe-area-inset-bottom));">
@@ -8737,6 +8710,12 @@
                         <span class="text-[10px] tracking-tight whitespace-nowrap transition-all duration-200" :class="activeNavIndex === 4 ? 'font-black' : 'font-semibold'">ABI</span>
                     </button>
                 </nav>
+                <button v-if="hasHefterAccess" type="button" @click="switchWorkspace('hefter')"
+                        title="Zum Digitalen Hefter wechseln" aria-label="Zum Digitalen Hefter wechseln"
+                        class="liquid-dock hefter-switch-btn w-[84px] py-3 px-2 rounded-full flex flex-col items-center justify-center gap-1 text-[#2d694c] hover:scale-105 active:scale-95 transition-all cursor-pointer shadow-[0_14px_34px_-6px_rgba(31,27,22,0.16)]">
+                    <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+                    <span class="text-[10px] font-black tracking-tight">Hefter</span>
+                </button>
             </aside>
 
             <!-- FLOATING KOMBIBLATT TOOL DOCK (Nur im geöffneten Blatt sichtbar, Daumenzone) -->
@@ -8773,7 +8752,7 @@
                                     aria-label="Strichstärke"
                                     class="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-colors"
                                     :class="(hefterTool === 'highlighter' ? hefterHighlighterSize === sz : hefterPenSize === sz) ? 'bg-[#2d694c]/18' : 'hover:bg-black/5'">
-                                <span class="rounded-full bg-[#1f1b16]"
+                                <span class="hefter-size-dot rounded-full bg-[#1f1b16]"
                                       :style="{
                                           width: (hefterTool === 'highlighter' ? Math.round(sz * 0.45) : Math.round(sz * 2)) + 'px',
                                           height: (hefterTool === 'highlighter' ? Math.round(sz * 0.45) : Math.round(sz * 2)) + 'px'
@@ -11351,6 +11330,7 @@
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
         import { toLocalYmd, addDaysToYmd, parseQuickCaptureInput, getTimeOfDayFocusMode, getTomorrowSchoolPreview, suggestTimetableContext, buildExamPrepSubtasks, computeSubjectTrend, getDeadlineUrgency, evaluateAbiturSafeCheck, parseTimetableImportText, applyPrivacyToFriendSubjects, calculateSubjectGoal } from "/src/smart-features-engine.js";
+        import { HEFTER_PAPER_TEMPLATES, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, createHefterFolder, createNotePage, createNotebookDoc, getPerfectInkPath, hitTestStroke, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore } from "/src/hefter-engine.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -13099,6 +13079,10 @@
                 let unsubscribeSentRequests = null;
                 let unsubscribeDeclinedRequests = null;
                 let unsubscribeNotifications = null;
+                let unsubscribeHefterAccess = null;
+                let unsubscribeHefterFolders = null;
+                let unsubscribeHefterNotebooks = null;
+                let activeHefterDataUid = null;
                 let activeMembersListenerUid = null;
                 let activeFriendsListenerUid = null;
                 let notificationsInitialLoadedUid = null;
@@ -13128,7 +13112,7 @@
                     firestoreQueueBroken = true;
                     firestoreQueueBrokenAt = Date.now();
                     window.__firestoreQueueBroken = true;
-                    ['config', 'examScores', 'subjects', 'tasks', 'members', 'friends', 'sentRequests', 'declinedRequests', 'notifications'].forEach(clearListenerRetry);
+                    ['config', 'examScores', 'subjects', 'tasks', 'members', 'friends', 'sentRequests', 'declinedRequests', 'notifications', 'hefterAccess', 'hefterFolders', 'hefterNotebooks'].forEach(clearListenerRetry);
                 };
                 const tryRecoverFirestoreQueue = () => {
                     if (!firestoreQueueBroken && !window.__firestoreQueueBroken) return true;
@@ -13141,7 +13125,7 @@
                 window.__onFirestoreAssertionCrash = markFirestoreQueueBroken;
 
                 const unsubscribeAllListeners = () => {
-                    ['config', 'examScores', 'subjects', 'tasks', 'members', 'friends', 'sentRequests', 'declinedRequests', 'notifications'].forEach(clearListenerRetry);
+                    ['config', 'examScores', 'subjects', 'tasks', 'members', 'friends', 'sentRequests', 'declinedRequests', 'notifications', 'hefterAccess', 'hefterFolders', 'hefterNotebooks'].forEach(clearListenerRetry);
                     listenerRetryCounts.clear();
                     safeUnsubscribe(unsubscribeAppConfig); unsubscribeAppConfig = null;
                     if (typeof activeConfigListenerUid !== 'undefined') activeConfigListenerUid = null;
@@ -13162,6 +13146,10 @@
                     safeUnsubscribe(unsubscribeSentRequests); unsubscribeSentRequests = null;
                     safeUnsubscribe(unsubscribeDeclinedRequests); unsubscribeDeclinedRequests = null;
                     safeUnsubscribe(unsubscribeNotifications); unsubscribeNotifications = null;
+                    safeUnsubscribe(unsubscribeHefterAccess); unsubscribeHefterAccess = null;
+                    safeUnsubscribe(unsubscribeHefterFolders); unsubscribeHefterFolders = null;
+                    safeUnsubscribe(unsubscribeHefterNotebooks); unsubscribeHefterNotebooks = null;
+                    activeHefterDataUid = null;
                     activeFriendsListenerUid = null;
                     notificationsInitialLoadedUid = null;
                     seenNotificationIds.clear();
@@ -15443,6 +15431,10 @@
                     listenToSubjects(uid, { force });
                     listenToTasks(uid, { force });
                     listenToExamScores(uid, { force });
+                    listenToHefterAccess({ force });
+                    if (hasHefterAccess.value || activeHefterDataUid === uid || appWorkspace.value === 'hefter') {
+                        initHefterDataForUid(uid, { force });
+                    }
                     if (force || !unsubscribeAllMembers || activeMembersListenerUid !== uid) {
                         loadAllMembers(uid, { force });
                     }
@@ -15531,6 +15523,7 @@
                             const shouldForceListeners = force && (Date.now() - lastListenerRefreshAt > 3000);
                             ensureLiveListeners(uid, { force: shouldForceListeners });
                             await flushPendingUserOps(uid, { forceReset: force });
+                            await flushHefterPendingOps(uid);
                             await syncAllUserDataFromServer(uid, { force });
                             refreshSocialData({ quiet: true });
                             loadApkAnnouncement().catch(() => {});
@@ -15540,6 +15533,10 @@
                     document.addEventListener('visibilitychange', () => {
                         if (document.hidden) {
                             lastHiddenAt = Date.now();
+                            const uid = user.value?.uid || auth?.currentUser?.uid;
+                            if (uid && navigator.onLine !== false) {
+                                flushHefterPendingOps(uid).catch(() => {});
+                            }
                         } else {
                             const hiddenDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
                             const uid = user.value?.uid || auth?.currentUser?.uid;
@@ -15567,6 +15564,9 @@
                         const uid = user.value?.uid || auth?.currentUser?.uid;
                         if (uid && navigator.onLine !== false && readPendingOps(uid).length > 0) {
                             flushPendingUserOps(uid);
+                        }
+                        if (uid && navigator.onLine !== false) {
+                            flushHefterPendingOps(uid).catch(() => {});
                         }
                     });
                     // Synchronisation zwischen mehreren Fenstern/Tabs desselben Geräts
@@ -15706,6 +15706,9 @@
                             try { await auth?.currentUser?.getIdToken(false); } catch (_) {}
                         }
                         await handleAppResumeSync(true);
+                        if (uid) {
+                            flushHefterPendingOps(uid).catch(() => {});
+                        }
                         if (uid && readPendingOps(uid).length > 0) {
                             schedulePendingOpsRetry(uid, 900);
                         }
@@ -15867,6 +15870,8 @@
                             fetchInviteCodes();
                             fetchAdminMembers();
                             loadApkAnnouncement().catch(() => {});
+                            loadHefterAccessConfig().catch(() => {});
+                            listenToHefterAccess();
                             return;
                         }
 
@@ -15927,6 +15932,7 @@
                         // Direkter Server-Abgleich beim App-Start / Login (flusht Outbox zuerst und merged sauber)
                         syncAllUserDataFromServer(uid, { force: true, checkOnboarding: true });
                         loadApkAnnouncement().catch(() => {});
+                        loadHefterAccessConfig().catch(() => {});
                         if (examRemindersEnabled.value && 'Notification' in window && Notification.permission === 'granted') {
                             registerOrRefreshPushToken({ interactive: false }).catch(() => {});
                         }
@@ -16635,6 +16641,7 @@
                         }
                         ensureLiveListeners(uid, { force: true });
                         const res = await flushPendingUserOps(uid, { forceReset: true });
+                        await flushHefterPendingOps(uid);
                         await syncAllUserDataFromServer(uid, { force: true });
                         refreshSocialData({ quiet: true });
                         if ((res?.remaining || 0) === 0 && readPendingOps(uid).length === 0) {
@@ -17526,7 +17533,10 @@
                         'isAvatarModalOpen': ['isAvatarModalOpen'],
                         'isInstallGuideModalOpen': ['isInstallGuideModalOpen'],
                         'isWeeklyRecapOpen': ['isWeeklyRecapOpen'],
-                        'isAdminModalOpen': ['isAdminModalOpen']
+                        'isAdminModalOpen': ['isAdminModalOpen'],
+                        'isNewNotebookModalOpen': ['isNewNotebookModalOpen'],
+                        'isNewFolderModalOpen': ['isNewFolderModalOpen'],
+                        'pendingDeleteNotebook': ['pendingDeleteNotebook']
                     };
                     const stateRefs = {
                         'isSubjectModalOpen': isSubjectModalOpen,
@@ -17544,7 +17554,10 @@
                         'isAvatarModalOpen': isAvatarModalOpen,
                         'isInstallGuideModalOpen': isInstallGuideModalOpen,
                         'isWeeklyRecapOpen': isWeeklyRecapOpen,
-                        'isAdminModalOpen': isAdminModalOpen
+                        'isAdminModalOpen': isAdminModalOpen,
+                        'isNewNotebookModalOpen': isNewNotebookModalOpen,
+                        'isNewFolderModalOpen': isNewFolderModalOpen,
+                        'pendingDeleteNotebook': pendingDeleteNotebook
                     };
                     const keysToClose = keyMap[modalKey] || [modalKey];
 
@@ -18123,6 +18136,7 @@
                 const handleLogout = async () => {
                     serverAdminVerified.value = false;
                     unsubscribeAllListeners();
+                    resetHefterSessionState();
                     selectedSubject.value = null;
                     subjects.value = [];
                     tasks.value = [];
@@ -23322,6 +23336,1414 @@
                     setTimeout(() => { adminInviteMsg.value = ''; }, 3000);
                 };
 
+                // ── DIGITALER HEFTER & KOMBIBLATT (PHASE 1: OFFLINE-FIRST + ROLLOUT) ──
+                const hefterLocalStore = createHefterLocalStore('schooly_hefter_v1');
+                const appWorkspace = ref('planner');
+                const hefterAdminPreviewActive = ref(false);
+                const hefterAccessConfig = ref(normalizeHefterAccessConfig((() => {
+                    try {
+                        const raw = localStorage.getItem('sf_hefter_access_config');
+                        return raw ? JSON.parse(raw) : null;
+                    } catch (_) { return null; }
+                })()));
+                const hefterAccessSaving = ref(false);
+                const hefterAccessMsg = ref('');
+
+                const hasHefterAccess = computed(() => {
+                    const uid = user.value?.uid || '';
+                    if (!uid) return false;
+                    if (isAdmin.value && hefterAdminPreviewActive.value) return true;
+                    return resolveHefterAccess(hefterAccessConfig.value, { uid });
+                });
+
+                const hefterAccessStatusLabel = computed(() => {
+                    const mode = hefterAccessConfig.value?.mode || 'none';
+                    if (mode === 'all') return 'Alle Schüler aktiv';
+                    if (mode === 'selected') {
+                        const cnt = (hefterAccessConfig.value?.enabledUids || []).length;
+                        return `${cnt} Ausgewählte`;
+                    }
+                    return 'Deaktiviert';
+                });
+
+                const hefterAccessModeIndex = computed(() => {
+                    const mode = hefterAccessConfig.value?.mode || 'none';
+                    if (mode === 'selected') return 1;
+                    if (mode === 'all') return 2;
+                    return 0;
+                });
+
+                const isUidHefterEnabled = (uid) => {
+                    if (!uid) return false;
+                    return resolveHefterAccess(hefterAccessConfig.value, { uid: String(uid) });
+                };
+
+                const persistHefterAccessConfigLocal = (cfg) => {
+                    const norm = normalizeHefterAccessConfig(cfg);
+                    hefterAccessConfig.value = norm;
+                    try { localStorage.setItem('sf_hefter_access_config', JSON.stringify(norm)); } catch (_) {}
+                    return norm;
+                };
+
+                const loadHefterAccessConfig = async () => {
+                    try {
+                        const { getDoc: gDoc, doc: docFn } = window.__firestoreModule || {};
+                        if (!gDoc || !docFn || !auth?.currentUser) return null;
+                        const snap = await gDoc(docFn(db, 'inviteCodes', 'SYSTEM_HEFTER_ACCESS'));
+                        if (snap && snap.exists()) {
+                            return persistHefterAccessConfigLocal(snap.data());
+                        }
+                        return persistHefterAccessConfigLocal({ mode: 'none', enabledUids: [] });
+                    } catch (_) {
+                        return null;
+                    }
+                };
+
+                const listenToHefterAccess = ({ force = false } = {}) => {
+                    if (unsubscribeHefterAccess && !force) return;
+                    safeUnsubscribe(unsubscribeHefterAccess);
+                    unsubscribeHefterAccess = null;
+                    const { onSnapshot: onSnap, doc: docFn } = window.__firestoreModule || {};
+                    if (!onSnap || !docFn || !auth?.currentUser) return;
+                    try {
+                        unsubscribeHefterAccess = onSnap(
+                            docFn(db, 'inviteCodes', 'SYSTEM_HEFTER_ACCESS'),
+                            (snap) => {
+                                if (snap && snap.exists()) {
+                                    persistHefterAccessConfigLocal(snap.data());
+                                } else {
+                                    persistHefterAccessConfigLocal({ mode: 'none', enabledUids: [] });
+                                }
+                            },
+                            (err) => {
+                                if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
+                            }
+                        );
+                    } catch (_) {}
+                };
+
+                const saveHefterAccessConfig = async ({ mode, enabledUids }) => {
+                    if (!auth?.currentUser || !isAdmin.value) return false;
+                    hefterAccessSaving.value = true;
+                    hefterAccessMsg.value = '';
+                    const cleanMode = ['none', 'selected', 'all'].includes(mode) ? mode : 'none';
+                    const cleanUids = Array.from(new Set((enabledUids || []).map((u) => String(u || '').trim()).filter(Boolean)));
+                    const payload = {
+                        mode: cleanMode,
+                        enabledUids: cleanUids,
+                        updatedAt: new Date().toISOString(),
+                        updatedByUid: auth.currentUser.uid
+                    };
+                    persistHefterAccessConfigLocal(payload);
+                    let saved = false;
+                    try {
+                        const apiRes = await callAdminServerApi('admin_set_hefter_access', { mode: cleanMode, enabledUids: cleanUids });
+                        if (apiRes.ok) {
+                            saved = true;
+                            if (apiRes.data?.config) persistHefterAccessConfigLocal(apiRes.data.config);
+                        } else if (apiRes.status !== 401 && apiRes.status !== 403) {
+                            const { doc: d, setDoc: sd } = window.__firestoreModule || {};
+                            if (sd && d) {
+                                await sd(d(db, 'inviteCodes', 'SYSTEM_HEFTER_ACCESS'), payload);
+                                saved = true;
+                            }
+                        } else {
+                            hefterAccessMsg.value = apiRes.message || 'Keine Admin-Berechtigung.';
+                        }
+                    } catch (_) {
+                        try {
+                            const { doc: d, setDoc: sd } = window.__firestoreModule || {};
+                            if (sd && d) {
+                                await sd(d(db, 'inviteCodes', 'SYSTEM_HEFTER_ACCESS'), payload);
+                                saved = true;
+                            }
+                        } catch (fsErr) {
+                            hefterAccessMsg.value = buildAdminPermissionHint('Freischaltung konnte nicht gespeichert werden.');
+                        }
+                    } finally {
+                        hefterAccessSaving.value = false;
+                    }
+                    if (saved) {
+                        hefterAccessMsg.value = cleanMode === 'all'
+                            ? 'Hefter für alle Schüler freigeschaltet ✓'
+                            : (cleanMode === 'selected'
+                                ? `Hefter für ${cleanUids.length} ausgewählte(n) Nutzer aktiv ✓`
+                                : 'Hefter-Zugang für Schüler deaktiviert.');
+                        setTimeout(() => { hefterAccessMsg.value = ''; }, 3500);
+                    }
+                    return saved;
+                };
+
+                const setHefterAccessMode = async (mode) => {
+                    await saveHefterAccessConfig({
+                        mode,
+                        enabledUids: hefterAccessConfig.value?.enabledUids || []
+                    });
+                };
+
+                const toggleUserHefterAccess = async (member) => {
+                    const targetUid = String(member?.uid || '').trim();
+                    if (!targetUid) return;
+                    const curr = normalizeHefterAccessConfig(hefterAccessConfig.value);
+                    let nextMode = curr.mode;
+                    const uidSet = new Set(curr.enabledUids || []);
+
+                    if (curr.mode === 'all') {
+                        const allMemberUids = (adminMembersList.value || [])
+                            .map((m) => String(m?.uid || '').trim())
+                            .filter(Boolean);
+                        for (const u of allMemberUids) uidSet.add(u);
+                        uidSet.delete(targetUid);
+                        nextMode = 'selected';
+                    } else if (uidSet.has(targetUid)) {
+                        uidSet.delete(targetUid);
+                        if (curr.mode === 'none') nextMode = 'selected';
+                    } else {
+                        uidSet.add(targetUid);
+                        if (curr.mode === 'none') nextMode = 'selected';
+                    }
+                    await saveHefterAccessConfig({
+                        mode: nextMode,
+                        enabledUids: Array.from(uidSet)
+                    });
+                };
+
+                const hefterFolders = ref([]);
+                const hefterNotebooks = ref([]);
+                const hefterSelectedSubjectId = ref('__all__');
+                const hefterSelectedFolderId = ref('all');
+                const hefterSearchQuery = ref('');
+                const activeNotebook = ref(null);
+                const hefterTool = ref('pen');
+                const hefterPenColorId = ref('ink');
+                const hefterPenSize = ref(4.4);
+                const hefterHighlighterColor = ref('#facc15');
+                const hefterHighlighterSize = ref(24);
+                const hefterPenOnlyMode = ref(false);
+                const hefterZoom = ref(0.85);
+                const hefterScrollViewport = ref(null);
+                const hefterUndoStack = ref([]);
+                const hefterRedoStack = ref([]);
+                const hefterLiveStroke = ref(null);
+                const hefterSelectedTextBoxId = ref('');
+                const hefterSyncState = ref('synced'); // 'synced' | 'pending' | 'syncing' | 'offline'
+
+                const isNewNotebookModalOpen = ref(false);
+                const newNotebookForm = ref({
+                    title: '',
+                    subjectId: '__general__',
+                    folderId: '',
+                    paperTemplate: 'lined'
+                });
+                const isNewFolderModalOpen = ref(false);
+                const newFolderForm = ref({
+                    name: '',
+                    color: '#2d694c'
+                });
+                const pendingDeleteNotebook = ref(null);
+
+                const hefterPendingCloudOps = new Map(); // key `${kind}:${docId}` -> { kind, op, docId, updatedAt }
+                const hefterNotebookSyncTimers = new Map();
+                const hefterWriteChains = new Map();
+                let hefterUserAdjustedZoom = false;
+
+                const hefterSyncStatusText = computed(() => {
+                    if (!isOnline.value) return 'Offline gesichert ✓';
+                    if (hefterSyncState.value === 'syncing') return 'Synchronisiere...';
+                    if (hefterSyncState.value === 'pending') return 'Lokal gesichert · Warte auf Sync';
+                    return 'Lokal & Cloud aktuell ✓';
+                });
+
+                const queueIdbWrite = (uid, key, value) => {
+                    const fullKey = `${key}:${uid}`;
+                    const prev = hefterWriteChains.get(fullKey) || Promise.resolve();
+                    const next = prev.then(() => hefterLocalStore.setJson(fullKey, value)).catch(() => false);
+                    hefterWriteChains.set(fullKey, next);
+                    return next;
+                };
+
+                const computeStrokeSvgPath = (st) => {
+                    if (!st || !Array.isArray(st.points) || st.points.length === 0) return '';
+                    return getPerfectInkPath(st.points, {
+                        tool: st.tool === 'highlighter' ? 'highlighter' : 'pen',
+                        size: Number(st.width) || (st.tool === 'highlighter' ? 24 : 4.4),
+                        simulatePressure: Boolean(st.simulatePressure)
+                    });
+                };
+
+                const normalizeNotebookForLocal = (raw) => {
+                    if (!raw || !raw.id) return null;
+                    const pages = Array.isArray(raw.pages) && raw.pages.length > 0
+                        ? raw.pages.map((p, idx) => ({
+                            id: p.id || generateHefterId('pg'),
+                            pageIndex: Number.isFinite(Number(p.pageIndex)) ? Number(p.pageIndex) : idx,
+                            template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === p.template) ? p.template : (raw.paperTemplate || 'lined'),
+                            backgroundType: p.backgroundType || 'paper',
+                            backgroundAssetId: p.backgroundAssetId || null,
+                            width: Number(p.width) || A4_PAGE_WIDTH,
+                            height: Number(p.height) || A4_PAGE_HEIGHT,
+                            strokes: Array.isArray(p.strokes)
+                                ? p.strokes.map((st) => ({
+                                    ...st,
+                                    points: Array.isArray(st.points) ? st.points : [],
+                                    pathData: st.pathData || computeStrokeSvgPath(st)
+                                }))
+                                : [],
+                            textBoxes: Array.isArray(p.textBoxes)
+                                ? p.textBoxes.map((tb) => ({
+                                    ...tb,
+                                    items: Array.isArray(tb.items) ? tb.items : []
+                                }))
+                                : [],
+                            deletedStrokeIds: Array.isArray(p.deletedStrokeIds) ? p.deletedStrokeIds : [],
+                            deletedTextBoxIds: Array.isArray(p.deletedTextBoxIds) ? p.deletedTextBoxIds : [],
+                            updatedAt: Number(p.updatedAt) || Number(raw.updatedAt) || Date.now()
+                        })).sort((a, b) => (a.pageIndex || 0) - (b.pageIndex || 0))
+                        : [createNotePage({ pageIndex: 0, template: raw.paperTemplate || 'lined' })];
+
+                    return {
+                        ...raw,
+                        subjectId: String(raw.subjectId || '__general__'),
+                        folderId: String(raw.folderId || ''),
+                        halfYear: String(raw.halfYear || ''),
+                        title: String(raw.title || 'Unbenanntes Blatt'),
+                        paperTemplate: HEFTER_PAPER_TEMPLATES.some((t) => t.id === raw.paperTemplate) ? raw.paperTemplate : 'lined',
+                        pages,
+                        deleted: Boolean(raw.deleted),
+                        createdAt: Number(raw.createdAt) || Date.now(),
+                        updatedAt: Number(raw.updatedAt) || Date.now()
+                    };
+                };
+
+                const serializeNotebookForCloud = (docItem) => {
+                    const clean = normalizeNotebookForLocal(docItem);
+                    if (!clean) return null;
+                    return sanitizeFirestoreValue({
+                        ...clean,
+                        pages: (clean.pages || []).map((p) => ({
+                            ...p,
+                            strokes: (p.strokes || []).map((st) => {
+                                const { pathData, ...rest } = st;
+                                return {
+                                    ...rest,
+                                    points: (rest.points || []).map((pt) => [
+                                        Math.round((Number(pt[0]) || 0) * 10) / 10,
+                                        Math.round((Number(pt[1]) || 0) * 10) / 10,
+                                        Math.round((Number(pt[2]) || 0.5) * 100) / 100
+                                    ])
+                                };
+                            })
+                        }))
+                    });
+                };
+
+                const resolveHefterInkColor = (st) => {
+                    if (!st) return '#1f1b16';
+                    if (st.tool === 'highlighter') return st.color || '#facc15';
+                    const isDarkLike = colorMode.value === 'dark' || colorMode.value === 'dim';
+                    const entry = HEFTER_PEN_COLORS.find((c) => c.id === st.colorId);
+                    if (entry) return isDarkLike ? entry.dark : entry.light;
+                    return st.color || (isDarkLike ? '#f5efe6' : '#1f1b16');
+                };
+
+                const resolveHefterTextColor = (tb) => {
+                    const isDarkLike = colorMode.value === 'dark' || colorMode.value === 'dim';
+                    const entry = HEFTER_PEN_COLORS.find((c) => c.id === (tb?.colorId || 'ink'));
+                    if (entry) return isDarkLike ? entry.dark : entry.light;
+                    return isDarkLike ? '#f5efe6' : '#1f1b16';
+                };
+
+                const persistHefterPendingOpsLocal = async (uid) => {
+                    if (!uid) return;
+                    const arr = Array.from(hefterPendingCloudOps.values());
+                    await queueIdbWrite(uid, 'hefter_ops', arr);
+                };
+
+                const enqueueHefterOp = (uid, kind, op, docId, updatedAt = Date.now()) => {
+                    if (!uid || !docId) return;
+                    hefterPendingCloudOps.set(`${kind}:${docId}`, { kind, op, docId, updatedAt });
+                    hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
+                    persistHefterPendingOpsLocal(uid);
+                };
+
+                const persistFoldersLocal = (uid, list = hefterFolders.value) => {
+                    if (!uid) return;
+                    queueIdbWrite(uid, 'hefter_folders', list);
+                };
+
+                const persistNotebooksLocal = (uid, list = hefterNotebooks.value) => {
+                    if (!uid) return;
+                    queueIdbWrite(uid, 'hefter_notebooks', list);
+                };
+
+                const pushSingleHefterItemToCloud = async (uid, kind, docId) => {
+                    if (!uid || !docId || navigator.onLine === false) return false;
+                    if (!auth?.currentUser || auth.currentUser.uid !== uid) return false;
+                    const { doc: docFn, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
+                    if (!docFn || !sd || !dd) return false;
+
+                    const opKey = `${kind}:${docId}`;
+                    const pendingOp = hefterPendingCloudOps.get(opKey);
+                    const collName = kind === 'folder' ? 'hefterFolders' : 'notebooks';
+                    const refDoc = docFn(db, 'users', uid, collName, docId);
+
+                    if (pendingOp?.op === 'delete') {
+                        await dd(refDoc);
+                        hefterPendingCloudOps.delete(opKey);
+                        await persistHefterPendingOpsLocal(uid);
+                        return true;
+                    }
+
+                    const sourceItem = kind === 'folder'
+                        ? (hefterFolders.value || []).find((f) => f.id === docId)
+                        : (hefterNotebooks.value || []).find((n) => n.id === docId);
+
+                    if (!sourceItem) {
+                        hefterPendingCloudOps.delete(opKey);
+                        await persistHefterPendingOpsLocal(uid);
+                        return true;
+                    }
+
+                    const payload = kind === 'folder'
+                        ? sanitizeFirestoreValue(sourceItem)
+                        : serializeNotebookForCloud(sourceItem);
+
+                    if (!payload) return false;
+                    await sd(refDoc, payload);
+                    hefterPendingCloudOps.delete(opKey);
+                    await persistHefterPendingOpsLocal(uid);
+                    return true;
+                };
+
+                const flushHefterPendingOps = async (uid = getActiveUid()) => {
+                    if (!uid || hefterPendingCloudOps.size === 0) {
+                        if (isOnline.value && hefterPendingCloudOps.size === 0) hefterSyncState.value = 'synced';
+                        return;
+                    }
+                    if (navigator.onLine === false || !auth?.currentUser || auth.currentUser.uid !== uid) {
+                        hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
+                        return;
+                    }
+                    hefterSyncState.value = 'syncing';
+                    const opsSnapshot = Array.from(hefterPendingCloudOps.values());
+                    let allOk = true;
+                    for (const item of opsSnapshot) {
+                        try {
+                            const ok = await pushSingleHefterItemToCloud(uid, item.kind, item.docId);
+                            if (!ok) allOk = false;
+                        } catch (_) {
+                            allOk = false;
+                        }
+                    }
+                    hefterSyncState.value = (allOk && hefterPendingCloudOps.size === 0) ? 'synced' : (isOnline.value ? 'pending' : 'offline');
+                };
+
+                const scheduleNotebookCloudSync = (docItem, delayMs = 2200) => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid || !docItem?.id) return;
+                    enqueueHefterOp(uid, 'notebook', docItem.deleted ? 'delete' : 'upsert', docItem.id, docItem.updatedAt || Date.now());
+                    const prevTimer = hefterNotebookSyncTimers.get(docItem.id);
+                    if (prevTimer) clearTimeout(prevTimer);
+                    const timer = setTimeout(async () => {
+                        hefterNotebookSyncTimers.delete(docItem.id);
+                        if (navigator.onLine === false) {
+                            hefterSyncState.value = 'offline';
+                            return;
+                        }
+                        hefterSyncState.value = 'syncing';
+                        try {
+                            const ok = await pushSingleHefterItemToCloud(uid, 'notebook', docItem.id);
+                            hefterSyncState.value = (ok && hefterPendingCloudOps.size === 0) ? 'synced' : 'pending';
+                        } catch (_) {
+                            hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
+                        }
+                    }, Math.max(2000, Number(delayMs) || 2200));
+                    hefterNotebookSyncTimers.set(docItem.id, timer);
+                };
+
+                const flushNotebookSyncImmediate = async (docId) => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid || !docId) return;
+                    const t = hefterNotebookSyncTimers.get(docId);
+                    if (t) {
+                        clearTimeout(t);
+                        hefterNotebookSyncTimers.delete(docId);
+                    }
+                    if (navigator.onLine !== false) {
+                        hefterSyncState.value = 'syncing';
+                        try {
+                            const ok = await pushSingleHefterItemToCloud(uid, 'notebook', docId);
+                            hefterSyncState.value = (ok && hefterPendingCloudOps.size === 0) ? 'synced' : 'pending';
+                        } catch (_) {
+                            hefterSyncState.value = 'pending';
+                        }
+                    }
+                };
+
+                const initHefterDataForUid = async (uid, { force = false } = {}) => {
+                    if (!uid) return;
+                    if (activeHefterDataUid === uid && !force && unsubscribeHefterFolders && unsubscribeHefterNotebooks) return;
+                    activeHefterDataUid = uid;
+
+                    // 1. Offline IndexedDB-Daten sofort laden
+                    try {
+                        const [localFolders, localNotebooks, localOps] = await Promise.all([
+                            hefterLocalStore.getJson(`hefter_folders:${uid}`, []),
+                            hefterLocalStore.getJson(`hefter_notebooks:${uid}`, []),
+                            hefterLocalStore.getJson(`hefter_ops:${uid}`, [])
+                        ]);
+                        if (Array.isArray(localFolders)) {
+                            hefterFolders.value = localFolders.filter((f) => f && f.id && !f.deleted);
+                        }
+                        if (Array.isArray(localNotebooks)) {
+                            hefterNotebooks.value = localNotebooks
+                                .map(normalizeNotebookForLocal)
+                                .filter((n) => n && !n.deleted)
+                                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                        }
+                        if (Array.isArray(localOps)) {
+                            for (const op of localOps) {
+                                if (op && op.kind && op.docId) {
+                                    hefterPendingCloudOps.set(`${op.kind}:${op.docId}`, op);
+                                }
+                            }
+                            if (hefterPendingCloudOps.size > 0) {
+                                hefterSyncState.value = isOnline.value ? 'pending' : 'offline';
+                            }
+                        }
+                    } catch (_) {}
+
+                    // 2. Echtzeit-Firestore Listener für Ordner & Notizbücher
+                    const { onSnapshot: onSnap, collection: col } = window.__firestoreModule || {};
+                    if (!onSnap || !col || !auth?.currentUser || auth.currentUser.uid !== uid || firestoreQueueBroken) return;
+
+                    safeUnsubscribe(unsubscribeHefterFolders);
+                    safeUnsubscribe(unsubscribeHefterNotebooks);
+
+                    try {
+                        unsubscribeHefterFolders = onSnap(
+                            col(db, 'users', uid, 'hefterFolders'),
+                            (snap) => {
+                                const map = new Map((hefterFolders.value || []).map((f) => [f.id, f]));
+                                snap.forEach((d) => {
+                                    const remote = { ...d.data(), id: d.id };
+                                    const pending = hefterPendingCloudOps.get(`folder:${d.id}`);
+                                    if (pending?.op === 'delete' && (pending.updatedAt || 0) >= (Number(remote.updatedAt) || 0)) {
+                                        return;
+                                    }
+                                    const prev = map.get(d.id);
+                                    if (!prev || (Number(remote.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+                                        map.set(d.id, remote);
+                                    }
+                                });
+                                const nextList = Array.from(map.values()).filter((f) => f && !f.deleted);
+                                hefterFolders.value = nextList;
+                                persistFoldersLocal(uid, nextList);
+                            },
+                            (err) => {
+                                if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
+                            }
+                        );
+
+                        unsubscribeHefterNotebooks = onSnap(
+                            col(db, 'users', uid, 'notebooks'),
+                            (snap) => {
+                                const localById = new Map((hefterNotebooks.value || []).map((n) => [n.id, n]));
+                                const seenRemoteIds = new Set();
+                                snap.forEach((d) => {
+                                    seenRemoteIds.add(d.id);
+                                    const remote = normalizeNotebookForLocal({ ...d.data(), id: d.id });
+                                    if (!remote) return;
+                                    const pending = hefterPendingCloudOps.get(`notebook:${d.id}`);
+                                    if (pending?.op === 'delete' && (pending.updatedAt || 0) >= (remote.updatedAt || 0)) {
+                                        return;
+                                    }
+                                    const localDoc = localById.get(d.id);
+                                    const merged = normalizeNotebookForLocal(mergeNotebookDocs(localDoc, remote));
+                                    if (merged) {
+                                        localById.set(d.id, merged);
+                                    }
+                                });
+
+                                // Wenn Dokument serverseitig gelöscht wurde (und lokal keine ausstehende Neuanlage vorliegt)
+                                if (!snap.metadata?.fromCache) {
+                                    for (const [id] of Array.from(localById.entries())) {
+                                        if (!seenRemoteIds.has(id) && !hefterPendingCloudOps.has(`notebook:${id}`)) {
+                                            localById.delete(id);
+                                        }
+                                    }
+                                }
+
+                                const nextDocs = Array.from(localById.values())
+                                    .filter((n) => n && !n.deleted)
+                                    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                                hefterNotebooks.value = nextDocs;
+                                persistNotebooksLocal(uid, nextDocs);
+
+                                if (activeNotebook.value?.id) {
+                                    const refreshed = nextDocs.find((n) => n.id === activeNotebook.value.id);
+                                    if (!refreshed) {
+                                        if (!snap.metadata?.fromCache && !hefterPendingCloudOps.has(`notebook:${activeNotebook.value.id}`)) {
+                                            activeNotebook.value = null;
+                                        }
+                                    } else if (!hefterLiveStroke.value && !hefterActivePointerGesture) {
+                                        const focusedEl = document.activeElement;
+                                        const isEditingTextBox = Boolean(focusedEl && focusedEl.classList?.contains('hefter-tb-input') && !focusedEl.classList?.contains('hefter-title-input'));
+                                        if (!isEditingTextBox) {
+                                            activeNotebook.value = JSON.parse(JSON.stringify(refreshed));
+                                        }
+                                    }
+                                }
+                            },
+                            (err) => {
+                                if (isFirestoreAssertionError(err)) markFirestoreQueueBroken();
+                            }
+                        );
+                    } catch (_) {}
+
+                    if (navigator.onLine !== false && hefterPendingCloudOps.size > 0) {
+                        flushHefterPendingOps(uid).catch(() => {});
+                    }
+                };
+
+                const resetHefterSessionState = () => {
+                    for (const timer of hefterNotebookSyncTimers.values()) clearTimeout(timer);
+                    hefterNotebookSyncTimers.clear();
+                    hefterPendingCloudOps.clear();
+                    appWorkspace.value = 'planner';
+                    hefterAdminPreviewActive.value = false;
+                    activeNotebook.value = null;
+                    hefterFolders.value = [];
+                    hefterNotebooks.value = [];
+                    hefterSelectedSubjectId.value = '__all__';
+                    hefterSelectedFolderId.value = 'all';
+                    hefterSearchQuery.value = '';
+                    hefterUndoStack.value = [];
+                    hefterRedoStack.value = [];
+                    hefterLiveStroke.value = null;
+                    hefterSelectedTextBoxId.value = '';
+                };
+
+                const switchWorkspace = async (target) => {
+                    const nextTarget = target === 'hefter' ? 'hefter' : 'planner';
+                    if (nextTarget === 'hefter' && !hasHefterAccess.value) return;
+                    if (nextTarget === 'planner' && activeNotebook.value) {
+                        await closeNotebook();
+                    }
+                    if (nextTarget === 'hefter' && selectedSubject.value?.id) {
+                        hefterSelectedSubjectId.value = selectedSubject.value.id;
+                        hefterSelectedFolderId.value = 'all';
+                    }
+                    appWorkspace.value = nextTarget;
+                    if (nextTarget === 'planner' && isAdmin.value) {
+                        hefterAdminPreviewActive.value = false;
+                    }
+                    if (nextTarget === 'hefter') {
+                        const uid = user.value?.uid || auth?.currentUser?.uid;
+                        if (uid) initHefterDataForUid(uid);
+                    }
+                    scrollToTop();
+                    nextTick(refreshIcons);
+                };
+
+                const openAdminHefterPreview = () => {
+                    if (!isAdmin.value) return;
+                    hefterAdminPreviewActive.value = true;
+                    appWorkspace.value = 'hefter';
+                    const uid = user.value?.uid || auth?.currentUser?.uid;
+                    if (uid) initHefterDataForUid(uid, { force: true });
+                    scrollToTop();
+                    nextTick(refreshIcons);
+                };
+
+                watch(hasHefterAccess, (allowed) => {
+                    if (!allowed && appWorkspace.value === 'hefter') {
+                        activeNotebook.value = null;
+                        appWorkspace.value = 'planner';
+                    }
+                });
+
+                watch([appWorkspace, activeNotebook, hefterTool, hefterSelectedTextBoxId], () => {
+                    nextTick(refreshIcons);
+                });
+
+                // Shelf & Ordner Computeds
+                const hefterBindersList = computed(() => {
+                    const docs = (hefterNotebooks.value || []).filter((n) => !n.deleted);
+                    const totalCount = docs.length;
+                    const generalCount = docs.filter((n) => !n.subjectId || n.subjectId === '__general__').length;
+                    const list = [
+                        {
+                            id: '__all__',
+                            name: 'Alle Hefter',
+                            subtitle: `${totalCount} ${totalCount === 1 ? 'Blatt' : 'Blätter'} gesamt`,
+                            color: '#2d694c',
+                            icon: 'book-open',
+                            count: totalCount
+                        },
+                        {
+                            id: '__general__',
+                            name: 'Allgemeiner Hefter',
+                            subtitle: 'Fächerübergreifend',
+                            color: '#cf6500',
+                            icon: 'pen-line',
+                            count: generalCount
+                        }
+                    ];
+                    const seenSubjectIds = new Set(['__all__', '__general__']);
+                    for (const s of (sortedSubjectsList.value || [])) {
+                        if (!s || !s.id || seenSubjectIds.has(s.id)) continue;
+                        seenSubjectIds.add(s.id);
+                        const cnt = docs.filter((n) => n.subjectId === s.id).length;
+                        list.push({
+                            id: s.id,
+                            name: s.name || 'Fach',
+                            subtitle: isLKSubject(s) ? 'Leistungskurs' : (s.halfYear || `${currentClass.value}. Klasse`),
+                            color: s.color || '#2d694c',
+                            icon: s.icon || 'book-open',
+                            count: cnt
+                        });
+                    }
+                    return list;
+                });
+
+                const selectHefterBinder = (subjectId) => {
+                    hefterSelectedSubjectId.value = subjectId || '__all__';
+                    hefterSelectedFolderId.value = 'all';
+                    nextTick(refreshIcons);
+                };
+
+                const hefterFoldersForSelectedBinder = computed(() => {
+                    const activeFolders = (hefterFolders.value || []).filter((f) => f && !f.deleted);
+                    if (hefterSelectedSubjectId.value === '__all__') {
+                        return [...activeFolders].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+                    }
+                    return activeFolders
+                        .filter((f) => f.subjectId === hefterSelectedSubjectId.value)
+                        .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+                });
+
+                const hefterVisibleNotebooksAllFoldersCount = computed(() => {
+                    const docs = (hefterNotebooks.value || []).filter((n) => !n.deleted);
+                    if (hefterSelectedSubjectId.value === '__all__') return docs.length;
+                    return docs.filter((n) => n.subjectId === hefterSelectedSubjectId.value).length;
+                });
+
+                const getHefterBinderColor = (subjectId) => {
+                    if (!subjectId || subjectId === '__general__') return '#cf6500';
+                    const sub = (subjects.value || []).find((s) => s.id === subjectId);
+                    return sub?.color || '#2d694c';
+                };
+
+                const getHefterBinderName = (subjectId) => {
+                    if (!subjectId || subjectId === '__general__') return 'Allgemeiner Hefter';
+                    const sub = (subjects.value || []).find((s) => s.id === subjectId);
+                    return sub?.name || 'Fach-Hefter';
+                };
+
+                const getHefterFolderName = (folderId) => {
+                    if (!folderId) return '';
+                    const fld = (hefterFolders.value || []).find((f) => f.id === folderId && !f.deleted);
+                    return fld?.name || '';
+                };
+
+                const getHefterTemplateLabel = (templateId) => {
+                    const found = HEFTER_PAPER_TEMPLATES.find((t) => t.id === templateId);
+                    return found ? found.label : 'Liniert';
+                };
+
+                const formatHefterUpdated = (ts) => {
+                    if (!ts) return 'Gerade eben';
+                    const diffMs = Date.now() - Number(ts);
+                    if (diffMs < 60_000) return 'Gerade eben';
+                    if (diffMs < 3_600_000) return `vor ${Math.max(1, Math.floor(diffMs / 60_000))} Min.`;
+                    const d = new Date(Number(ts));
+                    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+                };
+
+                const hefterFilteredNotebooks = computed(() => {
+                    const q = String(hefterSearchQuery.value || '').trim().toLowerCase();
+                    return (hefterNotebooks.value || [])
+                        .filter((n) => {
+                            if (!n || n.deleted) return false;
+                            if (hefterSelectedSubjectId.value !== '__all__' && n.subjectId !== hefterSelectedSubjectId.value) return false;
+                            if (hefterSelectedFolderId.value !== 'all' && n.folderId !== hefterSelectedFolderId.value) return false;
+                            if (!q) return true;
+                            const hay = [
+                                n.title,
+                                getHefterBinderName(n.subjectId),
+                                getHefterFolderName(n.folderId),
+                                ...(n.pages || []).flatMap((p) => (p.textBoxes || []).flatMap((tb) => [tb.text, ...(tb.items || []).map((i) => i.text)]))
+                            ].filter(Boolean).join(' ').toLowerCase();
+                            return hay.includes(q);
+                        })
+                        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                });
+
+                const hefterFoldersForFormSubject = computed(() => {
+                    const subId = newNotebookForm.value?.subjectId || '__general__';
+                    return (hefterFolders.value || []).filter((f) => f && !f.deleted && f.subjectId === subId);
+                });
+
+                watch(() => newNotebookForm.value.subjectId, () => {
+                    const valid = hefterFoldersForFormSubject.value.some((f) => f.id === newNotebookForm.value.folderId);
+                    if (!valid) newNotebookForm.value.folderId = '';
+                });
+
+                const openNewNotebookModal = () => {
+                    const defaultSubjectId = hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value;
+                    const defaultFolderId = hefterSelectedFolderId.value !== 'all' ? hefterSelectedFolderId.value : '';
+                    newNotebookForm.value = {
+                        title: '',
+                        subjectId: defaultSubjectId,
+                        folderId: defaultFolderId,
+                        paperTemplate: 'lined'
+                    };
+                    isNewNotebookModalOpen.value = true;
+                    nextTick(refreshIcons);
+                };
+
+                const createNotebookFromModal = () => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid) return;
+                    const subjectId = newNotebookForm.value.subjectId || '__general__';
+                    const rawTitle = String(newNotebookForm.value.title || '').trim();
+                    const title = rawTitle || `${getHefterBinderName(subjectId)} – Blatt`;
+                    const created = normalizeNotebookForLocal(createNotebookDoc({
+                        subjectId,
+                        folderId: newNotebookForm.value.folderId || '',
+                        halfYear: selectedHalfYear.value || '',
+                        title,
+                        paperTemplate: newNotebookForm.value.paperTemplate || 'lined'
+                    }));
+                    hefterNotebooks.value = [created, ...(hefterNotebooks.value || [])];
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    enqueueHefterOp(uid, 'notebook', 'upsert', created.id, created.updatedAt);
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'notebook', created.id).then((ok) => {
+                            if (ok && hefterPendingCloudOps.size === 0) hefterSyncState.value = 'synced';
+                        }).catch(() => {});
+                    }
+                    isNewNotebookModalOpen.value = false;
+                    openNotebook(created);
+                };
+
+                const openNewFolderModal = () => {
+                    newFolderForm.value = {
+                        name: '',
+                        color: getHefterBinderColor(hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value)
+                    };
+                    isNewFolderModalOpen.value = true;
+                    nextTick(refreshIcons);
+                };
+
+                const createFolderFromModal = async () => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    const cleanName = String(newFolderForm.value.name || '').trim();
+                    if (!uid || !cleanName) return;
+                    const targetSubId = hefterSelectedSubjectId.value === '__all__' ? '__general__' : hefterSelectedSubjectId.value;
+                    const fld = createHefterFolder({
+                        subjectId: targetSubId,
+                        halfYear: selectedHalfYear.value || '',
+                        name: cleanName,
+                        color: newFolderForm.value.color || '#2d694c',
+                        sortOrder: (hefterFolders.value || []).length
+                    });
+                    hefterFolders.value = [...(hefterFolders.value || []), fld];
+                    persistFoldersLocal(uid, hefterFolders.value);
+                    enqueueHefterOp(uid, 'folder', 'upsert', fld.id, fld.updatedAt);
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'folder', fld.id).catch(() => {});
+                    }
+                    hefterSelectedFolderId.value = fld.id;
+                    isNewFolderModalOpen.value = false;
+                    nextTick(refreshIcons);
+                };
+
+                const deleteHefterFolder = async (fld) => {
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid || !fld?.id) return;
+                    hefterFolders.value = (hefterFolders.value || []).filter((f) => f.id !== fld.id);
+                    if (hefterSelectedFolderId.value === fld.id) {
+                        hefterSelectedFolderId.value = 'all';
+                    }
+                    persistFoldersLocal(uid, hefterFolders.value);
+                    enqueueHefterOp(uid, 'folder', 'delete', fld.id, Date.now());
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'folder', fld.id).catch(() => {});
+                    }
+                };
+
+                const requestDeleteNotebook = (docItem) => {
+                    if (!docItem) return;
+                    pendingDeleteNotebook.value = docItem;
+                    nextTick(refreshIcons);
+                };
+
+                const confirmDeleteNotebook = async () => {
+                    const target = pendingDeleteNotebook.value;
+                    pendingDeleteNotebook.value = null;
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!uid || !target?.id) return;
+                    if (activeNotebook.value?.id === target.id) {
+                        activeNotebook.value = null;
+                    }
+                    const t = hefterNotebookSyncTimers.get(target.id);
+                    if (t) {
+                        clearTimeout(t);
+                        hefterNotebookSyncTimers.delete(target.id);
+                    }
+                    hefterNotebooks.value = (hefterNotebooks.value || []).filter((n) => n.id !== target.id);
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    enqueueHefterOp(uid, 'notebook', 'delete', target.id, Date.now());
+                    if (navigator.onLine !== false) {
+                        pushSingleHefterItemToCloud(uid, 'notebook', target.id).catch(() => {});
+                    }
+                    showToast('Kombiblatt gelöscht');
+                };
+
+                // Kombiblatt A4 Editor State & Logik
+                const fitHefterZoomToViewport = () => {
+                    const el = hefterScrollViewport.value;
+                    const avail = el ? el.clientWidth : (typeof window !== 'undefined' ? Math.min(window.innerWidth - 24, 1024) : 820);
+                    const nextZoom = Math.max(0.32, Math.min(1.1, (avail - 24) / A4_PAGE_WIDTH));
+                    hefterZoom.value = Math.round(nextZoom * 100) / 100;
+                    hefterUserAdjustedZoom = false;
+                };
+
+                const adjustHefterZoom = (delta) => {
+                    hefterUserAdjustedZoom = true;
+                    const next = Math.max(0.3, Math.min(2.2, Number(hefterZoom.value || 1) + Number(delta || 0)));
+                    hefterZoom.value = Math.round(next * 100) / 100;
+                };
+
+                const openNotebook = (docItem) => {
+                    if (!docItem) return;
+                    const norm = normalizeNotebookForLocal(JSON.parse(JSON.stringify(docItem)));
+                    activeNotebook.value = norm;
+                    hefterUndoStack.value = [];
+                    hefterRedoStack.value = [];
+                    hefterLiveStroke.value = null;
+                    hefterSelectedTextBoxId.value = '';
+                    scrollToTop();
+                    nextTick(() => {
+                        fitHefterZoomToViewport();
+                        refreshIcons();
+                    });
+                };
+
+                const commitNotebookChanges = ({ touchPage = null, debounceMs = 2200 } = {}) => {
+                    const docItem = activeNotebook.value;
+                    const uid = user.value?.uid || auth?.currentUser?.uid || '';
+                    if (!docItem || !uid) return;
+                    const now = Date.now();
+                    docItem.updatedAt = now;
+                    if (touchPage) touchPage.updatedAt = now;
+                    const idx = (hefterNotebooks.value || []).findIndex((n) => n.id === docItem.id);
+                    const snapshot = JSON.parse(JSON.stringify(docItem));
+                    if (idx >= 0) {
+                        const copy = [...hefterNotebooks.value];
+                        copy[idx] = snapshot;
+                        hefterNotebooks.value = copy.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                    } else {
+                        hefterNotebooks.value = [snapshot, ...(hefterNotebooks.value || [])];
+                    }
+                    persistNotebooksLocal(uid, hefterNotebooks.value);
+                    scheduleNotebookCloudSync(snapshot, debounceMs);
+                };
+
+                const commitActiveNotebookTitle = () => {
+                    if (!activeNotebook.value) return;
+                    const clean = String(activeNotebook.value.title || '').trim();
+                    activeNotebook.value.title = clean || 'Unbenanntes Blatt';
+                    commitNotebookChanges({ debounceMs: 2000 });
+                };
+
+                const closeNotebook = async () => {
+                    const closingId = activeNotebook.value?.id;
+                    if (activeNotebook.value) {
+                        commitActiveNotebookTitle();
+                    }
+                    hefterLiveStroke.value = null;
+                    hefterSelectedTextBoxId.value = '';
+                    activeNotebook.value = null;
+                    if (closingId) {
+                        await flushNotebookSyncImmediate(closingId);
+                    }
+                    nextTick(refreshIcons);
+                };
+
+                const pushHefterUndoSnapshot = () => {
+                    if (!activeNotebook.value) return;
+                    const snap = JSON.stringify(activeNotebook.value.pages || []);
+                    hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), snap];
+                    hefterRedoStack.value = [];
+                };
+
+                const undoHefterAction = () => {
+                    if (!activeNotebook.value || hefterUndoStack.value.length === 0) return;
+                    const currSnap = JSON.stringify(activeNotebook.value.pages || []);
+                    const prevSnap = hefterUndoStack.value[hefterUndoStack.value.length - 1];
+                    hefterUndoStack.value = hefterUndoStack.value.slice(0, -1);
+                    hefterRedoStack.value = [...hefterRedoStack.value.slice(-34), currSnap];
+                    activeNotebook.value.pages = JSON.parse(prevSnap);
+                    hefterSelectedTextBoxId.value = '';
+                    commitNotebookChanges({ debounceMs: 2200 });
+                    nextTick(refreshIcons);
+                };
+
+                const redoHefterAction = () => {
+                    if (!activeNotebook.value || hefterRedoStack.value.length === 0) return;
+                    const currSnap = JSON.stringify(activeNotebook.value.pages || []);
+                    const nextSnap = hefterRedoStack.value[hefterRedoStack.value.length - 1];
+                    hefterRedoStack.value = hefterRedoStack.value.slice(0, -1);
+                    hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), currSnap];
+                    activeNotebook.value.pages = JSON.parse(nextSnap);
+                    hefterSelectedTextBoxId.value = '';
+                    commitNotebookChanges({ debounceMs: 2200 });
+                    nextTick(refreshIcons);
+                };
+
+                const addPageToActiveNotebook = () => {
+                    if (!activeNotebook.value) return;
+                    pushHefterUndoSnapshot();
+                    const pages = activeNotebook.value.pages || [];
+                    const nextPage = createNotePage({
+                        pageIndex: pages.length,
+                        template: activeNotebook.value.paperTemplate || 'lined'
+                    });
+                    pages.push(nextPage);
+                    activeNotebook.value.pages = pages;
+                    commitNotebookChanges({ touchPage: nextPage, debounceMs: 2000 });
+                    nextTick(refreshIcons);
+                };
+
+                const deletePageFromActiveNotebook = (pageId) => {
+                    if (!activeNotebook.value) return;
+                    const pages = activeNotebook.value.pages || [];
+                    if (pages.length <= 1) return;
+                    pushHefterUndoSnapshot();
+                    activeNotebook.value.pages = pages
+                        .filter((p) => p.id !== pageId)
+                        .map((p, idx) => ({ ...p, pageIndex: idx }));
+                    hefterSelectedTextBoxId.value = '';
+                    commitNotebookChanges({ debounceMs: 2000 });
+                    nextTick(refreshIcons);
+                };
+
+                const setHefterTool = (tool) => {
+                    hefterTool.value = ['hand', 'pen', 'highlighter', 'eraser', 'text'].includes(tool) ? tool : 'pen';
+                    if (hefterTool.value === 'pen' || hefterTool.value === 'highlighter' || hefterTool.value === 'eraser') {
+                        hefterSelectedTextBoxId.value = '';
+                    }
+                    nextTick(refreshIcons);
+                };
+
+                // Pointer Drawing, Eraser & Palm Rejection
+                let hefterActivePointerGesture = null;
+                let hefterLastPenEventAt = 0;
+
+                const getLogicalPagePoint = (pageEl, page, clientX, clientY) => {
+                    const rect = pageEl.getBoundingClientRect();
+                    const logicalW = Number(page?.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page?.height) || A4_PAGE_HEIGHT;
+                    const x = Math.max(0, Math.min(logicalW, ((clientX - rect.left) / Math.max(1, rect.width)) * logicalW));
+                    const y = Math.max(0, Math.min(logicalH, ((clientY - rect.top) / Math.max(1, rect.height)) * logicalH));
+                    return { x, y };
+                };
+
+                const isPalmRejectedTouch = (e) => {
+                    if (!e) return false;
+                    if (e.pointerType === 'pen') {
+                        hefterLastPenEventAt = Date.now();
+                        return false;
+                    }
+                    if (e.pointerType === 'touch') {
+                        if (hefterPenOnlyMode.value && (hefterTool.value === 'pen' || hefterTool.value === 'highlighter' || hefterTool.value === 'eraser')) {
+                            return true;
+                        }
+                        if (Date.now() - hefterLastPenEventAt < 900) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+
+                const eraseAtPointOnPage = (page, x, y, gestureState) => {
+                    if (!page || !Array.isArray(page.strokes) || page.strokes.length === 0) return false;
+                    const toRemove = page.strokes.filter((st) => hitTestStroke(st, x, y, 16));
+                    if (toRemove.length === 0) return false;
+                    if (gestureState && !gestureState.pushedUndo) {
+                        pushHefterUndoSnapshot();
+                        gestureState.pushedUndo = true;
+                    }
+                    const removeSet = new Set(toRemove.map((s) => s.id));
+                    page.strokes = page.strokes.filter((st) => !removeSet.has(st.id));
+                    page.deletedStrokeIds = Array.from(new Set([...(page.deletedStrokeIds || []), ...removeSet]));
+                    if (gestureState) gestureState.changed = true;
+                    return true;
+                };
+
+                const focusTextBoxInput = (tbId, retries = 2) => {
+                    nextTick(() => {
+                        const wrapper = document.querySelector(`[data-textbox-id="${tbId}"]`);
+                        const inputEl = wrapper?.querySelector('textarea, input[type="text"]');
+                        if (inputEl && typeof inputEl.focus === 'function') {
+                            inputEl.focus();
+                        } else if (retries > 0) {
+                            setTimeout(() => focusTextBoxInput(tbId, retries - 1), 35);
+                        }
+                    });
+                };
+
+                const onHefterPagePointerDown = (page, e) => {
+                    if (!activeNotebook.value || !page || !e) return;
+                    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+                    if (e.isPrimary === false) {
+                        if (hefterActivePointerGesture) {
+                            hefterActivePointerGesture = null;
+                            hefterLiveStroke.value = null;
+                        }
+                        return;
+                    }
+                    if (isPalmRejectedTouch(e)) return;
+
+                    const pageEl = e.currentTarget;
+                    const { x, y } = getLogicalPagePoint(pageEl, page, e.clientX, e.clientY);
+
+                    if (hefterTool.value === 'hand') {
+                        hefterSelectedTextBoxId.value = '';
+                        return;
+                    }
+
+                    if (hefterTool.value === 'text') {
+                        e.preventDefault();
+                        pushHefterUndoSnapshot();
+                        const logicalW = Number(page.width) || A4_PAGE_WIDTH;
+                        const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
+                        const boxW = 360;
+                        const clampedX = Math.max(24, Math.min(logicalW - boxW - 24, Math.round(x)));
+                        const clampedY = Math.max(24, Math.min(logicalH - 96, Math.round(y)));
+                        const newTb = {
+                            id: generateHefterId('tb'),
+                            x: clampedX,
+                            y: clampedY,
+                            w: boxW,
+                            h: 68,
+                            fontSize: 24,
+                            bold: false,
+                            kind: 'text',
+                            text: '',
+                            items: [],
+                            colorId: hefterPenColorId.value || 'ink',
+                            updatedAt: Date.now()
+                        };
+                        page.textBoxes = [...(page.textBoxes || []), newTb];
+                        hefterSelectedTextBoxId.value = newTb.id;
+                        commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                        focusTextBoxInput(newTb.id);
+                        return;
+                    }
+
+                    if (hefterTool.value === 'eraser') {
+                        e.preventDefault();
+                        try { pageEl.setPointerCapture?.(e.pointerId); } catch (_) {}
+                        const gestureState = { mode: 'eraser', pageId: page.id, pageEl, pointerId: e.pointerId, pushedUndo: false, changed: false };
+                        eraseAtPointOnPage(page, x, y, gestureState);
+                        hefterActivePointerGesture = gestureState;
+                        return;
+                    }
+
+                    if (hefterTool.value === 'pen' || hefterTool.value === 'highlighter') {
+                        e.preventDefault();
+                        try { pageEl.setPointerCapture?.(e.pointerId); } catch (_) {}
+                        const isHighlighter = hefterTool.value === 'highlighter';
+                        const isPenPressure = e.pointerType === 'pen' && Number(e.pressure) > 0;
+                        const pressure = isPenPressure ? e.pressure : 0.5;
+                        const width = isHighlighter ? Number(hefterHighlighterSize.value || 24) : Number(hefterPenSize.value || 4.4);
+                        const points = [[x, y, pressure]];
+                        const strokeDraft = {
+                            id: generateHefterId('st'),
+                            pageId: page.id,
+                            tool: isHighlighter ? 'highlighter' : 'pen',
+                            width,
+                            colorId: isHighlighter ? '' : (hefterPenColorId.value || 'ink'),
+                            color: isHighlighter ? (hefterHighlighterColor.value || '#facc15') : '',
+                            simulatePressure: !isPenPressure,
+                            points,
+                            pathData: ''
+                        };
+                        strokeDraft.pathData = computeStrokeSvgPath(strokeDraft);
+                        hefterLiveStroke.value = strokeDraft;
+                        hefterActivePointerGesture = {
+                            mode: strokeDraft.tool,
+                            pageId: page.id,
+                            pageEl,
+                            pointerId: e.pointerId
+                        };
+                    }
+                };
+
+                const onHefterPagePointerMove = (page, e) => {
+                    if (!hefterActivePointerGesture || !page || e.pointerId !== hefterActivePointerGesture.pointerId) return;
+                    if (hefterActivePointerGesture.pageId !== page.id) return;
+                    if (e.isPrimary === false) return;
+
+                    const pageEl = hefterActivePointerGesture.pageEl || e.currentTarget;
+                    const coalesced = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : null;
+                    const events = (coalesced && coalesced.length > 0) ? coalesced : [e];
+
+                    if (hefterActivePointerGesture.mode === 'eraser') {
+                        e.preventDefault();
+                        for (const ev of events) {
+                            const { x, y } = getLogicalPagePoint(pageEl, page, ev.clientX, ev.clientY);
+                            eraseAtPointOnPage(page, x, y, hefterActivePointerGesture);
+                        }
+                        return;
+                    }
+
+                    if (hefterLiveStroke.value && hefterLiveStroke.value.pageId === page.id) {
+                        e.preventDefault();
+                        const stroke = hefterLiveStroke.value;
+                        let added = false;
+                        for (const ev of events) {
+                            const { x, y } = getLogicalPagePoint(pageEl, page, ev.clientX, ev.clientY);
+                            const lastPt = stroke.points[stroke.points.length - 1];
+                            if (lastPt && Math.hypot(x - lastPt[0], y - lastPt[1]) < 1.2) continue;
+                            const isPenPressure = ev.pointerType === 'pen' && Number(ev.pressure) > 0;
+                            if (isPenPressure) stroke.simulatePressure = false;
+                            stroke.points.push([x, y, isPenPressure ? ev.pressure : 0.5]);
+                            added = true;
+                        }
+                        if (added) {
+                            stroke.pathData = computeStrokeSvgPath(stroke);
+                        }
+                    }
+                };
+
+                const finishHefterPointerGesture = (page, e) => {
+                    if (!hefterActivePointerGesture || (e && e.pointerId !== hefterActivePointerGesture.pointerId)) return;
+                    const gesture = hefterActivePointerGesture;
+                    hefterActivePointerGesture = null;
+                    try { gesture.pageEl?.releasePointerCapture?.(gesture.pointerId); } catch (_) {}
+
+                    if (gesture.mode === 'eraser') {
+                        if (gesture.changed) {
+                            commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                        }
+                        return;
+                    }
+
+                    const live = hefterLiveStroke.value;
+                    hefterLiveStroke.value = null;
+                    if (live && page && live.pageId === page.id && live.points.length > 0) {
+                        pushHefterUndoSnapshot();
+                        const { pageId, ...strokeData } = live;
+                        const committedStroke = {
+                            ...strokeData,
+                            pathData: computeStrokeSvgPath(strokeData),
+                            updatedAt: Date.now()
+                        };
+                        page.strokes = [...(page.strokes || []), committedStroke];
+                        commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    }
+                };
+
+                const onHefterPagePointerUp = (page, e) => {
+                    finishHefterPointerGesture(page, e);
+                };
+
+                const onHefterPagePointerCancel = (e) => {
+                    if (hefterActivePointerGesture && (!e || e.pointerId === hefterActivePointerGesture.pointerId)) {
+                        try { hefterActivePointerGesture.pageEl?.releasePointerCapture?.(hefterActivePointerGesture.pointerId); } catch (_) {}
+                        if (hefterActivePointerGesture.mode === 'eraser' && hefterActivePointerGesture.changed && activeNotebook.value) {
+                            const targetPage = (activeNotebook.value.pages || []).find((p) => p.id === hefterActivePointerGesture.pageId);
+                            if (targetPage) commitNotebookChanges({ touchPage: targetPage, debounceMs: 2200 });
+                        }
+                    }
+                    hefterActivePointerGesture = null;
+                    hefterLiveStroke.value = null;
+                };
+
+                // Textbox & Checklisten Interactions
+                const onTextBoxPointerDown = (page, tb, e) => {
+                    if (!tb) return;
+                    hefterSelectedTextBoxId.value = tb.id;
+                };
+
+                const startDragTextBox = (page, tb, e) => {
+                    if (!tb || !e) return;
+                    e.preventDefault();
+                    pushHefterUndoSnapshot();
+                    const startX = e.clientX;
+                    const startY = e.clientY;
+                    const origX = Number(tb.x) || 80;
+                    const origY = Number(tb.y) || 80;
+                    const logicalW = Number(page?.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page?.height) || A4_PAGE_HEIGHT;
+
+                    const onMove = (ev) => {
+                        const zoom = Math.max(0.25, Number(hefterZoom.value) || 1);
+                        const dx = (ev.clientX - startX) / zoom;
+                        const dy = (ev.clientY - startY) / zoom;
+                        tb.x = Math.max(12, Math.min(logicalW - (tb.w || 220) - 12, Math.round(origX + dx)));
+                        tb.y = Math.max(12, Math.min(logicalH - 54, Math.round(origY + dy)));
+                    };
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                        window.removeEventListener('pointercancel', onUp);
+                        tb.updatedAt = Date.now();
+                        commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                    window.addEventListener('pointercancel', onUp);
+                };
+
+                const startResizeTextBox = (page, tb, e) => {
+                    if (!tb || !e) return;
+                    e.preventDefault();
+                    pushHefterUndoSnapshot();
+                    const startX = e.clientX;
+                    const origW = Number(tb.w) || 340;
+                    const logicalW = Number(page?.width) || A4_PAGE_WIDTH;
+
+                    const onMove = (ev) => {
+                        const zoom = Math.max(0.25, Number(hefterZoom.value) || 1);
+                        const dx = (ev.clientX - startX) / zoom;
+                        const maxW = Math.max(180, logicalW - (Number(tb.x) || 80) - 16);
+                        tb.w = Math.max(160, Math.min(maxW, Math.round(origW + dx)));
+                    };
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                        window.removeEventListener('pointercancel', onUp);
+                        tb.updatedAt = Date.now();
+                        commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                    window.addEventListener('pointercancel', onUp);
+                };
+
+                const toggleTextBoxChecklist = (page, tb) => {
+                    if (!tb) return;
+                    pushHefterUndoSnapshot();
+                    if (tb.kind === 'checklist') {
+                        tb.text = (tb.items || []).map((i) => String(i.text || '')).join('\n');
+                        tb.kind = 'text';
+                    } else {
+                        const lines = String(tb.text || '').split('\n').map((s) => s.trim()).filter(Boolean);
+                        tb.items = lines.length > 0
+                            ? lines.map((line) => ({ id: generateHefterId('chk'), text: line, done: false }))
+                            : [{ id: generateHefterId('chk'), text: '', done: false }];
+                        tb.kind = 'checklist';
+                    }
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    nextTick(refreshIcons);
+                };
+
+                const stepTextBoxFontSize = (page, tb, delta) => {
+                    if (!tb) return;
+                    pushHefterUndoSnapshot();
+                    tb.fontSize = Math.max(14, Math.min(48, (Number(tb.fontSize) || 22) + Number(delta || 0)));
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const toggleTextBoxBold = (page, tb) => {
+                    if (!tb) return;
+                    pushHefterUndoSnapshot();
+                    tb.bold = !tb.bold;
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const deleteTextBox = (page, tbId) => {
+                    if (!page || !tbId) return;
+                    pushHefterUndoSnapshot();
+                    page.textBoxes = (page.textBoxes || []).filter((t) => t.id !== tbId);
+                    page.deletedTextBoxIds = Array.from(new Set([...(page.deletedTextBoxIds || []), tbId]));
+                    if (hefterSelectedTextBoxId.value === tbId) hefterSelectedTextBoxId.value = '';
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const onTextBoxChanged = (page, tb, event) => {
+                    if (!tb) return;
+                    const el = event?.target;
+                    if (el && el.scrollHeight) {
+                        tb.h = Math.max(64, Math.min(960, Math.round(el.scrollHeight + 8)));
+                    }
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const toggleChecklistRow = (page, tb, iIdx) => {
+                    if (!tb || !Array.isArray(tb.items) || !tb.items[iIdx]) return;
+                    pushHefterUndoSnapshot();
+                    tb.items[iIdx].done = !tb.items[iIdx].done;
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    nextTick(refreshIcons);
+                };
+
+                const onChecklistChanged = (page, tb) => {
+                    if (!tb) return;
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const removeChecklistRow = (page, tb, iIdx) => {
+                    if (!tb || !Array.isArray(tb.items)) return;
+                    pushHefterUndoSnapshot();
+                    tb.items.splice(iIdx, 1);
+                    if (tb.items.length === 0) {
+                        tb.items.push({ id: generateHefterId('chk'), text: '', done: false });
+                    }
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                };
+
+                const addChecklistRow = (page, tb) => {
+                    if (!tb) return;
+                    pushHefterUndoSnapshot();
+                    if (!Array.isArray(tb.items)) tb.items = [];
+                    tb.items.push({ id: generateHefterId('chk'), text: '', done: false });
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    nextTick(() => {
+                        const wrapper = document.querySelector(`[data-textbox-id="${tb.id}"]`);
+                        const inputs = wrapper?.querySelectorAll('input[type="text"]');
+                        if (inputs && inputs.length > 0) {
+                            inputs[inputs.length - 1].focus();
+                        }
+                        refreshIcons();
+                    });
+                };
+
+                if (typeof window !== 'undefined') {
+                    window.addEventListener('keydown', (e) => {
+                        if (!activeNotebook.value) return;
+                        const activeEl = document.activeElement;
+                        if (activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT')) return;
+                        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                            e.preventDefault();
+                            if (e.shiftKey) redoHefterAction();
+                            else undoHefterAction();
+                        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                            e.preventDefault();
+                            redoHefterAction();
+                        }
+                    });
+                    window.addEventListener('resize', () => {
+                        if (activeNotebook.value && !hefterUserAdjustedZoom) {
+                            fitHefterZoomToViewport();
+                        }
+                    });
+                }
+
                 [
                     ['isSubjectModalOpen', isSubjectModalOpen],
                     ['isSettingsModalOpen', isSettingsModalOpen],
@@ -23339,6 +24761,9 @@
                     ['isInstallGuideModalOpen', isInstallGuideModalOpen],
                     ['isWeeklyRecapOpen', isWeeklyRecapOpen],
                     ['isAdminModalOpen', isAdminModalOpen],
+                    ['isNewNotebookModalOpen', isNewNotebookModalOpen],
+                    ['isNewFolderModalOpen', isNewFolderModalOpen],
+                    ['pendingDeleteNotebook', pendingDeleteNotebook],
                     ['pendingDeleteGrade', pendingDeleteGrade],
                     ['pendingDeleteTask', pendingDeleteTask]
                 ].forEach(([key, r]) => {
@@ -23409,6 +24834,8 @@
                     isAppSettingsModalOpen,
                     isQuickAddModalOpen,
                     isAdminModalOpen,
+                    isNewNotebookModalOpen,
+                    isNewFolderModalOpen,
                     isWeeklyRecapOpen
                 ].forEach((modalRef) => {
                     watch(modalRef, (isOpen, wasOpen) => {
@@ -23444,6 +24871,12 @@
                     }
 
                     // 2. Bestätigungsdialoge & oberstes offenes Modal / Sheet schließen
+                    if (pendingDeleteNotebook.value) {
+                        pendingDeleteNotebook.value = null;
+                        if (fromPopstate) pushAppHistoryEntry(null);
+                        releaseLock();
+                        return true;
+                    }
                     if (pendingDeleteTask.value) {
                         cancelDeleteTask();
                         if (fromPopstate) pushAppHistoryEntry(null);
@@ -23458,6 +24891,8 @@
                     }
 
                     const modalPriority = [
+                        ['isNewFolderModalOpen', isNewFolderModalOpen],
+                        ['isNewNotebookModalOpen', isNewNotebookModalOpen],
                         ['isDatePickerOpen', isDatePickerOpen],
                         ['isInstallGuideModalOpen', isInstallGuideModalOpen],
                         ['isBulkImportOpen', isBulkImportOpen],
@@ -23493,6 +24928,18 @@
                             releaseLock();
                             return true;
                         }
+                    }
+
+                    // 3a. Geöffnetes Kombiblatt / Hefter-Arbeitsbereich schließen
+                    if (activeNotebook.value) {
+                        closeNotebook();
+                        releaseLock();
+                        return true;
+                    }
+                    if (appWorkspace.value === 'hefter') {
+                        switchWorkspace('planner');
+                        releaseLock();
+                        return true;
                     }
 
                     // 3. Fach-Detailansicht schließen & zur vorherigen Ansicht zurückkehren
@@ -23571,7 +25018,10 @@
                     pendingDeleteTask.value ||
                     isBulkImportOpen.value ||
                     pendingDeleteGrade.value ||
-                    isAdminModalOpen.value
+                    isAdminModalOpen.value ||
+                    isNewNotebookModalOpen.value ||
+                    isNewFolderModalOpen.value ||
+                    Boolean(pendingDeleteNotebook.value)
                 ));
 
                 return {
@@ -23642,7 +25092,24 @@
                     nextExamCountdownUrgency, getTaskDeadlineUrgency,
                     isExamPrepEligible, initTaskPrepSteps, initTaskPrepStepsForForm, toggleTaskPrepStep, nextExamPrepTarget,
                     isAfterSchoolLessonChecked, toggleAfterSchoolLessonChecked, allTodayLessonsChecked, markAllAfterSchoolNothingDue,
-                    timetableImportOpen, timetableImportText, timetableImportPreview, handleTimetableFileUpload, applyTimetableImport
+                    timetableImportOpen, timetableImportText, timetableImportPreview, handleTimetableFileUpload, applyTimetableImport,
+                    HEFTER_PAPER_TEMPLATES, HEFTER_PEN_COLORS, HEFTER_HIGHLIGHTER_COLORS,
+                    appWorkspace, hasHefterAccess, hefterAccessConfig, hefterAccessStatusLabel, hefterAccessModeIndex, hefterAccessSaving, hefterAccessMsg,
+                    setHefterAccessMode, toggleUserHefterAccess, isUidHefterEnabled, switchWorkspace, openAdminHefterPreview,
+                    hefterFolders, hefterNotebooks, hefterSelectedSubjectId, hefterSelectedFolderId, hefterSearchQuery, hefterSyncStatusText,
+                    hefterBindersList, selectHefterBinder, hefterFoldersForSelectedBinder, hefterVisibleNotebooksAllFoldersCount, hefterFilteredNotebooks,
+                    getHefterBinderColor, getHefterBinderName, getHefterFolderName, getHefterTemplateLabel, formatHefterUpdated,
+                    isNewNotebookModalOpen, newNotebookForm, hefterFoldersForFormSubject, openNewNotebookModal, createNotebookFromModal,
+                    isNewFolderModalOpen, newFolderForm, openNewFolderModal, createFolderFromModal, deleteHefterFolder,
+                    pendingDeleteNotebook, requestDeleteNotebook, confirmDeleteNotebook,
+                    activeNotebook, openNotebook, closeNotebook, commitActiveNotebookTitle,
+                    hefterTool, setHefterTool, hefterPenColorId, hefterPenSize, hefterHighlighterColor, hefterHighlighterSize, hefterPenOnlyMode,
+                    hefterZoom, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport,
+                    hefterUndoStack, hefterRedoStack, undoHefterAction, redoHefterAction, addPageToActiveNotebook, deletePageFromActiveNotebook,
+                    hefterLiveStroke, computeStrokeSvgPath, resolveHefterInkColor, resolveHefterTextColor,
+                    onHefterPagePointerDown, onHefterPagePointerMove, onHefterPagePointerUp, onHefterPagePointerCancel,
+                    hefterSelectedTextBoxId, onTextBoxPointerDown, startDragTextBox, startResizeTextBox, toggleTextBoxChecklist, stepTextBoxFontSize, toggleTextBoxBold, deleteTextBox, onTextBoxChanged,
+                    toggleChecklistRow, onChecklistChanged, removeChecklistRow, addChecklistRow
                 };
             }
         });
