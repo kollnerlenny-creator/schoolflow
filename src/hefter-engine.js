@@ -27,7 +27,53 @@ export const HEFTER_PEN_COLORS = [
     { id: 'royal', label: 'Blau', light: '#1d4ed8', dark: '#60a5fa' },
     { id: 'crimson', label: 'Rot', light: '#dc2626', dark: '#fb7185' },
     { id: 'amber', label: 'Orange', light: '#d97706', dark: '#fbbf24' },
+    { id: 'violet', label: 'Lila', light: '#7c3aed', dark: '#c084fc' },
 ];
+
+export const HEFTER_TEXT_FONTS = [
+    {
+        id: 'sans',
+        label: 'Modern',
+        shortLabel: 'Sans',
+        cssFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+        pdfFont: 'helvetica',
+        pdfItalic: false,
+    },
+    {
+        id: 'serif',
+        label: 'Buchschrift',
+        shortLabel: 'Serif',
+        cssFamily: "'Lora', Georgia, 'Times New Roman', serif",
+        pdfFont: 'times',
+        pdfItalic: false,
+    },
+    {
+        id: 'handwriting',
+        label: 'Handschrift',
+        shortLabel: 'Hand',
+        cssFamily: "'Patrick Hand', 'Segoe Script', cursive",
+        pdfFont: 'times',
+        pdfItalic: true,
+    },
+    {
+        id: 'mono',
+        label: 'Schreibmaschine',
+        shortLabel: 'Mono',
+        cssFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+        pdfFont: 'courier',
+        pdfItalic: false,
+    },
+];
+
+export function normalizeTextBoxFontFamily(fontFamily = 'sans') {
+    const clean = String(fontFamily || 'sans').trim().toLowerCase();
+    return HEFTER_TEXT_FONTS.some((f) => f.id === clean) ? clean : 'sans';
+}
+
+export function resolveTextBoxFontMeta(fontFamily = 'sans') {
+    const id = normalizeTextBoxFontFamily(fontFamily);
+    return HEFTER_TEXT_FONTS.find((f) => f.id === id) || HEFTER_TEXT_FONTS[0];
+}
 
 export const HEFTER_PEN_STYLES = [
     { id: 'fountain', label: 'Füller', thinning: 0.6, smoothing: 0.56, streamline: 0.52 },
@@ -998,3 +1044,24 @@ export function createHefterLocalStore(dbName = 'schooly_hefter_v1') {
 
     return { getJson, setJson };
 }
+
+export function normalizeImageCropFractions(crop = {}, { unit = 'auto' } = {}) {
+    const src = crop && typeof crop === 'object' ? crop : {};
+    const raw = {
+        top: Math.max(0, Number(src.top) || 0),
+        right: Math.max(0, Number(src.right) || 0),
+        bottom: Math.max(0, Number(src.bottom) || 0),
+        left: Math.max(0, Number(src.left) || 0),
+    };
+    const hasOverFraction = raw.top > 0.45 || raw.right > 0.45 || raw.bottom > 0.45 || raw.left > 0.45;
+    const usePercent = unit === 'percent' || (unit !== 'fraction' && hasOverFraction);
+    const scale = usePercent ? 100 : 1;
+    const clampEdge = (v) => Math.max(0, Math.min(0.45, Math.round((v / scale) * 10000) / 10000));
+    return {
+        top: clampEdge(raw.top),
+        right: clampEdge(raw.right),
+        bottom: clampEdge(raw.bottom),
+        left: clampEdge(raw.left),
+    };
+}
+

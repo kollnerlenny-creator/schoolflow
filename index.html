@@ -117,12 +117,12 @@
       }
     }
     </script>
-    <!-- Google Fonts: Epilogue, Plus Jakarta Sans & Roboto (Nicht blockierend geladen für blitzschnellen Start) -->
+    <!-- Google Fonts: Epilogue, Plus Jakarta Sans, Roboto + Hefter Schreibschriften (Nicht blockierend geladen für blitzschnellen Start) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
-    <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-    <noscript><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Lora:wght@500;600;700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Lora:wght@500;600;700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Lora:wght@500;600;700&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"></noscript>
     <!-- Kritische ES-Module frühzeitig parallel vorladen -->
     <link rel="modulepreload" href="/src/sync-engine.js">
     <link rel="modulepreload" href="/src/pending-grades-engine.js">
@@ -1726,12 +1726,72 @@
             }
         }
 
-        /* ── TAB FADE ── */
+        /* ── TAB FADE & GPU HEFTER TRANSITIONS ── */
         @keyframes tabFade {
-            from { opacity: 0; transform: translateY(10px) scale(0.99); }
-            to   { opacity: 1; transform: translateY(0) scale(1); }
+            from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.99); }
+            to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
         }
-        .tab-enter { animation: tabFade 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .tab-enter { animation: tabFade 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+        .hefter-view-enter-active {
+            transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+        }
+        .hefter-view-leave-active {
+            transition: opacity 0.16s cubic-bezier(0.4, 0, 1, 1), transform 0.16s cubic-bezier(0.4, 0, 1, 1);
+            will-change: transform, opacity;
+        }
+        .hefter-view-enter-from {
+            opacity: 0;
+            transform: translate3d(0, 14px, 0) scale(0.985);
+        }
+        .hefter-view-leave-to {
+            opacity: 0;
+            transform: translate3d(0, -8px, 0) scale(0.99);
+        }
+
+        .hefter-popover-enter-active {
+            transform-origin: top right;
+            transition: opacity 0.17s cubic-bezier(0.22, 1, 0.36, 1), transform 0.17s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hefter-popover-leave-active {
+            transform-origin: top right;
+            transition: opacity 0.12s ease-in, transform 0.12s ease-in;
+        }
+        .hefter-popover-enter-from,
+        .hefter-popover-leave-to {
+            opacity: 0;
+            transform: translate3d(0, -6px, 0) scale(0.94);
+        }
+
+        .hefter-drawer-enter-active,
+        .hefter-drawer-leave-active {
+            transition: opacity 0.22s ease;
+        }
+        .hefter-drawer-enter-active .hefter-drawer-panel,
+        .hefter-drawer-leave-active .hefter-drawer-panel {
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hefter-drawer-enter-from,
+        .hefter-drawer-leave-to {
+            opacity: 0;
+        }
+        .hefter-drawer-enter-from .hefter-drawer-panel,
+        .hefter-drawer-leave-to .hefter-drawer-panel {
+            transform: translate3d(-100%, 0, 0);
+        }
+
+        .hefter-tb-bar-enter-active {
+            transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .hefter-tb-bar-leave-active {
+            transition: opacity 0.11s ease-in, transform 0.11s ease-in;
+        }
+        .hefter-tb-bar-enter-from,
+        .hefter-tb-bar-leave-to {
+            opacity: 0;
+            transform: translate3d(0, 4px, 0) scale(0.96);
+        }
 
         /* ── MODAL DRAG HANDLE PULSE ── */
         .modal-drag-handle:active::after {
@@ -2520,6 +2580,9 @@
             border-color: #2d694c !important;
             color: #ffffff !important;
         }
+        html.evening .divide-\[\#f2ebe2\] > :not([hidden]) ~ :not([hidden]) {
+            border-color: #cbb99e !important;
+        }
 
         /* ── DARK MODE & DÄMMERUNG: VARIABLES & SURFACE OVERRIDES ── */
         html.dark {
@@ -2754,6 +2817,9 @@
         html.dark .border-white\/10,
         html.dark .border-white\/20,
         html.dark .border-\[\#cfe2d7\] {
+            border-color: var(--sf-border) !important;
+        }
+        html.dark .divide-\[\#f2ebe2\] > :not([hidden]) ~ :not([hidden]) {
             border-color: var(--sf-border) !important;
         }
 
@@ -3188,19 +3254,21 @@
         }
         .hefter-tb-input {
             background: transparent !important;
+            background-color: transparent !important;
             box-shadow: none !important;
         }
         .hefter-tb-input:not(.hefter-title-input) {
             border-color: transparent !important;
         }
+        .hefter-textbox {
+            background: transparent !important;
+        }
+        .hefter-tb-selected {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
         html.dark .hefter-title-input {
             color: var(--sf-text) !important;
-        }
-        html.evening .hefter-tb-selected {
-            background-color: rgba(246, 236, 218, 0.82) !important;
-        }
-        html.dark .hefter-tb-selected {
-            background-color: rgba(22, 27, 24, 0.78) !important;
         }
         html.dark .hefter-size-dot {
             background-color: var(--sf-text) !important;
@@ -3236,7 +3304,37 @@
             filter: brightness(0.9) contrast(1.06);
         }
 
-        /* ── GOODNOTES HEFTER ENHANCEMENTS (Covers, Tabs, Sidebar, Images, Stickers, Tape, Laser) ── */
+        /* ── GOODNOTES HEFTER ENHANCEMENTS (Shelf Book Covers, Spine, Tabs, Sidebar, Stickers, Tape, Laser) ── */
+        .hefter-cover-tile {
+            border-radius: 6px 16px 16px 6px;
+            box-shadow:
+                0 10px 24px -10px rgba(31, 27, 22, 0.24),
+                0 2px 6px -1px rgba(31, 27, 22, 0.12),
+                inset -1px 0 0 rgba(255, 255, 255, 0.28);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+        @media (hover: hover) {
+            .group:hover .hefter-cover-tile {
+                transform: translate3d(0, -4px, 0) scale(1.015);
+                box-shadow:
+                    0 18px 34px -12px rgba(31, 27, 22, 0.32),
+                    0 4px 10px -2px rgba(31, 27, 22, 0.14),
+                    inset -1px 0 0 rgba(255, 255, 255, 0.34);
+            }
+        }
+        .group:active .hefter-cover-tile {
+            transform: scale(0.975);
+        }
+        html.dark .hefter-cover-tile {
+            box-shadow:
+                0 14px 28px -10px rgba(0, 0, 0, 0.65),
+                0 2px 6px -1px rgba(0, 0, 0, 0.35),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        }
+        .hefter-cover-spine {
+            background: linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.16) 45%, rgba(255,255,255,0.12) 100%);
+        }
         .hefter-cover-band::before {
             content: "";
             position: absolute;
@@ -3277,14 +3375,16 @@
             max-height: calc(100vh - 180px);
         }
         html.dark .hefter-sidebar {
-            background-color: rgba(24, 29, 26, 0.92) !important;
+            background-color: rgba(24, 29, 26, 0.94) !important;
             border-color: rgba(255, 255, 255, 0.1) !important;
         }
-        .hefter-inline-image {
-            transition: box-shadow 0.16s ease;
+        html.evening .hefter-sidebar {
+            background-color: rgba(246, 236, 218, 0.95) !important;
         }
-        .hefter-sticker-box {
-            transition: box-shadow 0.16s ease;
+        .hefter-inline-image,
+        .hefter-sticker-box,
+        .hefter-textbox {
+            transition: box-shadow 0.15s ease, border-color 0.15s ease;
         }
         .hefter-tape-strip {
             background-image: repeating-linear-gradient(
@@ -8330,8 +8430,11 @@
 
                 <!-- ── DIGITALER HEFTER & KOMBIBLATT ARBEITSBEREICH ── -->
                 <div v-if="appWorkspace === 'hefter' && hasHefterAccess" class="max-w-6xl xl:max-w-[1340px] mx-auto w-full schooly-page-enter">
-                    <!-- A. HEFTER REGAL / ÜBERSICHT -->
+                    <transition name="hefter-view" mode="out-in">
+                    <!-- A. HEFTER REGAL / GOODNOTES BIBLIOTHEK -->
                     <div v-if="!activeNotebook"
+                         key="hefter-shelf"
+                         @click="hefterAddMenuOpen = false"
                          @dragover.prevent="hefterDragDropActive = true"
                          @dragleave.self="hefterDragDropActive = false"
                          @drop.prevent="onHefterShelfDrop"
@@ -8339,11 +8442,11 @@
 
                         <!-- Drag & Drop Overlay auf Regal -->
                         <div v-if="hefterDragDropActive"
-                             class="hefter-drop-overlay fixed inset-4 z-[99950] rounded-[2rem] backdrop-blur-xs flex flex-col items-center justify-center gap-3 pointer-events-none">
+                             class="hefter-drop-overlay fixed inset-4 z-[99950] rounded-[2rem] backdrop-blur-sm flex flex-col items-center justify-center gap-3 pointer-events-none">
                             <div class="w-16 h-16 rounded-3xl bg-[#2d694c] text-white flex items-center justify-center shadow-lg">
                                 <i data-lucide="file-up" class="w-8 h-8"></i>
                             </div>
-                            <p class="text-lg font-black text-[#1f1b16] bg-[#fbf8f3]/95 px-5 py-2 rounded-full shadow-sm">
+                            <p class="text-lg font-black text-[#1f1b16] bg-[#fbf8f3] px-5 py-2 rounded-full shadow-sm">
                                 PDF oder Bild hier ablegen — wird sofort als Kombiblatt geöffnet
                             </p>
                         </div>
@@ -8389,10 +8492,11 @@
                                             class="h-11 px-4 sm:px-5 rounded-full bg-[#2d694c] hover:bg-[#23533c] text-white font-black text-xs flex items-center gap-2 shadow-sm cursor-pointer active:scale-95 transition-all">
                                         <i data-lucide="plus" class="w-4 h-4"></i>
                                         <span>Neu</span>
-                                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80"></i>
+                                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-80 transition-transform duration-150" :class="hefterAddMenuOpen ? 'rotate-180' : ''"></i>
                                     </button>
-                                    <div v-if="hefterAddMenuOpen" @click.stop
-                                         class="absolute right-0 mt-2 w-60 rounded-2xl bg-[#fbf8f3] border border-[#ded3c2] shadow-2xl p-1.5 z-50 space-y-1">
+                                    <transition name="hefter-popover">
+                                        <div v-if="hefterAddMenuOpen" @click.stop
+                                             class="absolute right-0 mt-2 w-64 rounded-2xl bg-[#fbf8f3] border border-[#ded3c2] shadow-2xl p-1.5 z-50 space-y-1">
                                         <button type="button" @click="openNewNotebookModal()"
                                                 class="w-full px-3 py-2.5 rounded-xl hover:bg-[#efe8dc] text-left flex items-center gap-2.5 text-xs font-black text-[#1f1b16] cursor-pointer">
                                             <span class="w-8 h-8 rounded-xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center shrink-0">
@@ -8434,16 +8538,17 @@
                                             </span>
                                         </button>
                                     </div>
+                                    </transition>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Fach-Hefter Regal, Übersicht auf einen Blick & Suche -->
+                        <!-- GoodNotes Bibliothek: Fach-Ordner, Suche, Typ-Filter, Sortierung & Ansicht -->
                         <div class="glass-card rounded-[2rem] p-4 sm:p-6 border border-[#ded3c2] shadow-xs space-y-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2.5 flex-wrap">
-                                        <h2 class="text-lg sm:text-xl font-black font-['Epilogue'] tracking-tight">Deine Fach-Hefter</h2>
+                                        <h2 class="text-lg sm:text-xl font-black font-['Epilogue'] tracking-tight">Hefter-Bibliothek</h2>
                                         <button type="button" @click="handleDriveSyncAction()"
                                                 class="text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                                 :class="(googleDriveConnected && !googleDriveNeedsReconnect) ? 'text-[#2d694c]' : 'text-[#cf6500] hover:underline'">
@@ -8459,43 +8564,53 @@
                                         </button>
                                     </div>
                                     <p class="text-xs font-semibold text-[#6E665E] mt-0.5">
-                                        {{ hefterOverviewStats.totalDocs }} {{ hefterOverviewStats.totalDocs === 1 ? 'Blatt' : 'Blätter' }}
+                                        {{ hefterOverviewStats.totalDocs }} {{ hefterOverviewStats.totalDocs === 1 ? 'Dokument' : 'Dokumente' }}
                                         · {{ hefterOverviewStats.totalPages }} {{ hefterOverviewStats.totalPages === 1 ? 'Seite' : 'Seiten' }}
                                         · {{ hefterOverviewStats.totalScans }} {{ hefterOverviewStats.totalScans === 1 ? 'Scan' : 'Scans' }}
                                         · {{ hefterOverviewStats.folderCount }} {{ hefterOverviewStats.folderCount === 1 ? 'Bereich' : 'Bereiche' }}
                                     </p>
                                 </div>
-                                <div class="flex items-center gap-2 w-full sm:w-auto">
-                                    <button type="button" @click="hefterShelfBookmarkOnly = !hefterShelfBookmarkOnly"
-                                            title="Nur Blätter mit Lesezeichen anzeigen"
-                                            class="h-11 px-3.5 rounded-2xl border text-xs font-black inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-all"
-                                            :class="hefterShelfBookmarkOnly ? 'bg-[#cf6500] border-[#cf6500] text-white' : 'bg-[#efe8dc]/80 border-[#ded5c7] text-[#524d44] hover:bg-[#e5dccd]'">
-                                        <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
-                                        <span class="hidden sm:inline">Gemerkt</span>
-                                    </button>
-                                    <div class="relative flex-1 sm:w-60">
+                                <div class="flex items-center gap-2 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+                                    <div class="relative flex-1 sm:w-64">
                                         <i data-lucide="search" class="w-4 h-4 text-[#6E665E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                                        <input type="text" v-model="hefterSearchQuery" placeholder="Blätter durchsuchen..."
-                                               class="w-full h-11 pl-10 pr-4 rounded-2xl bg-[#efe8dc]/80 border border-[#ded5c7] text-xs font-bold outline-none focus:border-[#2d694c]" />
+                                        <input type="text" v-model="hefterSearchQuery" placeholder="Titel oder Text suchen..."
+                                               class="w-full h-11 pl-10 pr-9 rounded-2xl bg-[#efe8dc]/80 border border-[#ded5c7] text-xs font-bold outline-none focus:border-[#2d694c] transition-colors" />
+                                        <button v-if="hefterSearchQuery" type="button" @click="hefterSearchQuery = ''" aria-label="Suche leeren"
+                                                class="w-6 h-6 rounded-full hover:bg-black/10 flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 text-[#6E665E] cursor-pointer">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                    <div class="inline-flex items-center rounded-2xl bg-[#efe8dc]/80 border border-[#ded5c7] p-0.5 shrink-0">
+                                        <button type="button" @click="hefterShelfSortBy = hefterShelfSortBy === 'recent' ? 'title' : (hefterShelfSortBy === 'title' ? 'created' : 'recent')"
+                                                title="Sortierung wechseln"
+                                                class="h-10 px-3 rounded-xl hover:bg-black/5 text-xs font-black text-[#1f1b16] flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                                            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-[#2d694c]"></i>
+                                            <span>{{ hefterShelfSortBy === 'title' ? 'Titel A–Z' : (hefterShelfSortBy === 'created' ? 'Erstellt' : 'Zuletzt') }}</span>
+                                        </button>
+                                        <span class="w-px h-5 bg-[#cec5b8]/70"></span>
+                                        <button type="button" @click="hefterShelfViewMode = hefterShelfViewMode === 'grid' ? 'list' : 'grid'"
+                                                :title="hefterShelfViewMode === 'grid' ? 'Kompakte Liste' : 'GoodNotes Cover-Regal'"
+                                                aria-label="Ansicht wechseln"
+                                                class="w-10 h-10 rounded-xl hover:bg-black/5 text-[#1f1b16] flex items-center justify-center cursor-pointer">
+                                            <i :data-lucide="hefterShelfViewMode === 'grid' ? 'list' : 'layout-grid'" class="w-4 h-4 text-[#2d694c]"></i>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Ordner/Fach-Leiste -->
-                            <div class="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 no-main-swipe">
+                            <!-- Ordner/Fach-Leiste im GoodNotes Folder Look -->
+                            <div class="flex items-stretch gap-2.5 overflow-x-auto pt-2 pb-1.5 no-main-swipe">
                                 <button v-for="binder in hefterBindersList" :key="binder.id" type="button"
                                         @click="selectHefterBinder(binder.id)"
-                                        class="group shrink-0 min-w-[156px] sm:min-w-[178px] text-left rounded-[1.35rem] p-3.5 border transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-2.5 relative overflow-hidden"
+                                        class="group shrink-0 min-w-[152px] sm:min-w-[172px] text-left rounded-[1.25rem] p-3.5 border transition-all cursor-pointer active:scale-95 flex flex-col justify-between gap-2.5 relative overflow-visible"
                                         :class="hefterSelectedSubjectId === binder.id ? 'bg-[#fffdf8] border-[#2d694c] shadow-sm ring-2 ring-[#2d694c]/20' : 'bg-[#f4ece4]/70 border-[#ded5c7] hover:bg-[#faf6f0]'">
+                                    <span class="absolute -top-1.5 left-4 h-2 w-10 rounded-t-md opacity-85" :style="{ backgroundColor: binder.color || '#2d694c' }"></span>
                                     <div class="flex items-center justify-between gap-2">
-                                        <div class="flex items-center gap-2">
-                                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
-                                                  :style="{ backgroundColor: binder.color || '#2d694c' }"
-                                                  v-html="getSubjectIconSvg(binder.icon || 'book-open')">
-                                            </span>
-                                            <span class="h-1.5 w-6 rounded-full opacity-80" :style="{ backgroundColor: binder.color || '#2d694c' }"></span>
-                                        </div>
-                                        <span class="text-xs font-black text-[#1f1b16] tabular-nums">{{ binder.count }} <span class="font-semibold text-[#6E665E]">Bl.</span></span>
+                                        <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 shadow-2xs"
+                                              :style="{ backgroundColor: binder.color || '#2d694c' }"
+                                              v-html="getSubjectIconSvg(binder.icon || 'book-open')">
+                                        </span>
+                                        <span class="text-xs font-black text-[#1f1b16] tabular-nums">{{ binder.count }} <span class="font-semibold text-[#6E665E]">Dok.</span></span>
                                     </div>
                                     <div class="min-w-0">
                                         <p class="font-black text-sm truncate text-[#1f1b16]">{{ binder.name }}</p>
@@ -8506,42 +8621,54 @@
                                 </button>
                             </div>
 
-                            <!-- Bereiche / Trennkarten im gewählten Hefter -->
-                            <div class="flex items-center gap-2 overflow-x-auto pt-1 pb-1 no-main-swipe">
-                                <button type="button" @click="hefterSelectedFolderId = 'all'"
-                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all shrink-0"
-                                        :class="hefterSelectedFolderId === 'all' ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
-                                    Alle Bereiche ({{ hefterVisibleNotebooksAllFoldersCount }})
-                                </button>
-                                <div v-for="fld in hefterFoldersForSelectedBinder" :key="fld.id"
-                                     class="inline-flex items-center rounded-full shrink-0 transition-all"
-                                     :class="hefterSelectedFolderId === fld.id ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
-                                    <button type="button" @click="hefterSelectedFolderId = fld.id"
-                                            class="min-h-[38px] pl-3.5 pr-2 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: hefterSelectedFolderId === fld.id ? '#ffffff' : (fld.color || '#2d694c') }"></span>
-                                        <span>{{ fld.name }}</span>
-                                        <span class="opacity-70 text-[11px] tabular-nums">({{ getHefterFolderDocCount(fld.id) }})</span>
+                            <!-- Bereiche / Trennkarten + Typ-Filter -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-[#ded5c7]/80">
+                                <div class="flex items-center gap-2 overflow-x-auto py-1 no-main-swipe">
+                                    <button type="button" @click="hefterSelectedFolderId = 'all'"
+                                            class="min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all shrink-0"
+                                            :class="hefterSelectedFolderId === 'all' ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
+                                        Alle Bereiche ({{ hefterVisibleNotebooksAllFoldersCount }})
                                     </button>
-                                    <button type="button" @click.stop="deleteHefterFolder(fld)" title="Bereich entfernen" aria-label="Bereich entfernen"
-                                            class="w-7 h-7 mr-1 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 cursor-pointer">
-                                        <i data-lucide="x" class="w-3 h-3"></i>
+                                    <div v-for="fld in hefterFoldersForSelectedBinder" :key="fld.id"
+                                         class="inline-flex items-center rounded-full shrink-0 transition-all"
+                                         :class="hefterSelectedFolderId === fld.id ? 'bg-[#2d694c] text-white shadow-2xs' : 'bg-[#efe8dc] text-[#524d44] hover:bg-[#e5dccd]'">
+                                        <button type="button" @click="hefterSelectedFolderId = fld.id"
+                                                class="min-h-[36px] pl-3.5 pr-2 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                                            <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: hefterSelectedFolderId === fld.id ? '#ffffff' : (fld.color || '#2d694c') }"></span>
+                                            <span>{{ fld.name }}</span>
+                                            <span class="opacity-70 text-[11px] tabular-nums">({{ getHefterFolderDocCount(fld.id) }})</span>
+                                        </button>
+                                        <button type="button" @click.stop="deleteHefterFolder(fld)" title="Bereich entfernen" aria-label="Bereich entfernen"
+                                                class="w-7 h-7 mr-1 rounded-full flex items-center justify-center opacity-70 hover:opacity-100 hover:bg-black/10 cursor-pointer">
+                                            <i data-lucide="x" class="w-3 h-3"></i>
+                                        </button>
+                                    </div>
+                                    <button v-if="hefterMissingPresetSectionsCount > 0" type="button" @click="createDefaultSectionsForSelectedBinder()"
+                                            title="Standard-Bereiche anlegen: Mitschriften, Übungsteil, Arbeitsblätter, Klausuren"
+                                            class="min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#2d694c]/12 hover:bg-[#2d694c]/20 text-[#2d694c] text-xs font-black whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0">
+                                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                        <span>+ Standard-Bereiche</span>
+                                    </button>
+                                    <button type="button" @click="openNewFolderModal()"
+                                            class="min-h-[36px] px-3.5 py-1.5 rounded-full border border-dashed border-[#b9ae9e] text-xs font-extrabold text-[#524d44] hover:border-[#2d694c] hover:text-[#2d694c] whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0">
+                                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                                        <span>Bereich</span>
                                     </button>
                                 </div>
-                                <button v-if="hefterMissingPresetSectionsCount > 0" type="button" @click="createDefaultSectionsForSelectedBinder()"
-                                        title="Standard-Bereiche anlegen: Mitschriften, Übungsteil, Arbeitsblätter, Klausuren"
-                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full bg-[#2d694c]/12 hover:bg-[#2d694c]/20 text-[#2d694c] text-xs font-black whitespace-nowrap cursor-pointer flex items-center gap-1.5 shrink-0">
-                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                                    <span>+ Standard-Bereiche</span>
-                                </button>
-                                <button type="button" @click="openNewFolderModal()"
-                                        class="min-h-[38px] px-3.5 py-1.5 rounded-full border border-dashed border-[#b9ae9e] text-xs font-extrabold text-[#524d44] hover:border-[#2d694c] hover:text-[#2d694c] whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0">
-                                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-                                    <span>Bereich</span>
-                                </button>
+
+                                <div class="flex items-center gap-1 rounded-full bg-[#efe8dc]/80 p-1 overflow-x-auto shrink-0 no-main-swipe">
+                                    <button v-for="tf in [{ id: 'all', label: 'Alle' }, { id: 'note', label: 'Notizen' }, { id: 'scan', label: 'Scans' }, { id: 'pdf', label: 'PDFs' }, { id: 'bookmarked', label: '★ Gemerkt' }]"
+                                            :key="'tf-' + tf.id" type="button"
+                                            @click="hefterShelfTypeFilter = tf.id; hefterShelfBookmarkOnly = (tf.id === 'bookmarked')"
+                                            class="px-3 py-1 rounded-full text-[11px] font-black whitespace-nowrap cursor-pointer transition-colors"
+                                            :class="hefterShelfTypeFilter === tf.id ? (tf.id === 'bookmarked' ? 'bg-[#cf6500] text-white' : 'bg-[#2d694c] text-white') : 'text-[#524d44] hover:bg-black/5'">
+                                        {{ tf.label }}
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Dokumente-Grid -->
+                        <!-- Dokumente-Regal (GoodNotes Cover-Kacheln oder Kompakte Liste) -->
                         <div v-if="hefterFilteredNotebooks.length === 0"
                              class="glass-card rounded-[2rem] p-8 sm:p-12 border border-[#ded3c2] text-center space-y-4">
                             <div class="w-16 h-16 rounded-[1.5rem] bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center mx-auto">
@@ -8549,7 +8676,7 @@
                             </div>
                             <div class="space-y-1 max-w-md mx-auto">
                                 <h3 class="text-lg font-black font-['Epilogue']">
-                                    {{ hefterShelfBookmarkOnly ? 'Keine gemerkten Blätter gefunden' : 'Noch kein Blatt in diesem Bereich' }}
+                                    {{ hefterShelfTypeFilter !== 'all' || hefterSearchQuery ? 'Keine passenden Dokumente gefunden' : 'Noch kein Dokument in diesem Bereich' }}
                                 </h3>
                                 <p class="text-xs sm:text-sm font-semibold text-[#6E665E]">
                                     Lege ein Kombiblatt an, scanne ein Arbeitsblatt ab oder ziehe eine PDF-Datei direkt hierher.
@@ -8574,86 +8701,148 @@
                             </div>
                         </div>
 
-                        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- GoodNotes Upright Cover Grid -->
+                        <div v-else-if="hefterShelfViewMode === 'grid'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+                            <!-- Schnell-Anlegen Kachel wie bei GoodNotes -->
+                            <button v-if="hefterShelfTypeFilter === 'all' && !hefterSearchQuery"
+                                    type="button" @click="openNewNotebookModal()"
+                                    class="group text-left flex flex-col gap-2.5 cursor-pointer">
+                                <div class="w-full aspect-[100/134] rounded-2xl border-2 border-dashed border-[#c7bca9] hover:border-[#2d694c] bg-[#f4ece4]/60 hover:bg-[#2d694c]/8 flex flex-col items-center justify-center gap-2.5 p-4 transition-all active:scale-98">
+                                    <span class="w-12 h-12 rounded-2xl bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center group-hover:scale-110 transition-transform">
+                                        <i data-lucide="plus" class="w-6 h-6"></i>
+                                    </span>
+                                    <span class="text-xs font-black text-[#1f1b16] text-center">Neues Kombiblatt</span>
+                                    <span class="text-[11px] font-semibold text-[#6E665E] text-center leading-snug">Liniert, Kariert, Scan oder PDF</span>
+                                </div>
+                                <div class="px-0.5 space-y-0.5 opacity-0 pointer-events-none select-none" aria-hidden="true">
+                                    <p class="text-sm font-black">Platzhalter</p>
+                                </div>
+                            </button>
+
                             <div v-for="docItem in hefterFilteredNotebooks" :key="docItem.id"
                                  @click="openNotebook(docItem)"
-                                 class="group glass-card rounded-[1.75rem] p-4 border border-[#ded3c2] hover:border-[#2d694c]/50 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3 relative overflow-hidden">
-                                <div class="flex items-start gap-3.5">
-                                    <!-- GoodNotes Deckblatt + Live-Vorschau -->
-                                    <div class="w-[78px] h-[108px] rounded-xl border border-[#ded3c2] shrink-0 relative overflow-hidden shadow-xs flex"
-                                         :class="'hefter-cover-' + getCoverStyleObj(docItem.coverStyleId).pattern"
-                                         :style="{ backgroundColor: getCoverStyleObj(docItem.coverStyleId).bg }">
-                                        <!-- Linker Hefter-Buchrücken -->
-                                        <span class="w-2.5 h-full shrink-0 opacity-85" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
-                                        <!-- Eingelegtes Blatt in der Cover-Tasche -->
-                                        <div class="flex-1 m-1.5 rounded-lg bg-[#fffdf8] hefter-paper-thumb relative overflow-hidden shadow-2xs"
-                                             :class="'tpl-' + getDocFirstPageTemplate(docItem)">
-                                            <img v-if="getDocPreviewScanUrl(docItem)" :src="getDocPreviewScanUrl(docItem)"
-                                                 alt="" class="absolute inset-0 w-full h-full object-cover opacity-90 pointer-events-none" />
-                                            <svg v-if="getDocPreviewStrokes(docItem).length > 0"
-                                                 :viewBox="'0 0 ' + (docItem.pages?.[0]?.width || 1000) + ' ' + (docItem.pages?.[0]?.height || 1414)"
-                                                 class="absolute inset-0 w-full h-full pointer-events-none z-10">
-                                                <path v-for="st in getDocPreviewStrokes(docItem)" :key="st.id"
-                                                      :d="st.pathData || computeStrokeSvgPath(st)"
-                                                      :fill="resolveHefterInkColor(st)"
-                                                      :fill-opacity="st.tool === 'highlighter' ? 0.36 : 1" />
-                                            </svg>
-                                            <div v-if="getDocPreviewTextSnippet(docItem)"
-                                                 class="absolute inset-x-1.5 top-2 text-[7px] leading-[1.25] font-bold text-[#1f1b16]/75 line-clamp-5 pointer-events-none z-10">
-                                                {{ getDocPreviewTextSnippet(docItem) }}
-                                            </div>
+                                 class="group flex flex-col gap-2.5 cursor-pointer relative">
+                                <!-- Aufrechtes GoodNotes Buchcover mit Rücken, Einband & Live-Vorschau -->
+                                <div class="hefter-cover-tile w-full aspect-[100/134] relative overflow-hidden flex border border-black/10"
+                                     :class="'hefter-cover-' + getCoverStyleObj(docItem.coverStyleId).pattern"
+                                     :style="{ backgroundColor: getCoverStyleObj(docItem.coverStyleId).bg }">
+                                    <!-- Linker Buchrücken mit Fach-Farbstreifen & Falz -->
+                                    <span class="w-3.5 sm:w-4 h-full shrink-0 relative z-10" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }">
+                                        <span class="hefter-cover-spine absolute inset-0"></span>
+                                    </span>
+                                    <span class="w-1 h-full bg-black/15 shrink-0"></span>
+
+                                    <!-- Eingelegte erste Seite als Cover-Fenster -->
+                                    <div class="flex-1 m-2 sm:m-2.5 rounded-xl bg-[#fffdf8] hefter-paper-thumb relative overflow-hidden shadow-sm border border-black/8"
+                                         :class="'tpl-' + getDocFirstPageTemplate(docItem)">
+                                        <img v-if="getDocPreviewScanUrl(docItem)" :src="getDocPreviewScanUrl(docItem)"
+                                             alt="" class="absolute inset-0 w-full h-full object-cover opacity-92 pointer-events-none" />
+                                        <svg v-if="getDocPreviewStrokes(docItem).length > 0"
+                                             :viewBox="'0 0 ' + (docItem.pages?.[0]?.width || 1000) + ' ' + (docItem.pages?.[0]?.height || 1414)"
+                                             class="absolute inset-0 w-full h-full pointer-events-none z-10">
+                                            <path v-for="st in getDocPreviewStrokes(docItem)" :key="st.id"
+                                                  :d="st.pathData || computeStrokeSvgPath(st)"
+                                                  :fill="resolveHefterInkColor(st)"
+                                                  :fill-opacity="st.tool === 'highlighter' ? 0.36 : 1" />
+                                        </svg>
+                                        <div v-if="getDocPreviewTextSnippet(docItem)"
+                                             class="absolute inset-x-2 top-2.5 text-[9px] leading-[1.3] font-semibold text-[#1f1b16] dark:text-[#f3ede4] opacity-85 line-clamp-6 pointer-events-none z-10">
+                                            {{ getDocPreviewTextSnippet(docItem) }}
                                         </div>
-                                        <span v-if="getDocBookmarkCount(docItem) > 0"
-                                              class="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#cf6500] text-white flex items-center justify-center shadow-sm z-20"
-                                              :title="getDocBookmarkCount(docItem) + ' Lesezeichen'">
-                                            <i data-lucide="bookmark" class="w-3 h-3"></i>
-                                        </span>
-                                        <span v-if="getDocPageCountLabel(docItem) > 1"
-                                              class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-[#1f1b16]/80 text-white text-[9px] font-black tabular-nums z-20">
-                                            {{ getDocPageCountLabel(docItem) }}S
-                                        </span>
+                                        <!-- Dezenter Cover-Titelbalken oben falls Blatt leer -->
+                                        <div v-if="!getDocPreviewScanUrl(docItem) && getDocPreviewStrokes(docItem).length === 0 && !getDocPreviewTextSnippet(docItem)"
+                                             class="absolute inset-x-2.5 bottom-3 pt-1.5 border-t border-black/10 text-[9px] font-bold text-[#6E665E] truncate pointer-events-none">
+                                            {{ getDocTemplatesSummary(docItem) }}
+                                        </div>
                                     </div>
 
-                                    <div class="min-w-0 flex-1 space-y-1">
-                                        <div class="flex items-start justify-between gap-1.5">
-                                            <h3 class="font-black text-base text-[#1f1b16] font-['Epilogue'] leading-snug line-clamp-2 group-hover:text-[#2d694c] transition-colors">
-                                                {{ docItem.title }}
-                                            </h3>
-                                            <div class="flex items-center gap-1 shrink-0">
-                                                <button type="button" @click.stop="openMoveNotebookModal(docItem)" aria-label="Verschieben oder verknüpfen" title="Cover / Bereich / Termin"
-                                                        class="w-8 h-8 rounded-xl bg-[#efe8dc]/80 hover:bg-[#e5dccd] text-[#524d44] flex items-center justify-center cursor-pointer active:scale-95">
-                                                    <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
-                                                </button>
-                                                <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen" title="Blatt löschen"
-                                                        class="w-8 h-8 rounded-xl bg-rose-500/8 hover:bg-rose-500/18 text-rose-600 flex items-center justify-center cursor-pointer active:scale-95">
-                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <p class="text-xs font-bold text-[#6E665E] truncate">
-                                            <span class="inline-block w-2 h-2 rounded-full mr-1 align-middle" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                    <!-- Lesezeichen-Band oben rechts -->
+                                    <span v-if="getDocBookmarkCount(docItem) > 0"
+                                          class="absolute top-0 right-3 w-5 h-7 rounded-b-md bg-[#cf6500] text-white flex items-center justify-center shadow-md z-20"
+                                          :title="getDocBookmarkCount(docItem) + ' Lesezeichen'">
+                                        <i data-lucide="bookmark" class="w-3 h-3"></i>
+                                    </span>
+
+                                    <!-- Seitenzahl unten rechts -->
+                                    <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md bg-[#1f1b16]/78 backdrop-blur-sm text-white text-[10px] font-black tabular-nums z-20">
+                                        {{ getDocPageCountLabel(docItem) }} S.
+                                    </span>
+
+                                    <!-- Schnell-Aktionen (Cover / Verschieben / Löschen) -->
+                                    <div class="absolute top-2 left-6 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity z-[25]">
+                                        <button type="button" @click.stop="openMoveNotebookModal(docItem)" aria-label="Cover, Bereich oder Termin" title="Cover / Bereich / Termin"
+                                                class="w-7 h-7 rounded-lg bg-[#1f1b16]/72 hover:bg-[#1f1b16] text-white flex items-center justify-center cursor-pointer backdrop-blur-sm">
+                                            <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen" title="Blatt löschen"
+                                                class="w-7 h-7 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white flex items-center justify-center cursor-pointer backdrop-blur-sm">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Dokument-Titel & Metadaten sauber unter dem Cover -->
+                                <div class="px-1 space-y-0.5 min-w-0">
+                                    <h3 class="font-black text-sm text-[#1f1b16] font-['Epilogue'] leading-snug line-clamp-2 group-hover:text-[#2d694c] transition-colors">
+                                        {{ docItem.title }}
+                                    </h3>
+                                    <p class="text-[11px] font-bold text-[#6E665E] truncate">
+                                        <span class="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                        {{ getHefterBinderName(docItem.subjectId) }}
+                                        <span v-if="getHefterFolderName(docItem.folderId)"> · {{ getHefterFolderName(docItem.folderId) }}</span>
+                                        <span> · {{ formatHefterUpdated(docItem.updatedAt) }}</span>
+                                    </p>
+                                    <p v-if="docItem.taskId && getLinkedTaskLabel(docItem.taskId)"
+                                       class="text-[11px] font-extrabold text-[#cf6500] truncate">
+                                        Termin: {{ getLinkedTaskLabel(docItem.taskId) }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Kompakte Listen-Ansicht -->
+                        <div v-else class="glass-card rounded-[1.75rem] border border-[#ded3c2] divide-y divide-[#f2ebe2] overflow-hidden">
+                            <div v-for="docItem in hefterFilteredNotebooks" :key="'list-' + docItem.id"
+                                 @click="openNotebook(docItem)"
+                                 class="group flex items-center justify-between gap-3 p-3.5 sm:px-5 hover:bg-[#efe7dc] transition-colors cursor-pointer">
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-10 h-14 rounded-lg shrink-0 relative overflow-hidden border border-black/10 flex shadow-2xs"
+                                         :class="'hefter-cover-' + getCoverStyleObj(docItem.coverStyleId).pattern"
+                                         :style="{ backgroundColor: getCoverStyleObj(docItem.coverStyleId).bg }">
+                                        <span class="w-1.5 h-full shrink-0" :style="{ backgroundColor: getHefterBinderColor(docItem.subjectId) }"></span>
+                                        <div class="flex-1 m-1 rounded-sm bg-[#fffdf8] hefter-paper-thumb" :class="'tpl-' + getDocFirstPageTemplate(docItem)"></div>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h3 class="font-black text-sm text-[#1f1b16] truncate group-hover:text-[#2d694c] transition-colors">
+                                            {{ docItem.title }}
+                                        </h3>
+                                        <p class="text-xs font-semibold text-[#6E665E] truncate">
                                             {{ getHefterBinderName(docItem.subjectId) }}
                                             <span v-if="getHefterFolderName(docItem.folderId)"> · {{ getHefterFolderName(docItem.folderId) }}</span>
-                                        </p>
-                                        <p class="text-[11px] font-semibold text-[#857e72] truncate">
-                                            {{ getDocTemplatesSummary(docItem) }} · {{ getDocPageCountLabel(docItem) }} {{ getDocPageCountLabel(docItem) === 1 ? 'Seite' : 'Seiten' }}<span v-if="getDocScanCount(docItem) > 0"> · {{ getDocScanCount(docItem) }} Scan</span>
-                                        </p>
-                                        <p v-if="docItem.taskId && getLinkedTaskLabel(docItem.taskId)"
-                                           class="text-[11px] font-extrabold text-[#cf6500] truncate">
-                                            Termin: {{ getLinkedTaskLabel(docItem.taskId) }}
+                                            · {{ getDocTemplatesSummary(docItem) }} · {{ getDocPageCountLabel(docItem) }} {{ getDocPageCountLabel(docItem) === 1 ? 'Seite' : 'Seiten' }}
                                         </p>
                                     </div>
                                 </div>
-                                <div class="flex items-center justify-between pt-2.5 border-t border-[#ede3d8] text-[11px] font-bold text-[#6E665E]">
-                                    <span>Zuletzt: {{ formatHefterUpdated(docItem.updatedAt) }}</span>
-                                    <span class="text-[#2d694c] font-black group-hover:translate-x-0.5 transition-transform">Öffnen →</span>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="hidden sm:inline text-[11px] font-bold text-[#857e72]">{{ formatHefterUpdated(docItem.updatedAt) }}</span>
+                                    <span v-if="getDocBookmarkCount(docItem) > 0" class="text-[#cf6500]" :title="getDocBookmarkCount(docItem) + ' Lesezeichen'">
+                                        <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <button type="button" @click.stop="openMoveNotebookModal(docItem)" aria-label="Verschieben oder verknüpfen"
+                                            class="w-8 h-8 rounded-xl bg-[#efe8dc]/80 hover:bg-[#e5dccd] text-[#524d44] flex items-center justify-center cursor-pointer">
+                                        <i data-lucide="folder-cog" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" @click.stop="requestDeleteNotebook(docItem)" aria-label="Blatt löschen"
+                                            class="w-8 h-8 rounded-xl bg-rose-500/8 hover:bg-rose-500/18 text-rose-600 flex items-center justify-center cursor-pointer">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- B. KOMBIBLATT EDITOR (GoodNotes-Stil: Tabs, Sidebar, alle Werkzeuge, Zeilen-Tippen, Bilder, PDF/Scan) -->
-                    <div v-else class="space-y-3">
+                    <!-- B. KOMBIBLATT EDITOR (GoodNotes-Stil: Tabs, Sidebar, alle Werkzeuge, direktes Tippen, Bilder, PDF/Scan) -->
+                    <div v-else key="hefter-editor" class="space-y-3">
                         <!-- Versteckte Datei-Inputs für Inline-Bilder auf Blättern -->
                         <input type="file" ref="hefterInlineImageInput" accept="image/*" multiple @change="handleInlineImageFileSelected" class="hidden" />
                         <input type="file" ref="hefterInlineCameraInput" accept="image/*" capture="environment" @change="handleInlineImageFileSelected" class="hidden" />
@@ -8662,13 +8851,13 @@
                         <div class="hefter-tabs-bar flex items-center gap-1.5 overflow-x-auto px-1 pt-0.5 no-main-swipe">
                             <button type="button" @click="closeNotebook()"
                                     title="Zurück zur Hefter-Übersicht"
-                                    class="h-9 px-3 rounded-full bg-[#efe8dc]/90 hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95">
+                                    class="h-9 px-3 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] border border-[#ded5c7] text-[#1f1b16] text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95">
                                 <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
                                 <span>Hefter</span>
                             </button>
                             <div v-for="tab in hefterOpenTabs" :key="'htab-' + tab.id"
                                  class="inline-flex items-center rounded-full border transition-all shrink-0 max-w-[200px]"
-                                 :class="activeNotebook && activeNotebook.id === tab.id ? 'bg-[#2d694c] border-[#2d694c] text-white shadow-sm' : 'bg-[#fbf8f3]/85 border-[#ded5c7] text-[#524d44] hover:bg-[#efe8dc]'">
+                                 :class="activeNotebook && activeNotebook.id === tab.id ? 'bg-[#2d694c] border-[#2d694c] text-white shadow-sm' : 'bg-[#fbf8f3] border-[#ded5c7] text-[#524d44] hover:bg-[#efe8dc]'">
                                 <button type="button" @click="switchHefterTab(tab.id)"
                                         class="h-9 pl-3 pr-1.5 text-xs font-black flex items-center gap-1.5 min-w-0 cursor-pointer">
                                     <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
@@ -8838,8 +9027,69 @@
                                 </div>
                             </aside>
 
+                            <!-- Mobile Overlay-Schublade für Miniatur- & Lesezeichen-Seitenleiste -->
+                            <transition name="hefter-drawer">
+                            <div v-if="hefterSidebarOpen" class="md:hidden fixed inset-0 z-[99960] flex">
+                                <div @click="hefterSidebarOpen = false" class="fixed inset-0 bg-[#1f1b16]/45 backdrop-blur-sm"></div>
+                                <aside class="hefter-sidebar hefter-drawer-panel relative z-10 h-full max-h-none w-64 flex flex-col bg-[#fbf8f3] border-r border-[#ded3c2] shadow-2xl p-3 space-y-3 overflow-y-auto">
+                                    <div class="flex items-center justify-between gap-1.5">
+                                        <div class="flex items-center gap-1 rounded-full bg-[#efe8dc] p-0.5 flex-1">
+                                            <button type="button" @click="hefterSidebarFilter = 'all'"
+                                                    class="flex-1 py-1 rounded-full text-[11px] font-black cursor-pointer transition-colors"
+                                                    :class="hefterSidebarFilter === 'all' ? 'bg-[#2d694c] text-white' : 'text-[#524d44]'">
+                                                Alle ({{ (activeNotebook.pages || []).length }})
+                                            </button>
+                                            <button type="button" @click="hefterSidebarFilter = 'bookmarked'"
+                                                    class="flex-1 py-1 rounded-full text-[11px] font-black cursor-pointer transition-colors"
+                                                    :class="hefterSidebarFilter === 'bookmarked' ? 'bg-[#cf6500] text-white' : 'text-[#524d44]'">
+                                                ★ Gemerkt
+                                            </button>
+                                        </div>
+                                        <button type="button" @click="hefterSidebarOpen = false" aria-label="Seitenleiste schließen"
+                                                class="w-8 h-8 rounded-full hover:bg-[#efe8dc] flex items-center justify-center cursor-pointer">
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+
+                                    <div v-if="hefterSidebarPages.length === 0" class="py-8 text-center text-xs font-bold text-[#6E665E]">
+                                        Noch keine Seite mit Lesezeichen markiert.
+                                    </div>
+
+                                    <div v-else class="grid grid-cols-2 gap-2.5">
+                                        <div v-for="entry in hefterSidebarPages" :key="'msb-' + entry.page.id"
+                                             @click="scrollToNotebookPage(entry.page.id)"
+                                             class="group rounded-xl border border-[#ded3c2] hover:border-[#2d694c] bg-[#fffdf8] p-1.5 cursor-pointer transition-all space-y-1">
+                                            <div class="w-full aspect-[1000/1414] rounded-lg border border-[#e5dccd] hefter-paper-thumb relative overflow-hidden"
+                                                 :class="isPageAssetBackground(entry.page) ? 'tpl-blank' : ('tpl-' + (entry.page.template || activeNotebook.paperTemplate || 'lined'))">
+                                                <img v-if="isPageAssetBackground(entry.page) && entry.page.backgroundAssetId && hefterScanUrlCache[entry.page.backgroundAssetId]"
+                                                     :src="hefterScanUrlCache[entry.page.backgroundAssetId]" alt=""
+                                                     class="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+                                                <svg v-if="(entry.page.strokes || []).length > 0"
+                                                     :viewBox="'0 0 ' + (entry.page.width || 1000) + ' ' + (entry.page.height || 1414)"
+                                                     class="absolute inset-0 w-full h-full pointer-events-none">
+                                                    <path v-for="st in (entry.page.strokes || []).slice(0, 40)" :key="'msbst-' + st.id"
+                                                          :d="st.pathData || computeStrokeSvgPath(st)"
+                                                          :fill="resolveHefterInkColor(st)"
+                                                          :fill-opacity="st.tool === 'highlighter' ? 0.36 : 1" />
+                                                </svg>
+                                            </div>
+                                            <div class="flex items-center justify-between px-0.5">
+                                                <span class="text-[10px] font-black text-[#1f1b16] tabular-nums">S. {{ entry.idx + 1 }}</span>
+                                                <button type="button" @click.stop="togglePageBookmark(entry.page)"
+                                                        title="Lesezeichen umschalten"
+                                                        class="w-6 h-6 rounded-full flex items-center justify-center cursor-pointer"
+                                                        :class="entry.page.bookmarked ? 'text-[#cf6500]' : 'text-[#a39887] hover:text-[#1f1b16]'">
+                                                    <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </aside>
+                            </div>
+                            </transition>
+
                             <!-- A4 Seiten-Stapel Viewport -->
-                            <div ref="hefterScrollViewport" class="flex-1 min-w-0 overflow-x-auto pb-8 pt-1 no-main-swipe">
+                            <div ref="hefterScrollViewport" @wheel="onHefterViewportWheel" class="flex-1 min-w-0 overflow-x-auto pb-8 pt-1 no-main-swipe">
                                 <div class="flex flex-col items-center gap-6 min-w-full">
                                     <div v-for="(page, pIdx) in (activeNotebook.pages || [])" :key="page.id"
                                          :data-hefter-page-id="page.id"
@@ -8992,11 +9242,11 @@
                                                      @pointerdown.stop
                                                      class="absolute flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#1f1b16] text-white shadow-xl text-xs whitespace-nowrap z-40"
                                                      :style="{
-                                                         left: Math.max(16, hefterLassoSelection.bounds.x) + 'px',
-                                                         top: Math.max(12, hefterLassoSelection.bounds.y - 54) + 'px'
+                                                         left: Math.min(540, Math.max(16, hefterLassoSelection.bounds.x)) + 'px',
+                                                         top: (hefterLassoSelection.bounds.y < 72 ? Math.min(1340, hefterLassoSelection.bounds.y + hefterLassoSelection.bounds.h + 14) : Math.max(12, hefterLassoSelection.bounds.y - 54)) + 'px'
                                                      }">
                                                     <span class="text-[11px] font-black text-[#6ee7b7] px-1">{{ hefterLassoSelection.count }} ausgew.</span>
-                                                    <button v-for="col in HEFTER_PEN_COLORS.slice(0, 4)" :key="'lc-' + col.id" type="button"
+                                                    <button v-for="col in HEFTER_PEN_COLORS.slice(0, 6)" :key="'lc-' + col.id" type="button"
                                                             @click.stop="recolorLassoSelection(col.id)"
                                                             class="w-5 h-5 rounded-full border border-white/70 cursor-pointer hover:scale-110 transition-transform"
                                                             :style="{ backgroundColor: col.light }" :title="'Umfärben: ' + col.label"></button>
@@ -9011,7 +9261,7 @@
                                                      @pointerdown.stop="hefterSelectedImageId = img.id; hefterSelectedTextBoxId = ''; hefterSelectedStickerId = ''"
                                                      class="hefter-inline-image absolute rounded-xl"
                                                      :class="[
-                                                         hefterSelectedImageId === img.id ? 'ring-2 ring-[#2d694c] shadow-lg z-25' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-15',
+                                                         hefterSelectedImageId === img.id ? 'ring-2 ring-[#2d694c] shadow-lg z-[25]' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-[15]',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
@@ -9021,7 +9271,7 @@
                                                          height: (img.h || 240) + 'px'
                                                      }">
                                                     <div @pointerdown.stop="startDragInlineImage(page, img, $event)"
-                                                         class="w-full h-full rounded-xl overflow-hidden cursor-grab active:cursor-grabbing bg-white/40 flex items-center justify-center">
+                                                         class="w-full h-full rounded-xl overflow-hidden cursor-grab active:cursor-grabbing bg-transparent flex items-center justify-center">
                                                         <img v-if="img.assetId && hefterScanUrlCache[img.assetId]"
                                                              :src="hefterScanUrlCache[img.assetId]"
                                                              alt="Eingefügtes Bild"
@@ -9036,7 +9286,8 @@
                                                     <!-- Bild-Kontextleiste -->
                                                     <div v-if="hefterSelectedImageId === img.id"
                                                          @pointerdown.stop
-                                                         class="absolute -top-12 left-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-xl text-xs whitespace-nowrap z-35">
+                                                         class="absolute flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-xl text-xs whitespace-nowrap z-[35]"
+                                                         :class="[(img.y || 140) < 76 ? '-bottom-12' : '-top-12', (img.x || 520) > 540 ? 'right-0' : 'left-0']">
                                                         <button type="button" @pointerdown.stop="startDragInlineImage(page, img, $event)"
                                                                 title="Bild schieben" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-grab font-bold">Schieben</button>
                                                         <button type="button" @click.stop="rotateInlineImage90(page, img)"
@@ -9053,7 +9304,8 @@
                                                     <!-- Beschnitt-Steuerung -->
                                                     <div v-if="hefterSelectedImageId === img.id && hefterImageCropActiveId === img.id"
                                                          @pointerdown.stop
-                                                         class="absolute -bottom-12 left-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-xl text-[11px] font-bold whitespace-nowrap z-35">
+                                                         class="absolute flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-xl text-[11px] font-bold whitespace-nowrap z-[35]"
+                                                         :class="[(img.y || 140) < 76 ? '-bottom-24' : '-bottom-12', (img.x || 520) > 540 ? 'right-0' : 'left-0']">
                                                         <button type="button" @click.stop="adjustInlineImageCrop(page, img, 'top', 4)" class="px-1.5 py-0.5 rounded hover:bg-white/15 cursor-pointer">O+</button>
                                                         <button type="button" @click.stop="adjustInlineImageCrop(page, img, 'bottom', 4)" class="px-1.5 py-0.5 rounded hover:bg-white/15 cursor-pointer">U+</button>
                                                         <button type="button" @click.stop="adjustInlineImageCrop(page, img, 'left', 4)" class="px-1.5 py-0.5 rounded hover:bg-white/15 cursor-pointer">L+</button>
@@ -9065,7 +9317,7 @@
                                                     <button v-if="hefterSelectedImageId === img.id"
                                                             type="button" @pointerdown.stop="startResizeInlineImage(page, img, $event)"
                                                             aria-label="Bildgröße anpassen"
-                                                            class="absolute -right-2.5 -bottom-2.5 w-7 h-7 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-nwse-resize z-35">
+                                                            class="absolute -right-2.5 -bottom-2.5 w-7 h-7 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-nwse-resize z-[35]">
                                                         <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                                                     </button>
                                                 </div>
@@ -9075,7 +9327,7 @@
                                                      @pointerdown.stop="hefterSelectedStickerId = stk.id; hefterSelectedTextBoxId = ''; hefterSelectedImageId = ''"
                                                      class="hefter-sticker-box absolute rounded-xl"
                                                      :class="[
-                                                         hefterSelectedStickerId === stk.id ? 'ring-2 ring-[#2d694c] shadow-lg z-25' : 'z-15',
+                                                         hefterSelectedStickerId === stk.id ? 'ring-2 ring-[#2d694c] shadow-lg z-[25]' : 'z-[15]',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
@@ -9087,9 +9339,12 @@
                                                     <!-- Sticker Kontextleiste -->
                                                     <div v-if="hefterSelectedStickerId === stk.id"
                                                          @pointerdown.stop
-                                                         class="absolute -top-11 left-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-lg text-xs whitespace-nowrap z-35">
+                                                         class="absolute flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1f1b16] text-white shadow-lg text-xs whitespace-nowrap z-[35]"
+                                                         :class="[(stk.y || 120) < 72 ? '-bottom-11' : '-top-11', (stk.x || 120) > 540 ? 'right-0' : 'left-0']">
                                                         <button type="button" @pointerdown.stop="startDragSticker(page, stk, $event)"
                                                                 class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-grab font-bold">Schieben</button>
+                                                        <button type="button" @click.stop="duplicateSticker(page, stk)"
+                                                                class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-pointer font-bold">Dupl.</button>
                                                         <button type="button" @click.stop="deleteSticker(page, stk.id)"
                                                                 class="px-2 py-0.5 rounded-full hover:bg-rose-500/40 text-rose-300 cursor-pointer font-bold">Löschen</button>
                                                     </div>
@@ -9111,38 +9366,38 @@
                                                     <!-- Koordinatenkreuz -->
                                                     <div v-else-if="stk.presetId === 'coord-axes'"
                                                          @pointerdown.stop="startDragSticker(page, stk, $event)"
-                                                         class="w-full h-full cursor-grab active:cursor-grabbing">
+                                                         class="w-full h-full cursor-grab active:cursor-grabbing text-[#1f1b16] dark:text-[#f5efe6]">
                                                         <svg viewBox="0 0 200 200" class="w-full h-full">
-                                                            <line x1="12" y1="100" x2="188" y2="100" stroke="#1f1b16" stroke-width="2.5" />
-                                                            <polygon points="190,100 180,95 180,105" fill="#1f1b16" />
-                                                            <line x1="100" y1="188" x2="100" y2="12" stroke="#1f1b16" stroke-width="2.5" />
-                                                            <polygon points="100,10 95,20 105,20" fill="#1f1b16" />
-                                                            <g stroke="#1f1b16" stroke-width="1.5">
+                                                            <line x1="12" y1="100" x2="188" y2="100" stroke="currentColor" stroke-width="2.5" />
+                                                            <polygon points="190,100 180,95 180,105" fill="currentColor" />
+                                                            <line x1="100" y1="188" x2="100" y2="12" stroke="currentColor" stroke-width="2.5" />
+                                                            <polygon points="100,10 95,20 105,20" fill="currentColor" />
+                                                            <g stroke="currentColor" stroke-width="1.5">
                                                                 <line x1="40" y1="95" x2="40" y2="105" /><line x1="70" y1="95" x2="70" y2="105" />
                                                                 <line x1="130" y1="95" x2="130" y2="105" /><line x1="160" y1="95" x2="160" y2="105" />
                                                                 <line x1="95" y1="40" x2="105" y2="40" /><line x1="95" y1="70" x2="105" y2="70" />
                                                                 <line x1="95" y1="130" x2="105" y2="130" /><line x1="95" y1="160" x2="105" y2="160" />
                                                             </g>
-                                                            <text x="182" y="90" font-size="12" font-weight="bold" fill="#1f1b16">x</text>
-                                                            <text x="108" y="22" font-size="12" font-weight="bold" fill="#1f1b16">y</text>
+                                                            <text x="182" y="90" font-size="12" font-weight="bold" fill="currentColor">x</text>
+                                                            <text x="108" y="22" font-size="12" font-weight="bold" fill="currentColor">y</text>
                                                         </svg>
                                                     </div>
 
                                                     <!-- Zahlenstrahl -->
                                                     <div v-else-if="stk.presetId === 'number-line'"
                                                          @pointerdown.stop="startDragSticker(page, stk, $event)"
-                                                         class="w-full h-full cursor-grab active:cursor-grabbing">
+                                                         class="w-full h-full cursor-grab active:cursor-grabbing text-[#1f1b16] dark:text-[#f5efe6]">
                                                         <svg viewBox="0 0 300 70" class="w-full h-full">
-                                                            <line x1="14" y1="35" x2="286" y2="35" stroke="#1f1b16" stroke-width="2.5" />
-                                                            <polygon points="290,35 280,30 280,40" fill="#1f1b16" />
-                                                            <line v-for="t in 9" :key="'nl-' + t" :x1="25 + (t - 1) * 30" y1="27" :x2="25 + (t - 1) * 30" y2="43" stroke="#1f1b16" stroke-width="2" />
+                                                            <line x1="14" y1="35" x2="286" y2="35" stroke="currentColor" stroke-width="2.5" />
+                                                            <polygon points="290,35 280,30 280,40" fill="currentColor" />
+                                                            <line v-for="t in 9" :key="'nl-' + t" :x1="25 + (t - 1) * 30" y1="27" :x2="25 + (t - 1) * 30" y2="43" stroke="currentColor" stroke-width="2" />
                                                         </svg>
                                                     </div>
 
                                                     <!-- Stempel (Erledigt / Frage) -->
                                                     <div v-else
                                                          @pointerdown.stop="startDragSticker(page, stk, $event)"
-                                                         class="w-full h-full rounded-full border-4 flex items-center justify-center text-4xl font-black cursor-grab active:cursor-grabbing bg-white/80"
+                                                         class="w-full h-full rounded-full border-4 flex items-center justify-center text-4xl font-black cursor-grab active:cursor-grabbing bg-white/85 dark:bg-[#1f2622]/90"
                                                          :style="{ borderColor: stk.color || '#2d694c', color: stk.color || '#2d694c' }">
                                                         {{ stk.text || '✓' }}
                                                     </div>
@@ -9150,7 +9405,7 @@
                                                     <button v-if="hefterSelectedStickerId === stk.id"
                                                             type="button" @pointerdown.stop="startResizeSticker(page, stk, $event)"
                                                             aria-label="Stickergröße ändern"
-                                                            class="absolute -right-2 -bottom-2 w-6 h-6 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-nwse-resize z-35">
+                                                            class="absolute -right-2 -bottom-2 w-6 h-6 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-nwse-resize z-[35]">
                                                         <i data-lucide="maximize-2" class="w-3 h-3"></i>
                                                     </button>
                                                 </div>
@@ -9159,7 +9414,7 @@
                                                 <div v-for="tp in (page.tapes || [])" :key="tp.id"
                                                      @pointerdown.stop
                                                      @click.stop="toggleTapeReveal(page, tp)"
-                                                     class="hefter-tape-strip absolute rounded-lg shadow-xs flex items-center justify-between px-2 cursor-pointer z-25"
+                                                     class="hefter-tape-strip absolute rounded-lg shadow-xs flex items-center justify-between px-2 cursor-pointer z-[25]"
                                                      :class="tp.revealed ? 'hefter-tape-revealed' : ''"
                                                      :style="{
                                                          left: (tp.x || 100) + 'px',
@@ -9187,38 +9442,67 @@
                                                          backgroundColor: hefterLiveTape.color || '#e8a317'
                                                      }"></div>
 
-                                                <!-- Ebene 2: Getippte Textboxen (inkl. Zeilen-Raster-Snapping) & Checklisten -->
+                                                <!-- Ebene 2: Direktes transparentes Tippen auf Papier/PDF (kein weißer Kasten) & Checklisten -->
                                                 <div v-for="tb in (page.textBoxes || [])" :key="tb.id"
                                                      :data-textbox-id="tb.id"
                                                      @pointerdown.stop="onTextBoxPointerDown(page, tb, $event)"
-                                                     class="hefter-textbox absolute rounded-xl transition-shadow"
+                                                     class="hefter-textbox absolute rounded-lg bg-transparent"
                                                      :class="[
-                                                         hefterSelectedTextBoxId === tb.id ? 'hefter-tb-selected ring-2 ring-[#2d694c] bg-[#fffdf8]/75 shadow-sm z-20' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-10',
+                                                         hefterSelectedTextBoxId === tb.id ? 'hefter-tb-selected ring-1 ring-[#2d694c]/85 border border-dashed border-[#2d694c]/60 z-[25]' : 'border border-transparent hover:border-[#2d694c]/35 z-10',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'tape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
                                                          left: (tb.x || 80) + 'px',
                                                          top: (tb.y || 80) + 'px',
                                                          width: (tb.w || 340) + 'px',
-                                                         minHeight: (tb.h || 56) + 'px'
+                                                         minHeight: (tb.h || 54) + 'px'
                                                      }">
-                                                    <!-- Kontextleiste bei ausgewählter Textbox -->
+                                                    <!-- Kontextleiste bei ausgewählter Textbox (Schriftart, Farbe, Größe, Stil, Checkliste) -->
+                                                    <transition name="hefter-tb-bar">
                                                     <div v-if="hefterSelectedTextBoxId === tb.id"
                                                          @pointerdown.stop
-                                                         class="absolute -top-11 left-0 flex items-center gap-1 px-2 py-1 rounded-full bg-[#1f1b16] text-white shadow-lg text-xs whitespace-nowrap z-30">
+                                                         class="absolute flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#1f1b16]/95 backdrop-blur-md text-white shadow-2xl border border-white/10 text-xs max-w-[560px] w-max z-[35]"
+                                                         :class="[(tb.y || 80) < 96 ? 'top-full mt-2' : 'bottom-full mb-2', (tb.x || 80) > 420 ? 'right-0' : 'left-0']">
                                                         <button type="button" @pointerdown.stop="startDragTextBox(page, tb, $event)"
-                                                                title="Verschieben (z. B. links neben Bild)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-grab flex items-center gap-1 font-bold">
+                                                                title="Verschieben (z. B. neben Bild oder Formel)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-grab flex items-center gap-1 font-bold">
                                                             <i data-lucide="move" class="w-3.5 h-3.5"></i>
                                                         </button>
+
+                                                        <!-- 4 Schriftarten direkt wählbar -->
+                                                        <div class="flex items-center gap-0.5 bg-white/10 rounded-full p-0.5">
+                                                            <button v-for="f in HEFTER_TEXT_FONTS" :key="'tbf-' + f.id" type="button"
+                                                                    @click.stop="setTextBoxFontFamily(page, tb, f.id)"
+                                                                    :title="'Schriftart: ' + f.label"
+                                                                    class="px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer transition-colors"
+                                                                    :class="(tb.fontFamily || 'sans') === f.id ? 'bg-[#2d694c] text-white' : 'text-white/80 hover:bg-white/10'"
+                                                                    :style="{ fontFamily: f.cssFamily }">
+                                                                {{ f.shortLabel }}
+                                                            </button>
+                                                        </div>
+
+                                                        <!-- Schriftfarben-Swatches -->
+                                                        <div class="flex items-center gap-1 px-0.5">
+                                                            <button v-for="col in HEFTER_PEN_COLORS" :key="'tbc-' + col.id" type="button"
+                                                                    @click.stop="setTextBoxColor(page, tb, col.id)"
+                                                                    :title="'Textfarbe: ' + col.label"
+                                                                    :aria-label="'Textfarbe ' + col.label"
+                                                                    class="w-4 h-4 rounded-full border cursor-pointer transition-transform hover:scale-115"
+                                                                    :class="(tb.colorId || 'ink') === col.id ? 'border-white ring-2 ring-[#6ee7b7] scale-115' : 'border-white/50'"
+                                                                    :style="{ backgroundColor: (colorMode === 'dark' || colorMode === 'dim') ? col.dark : col.light }"></button>
+                                                        </div>
+
+                                                        <div class="flex items-center gap-0.5">
+                                                            <button type="button" @click.stop="stepTextBoxFontSize(page, tb, -2)" title="Schrift kleiner" class="px-1.5 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A−</button>
+                                                            <span class="text-[10px] font-bold text-white/75 tabular-nums w-5 text-center">{{ tb.fontSize || 22 }}</span>
+                                                            <button type="button" @click.stop="stepTextBoxFontSize(page, tb, 2)" title="Schrift größer" class="px-1.5 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A+</button>
+                                                            <button type="button" @click.stop="toggleTextBoxBold(page, tb)" title="Fett" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black" :class="tb.bold ? 'text-[#f3c471]' : ''">B</button>
+                                                        </div>
+
                                                         <button type="button" @click.stop="toggleTextBoxLineSnap(page, tb)"
                                                                 title="An Papierzeilen ausrichten oder frei verschieben"
                                                                 class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold"
                                                                 :class="tb.lineSnap ? 'text-[#6ee7b7]' : 'text-white/75'">
                                                             {{ tb.lineSnap ? '≡ Zeilen' : 'Frei' }}
-                                                        </button>
-                                                        <button type="button" @click.stop="toggleTextBoxFontFamily(page, tb)"
-                                                                title="Schriftart wechseln" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">
-                                                            {{ tb.fontFamily === 'serif' ? 'Serif' : 'Sans' }}
                                                         </button>
                                                         <button type="button" @click.stop="toggleTextBoxChecklist(page, tb)"
                                                                 :title="tb.kind === 'checklist' ? 'In Text umwandeln' : 'Als Checkliste'"
@@ -9226,47 +9510,49 @@
                                                                 :class="tb.kind === 'checklist' ? 'text-[#6ee7b7]' : ''">
                                                             ☐ Liste
                                                         </button>
-                                                        <button type="button" @click.stop="stepTextBoxFontSize(page, tb, -2)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A−</button>
-                                                        <button type="button" @click.stop="stepTextBoxFontSize(page, tb, 2)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black">A+</button>
-                                                        <button type="button" @click.stop="toggleTextBoxBold(page, tb)" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-black" :class="tb.bold ? 'text-[#f3c471]' : ''">B</button>
-                                                        <button type="button" @click.stop="deleteTextBox(page, tb.id)" aria-label="Textbox löschen" class="px-2 py-1 rounded-full hover:bg-rose-500/40 text-rose-300 cursor-pointer">
+                                                        <button type="button" @click.stop="duplicateTextBox(page, tb)" title="Duplizieren"
+                                                                class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">
+                                                            Dupl.
+                                                        </button>
+                                                        <button type="button" @click.stop="deleteTextBox(page, tb.id)" aria-label="Textbox löschen" title="Löschen" class="px-2 py-1 rounded-full hover:bg-rose-500/40 text-rose-300 cursor-pointer">
                                                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                                         </button>
                                                     </div>
+                                                    </transition>
 
-                                                    <!-- Text-Modus (mit exakter Zeilenhöhe bei Line-Snap) -->
+                                                    <!-- Text-Modus (transparent direkt auf dem Blatt, automatische Höhe) -->
                                                     <textarea v-if="tb.kind !== 'checklist'"
                                                               :ref="'tbInput_' + tb.id"
                                                               v-model="tb.text"
                                                               @focus="hefterSelectedTextBoxId = tb.id"
                                                               @input="onTextBoxChanged(page, tb, $event)"
                                                               placeholder="Hier tippen..."
-                                                              rows="2"
-                                                              class="hefter-tb-input w-full h-full bg-transparent outline-none resize-none px-2.5"
+                                                              rows="1"
+                                                              class="hefter-tb-input w-full h-full bg-transparent outline-none resize-none overflow-hidden px-1.5"
                                                               :class="[
                                                                   tb.bold ? 'font-bold' : 'font-medium',
-                                                                  tb.fontFamily === 'serif' ? 'font-serif' : 'font-sans',
-                                                                  tb.lineSnap ? 'hefter-tb-lined-snap' : 'py-2 leading-snug'
+                                                                  tb.lineSnap ? 'hefter-tb-lined-snap' : 'py-1 leading-snug'
                                                               ]"
                                                               :style="{
                                                                   fontSize: (tb.fontSize || 22) + 'px',
                                                                   lineHeight: tb.lineSnap && tb.lineHeight ? (tb.lineHeight + 'px') : '1.35',
-                                                                  color: resolveHefterTextColor(tb)
+                                                                  color: resolveHefterTextColor(tb),
+                                                                  ...getTextBoxFontStyleObj(tb)
                                                               }"></textarea>
 
                                                     <!-- Checklisten-Modus -->
-                                                    <div v-else class="p-2.5 space-y-1.5">
+                                                    <div v-else class="p-2 space-y-1.5">
                                                         <div v-for="(item, iIdx) in (tb.items || [])" :key="item.id || iIdx" class="flex items-start gap-2">
                                                             <button type="button" @click.stop="toggleChecklistRow(page, tb, iIdx)"
                                                                     class="mt-1 w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                                                                     :class="item.done ? 'bg-[#2d694c] border-[#2d694c] text-white' : 'border-[#857e72]'">
-                                                                <i v-if="item.done" data-lucide="check" class="w-3.5 h-3.5"></i>
+                                                                <svg v-if="item.done" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5"><polyline points="20 6 9 17 4 12"/></svg>
                                                             </button>
                                                             <input type="text" v-model="item.text" @input="onChecklistChanged(page, tb)"
                                                                    placeholder="Aufgabe / Punkt..."
                                                                    class="hefter-tb-input flex-1 bg-transparent outline-none py-0.5 leading-snug"
-                                                                   :class="[item.done ? 'line-through opacity-55' : '', tb.bold ? 'font-bold' : 'font-medium', tb.fontFamily === 'serif' ? 'font-serif' : 'font-sans']"
-                                                                   :style="{ fontSize: (tb.fontSize || 22) + 'px', color: resolveHefterTextColor(tb) }" />
+                                                                   :class="[item.done ? 'line-through opacity-55' : '', tb.bold ? 'font-bold' : 'font-medium']"
+                                                                   :style="{ fontSize: (tb.fontSize || 22) + 'px', color: resolveHefterTextColor(tb), ...getTextBoxFontStyleObj(tb) }" />
                                                             <button type="button" @click.stop="removeChecklistRow(page, tb, iIdx)" aria-label="Punkt entfernen"
                                                                     class="w-6 h-6 rounded-full opacity-50 hover:opacity-100 flex items-center justify-center cursor-pointer">
                                                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -9375,6 +9661,7 @@
                             </div>
                         </div>
                     </div>
+                    </transition>
                 </div>
 
                 </main>
@@ -9656,22 +9943,27 @@
                             </button>
                         </template>
 
-                        <!-- Text-Optionen (inkl. Zeilenraster & Schriftart) -->
+                        <!-- Text-Optionen (Schriftfarbe + 4 Schriftarten + Zeilenraster) -->
                         <template v-else-if="hefterTool === 'text'">
                             <div class="flex items-center gap-1 shrink-0">
                                 <button v-for="col in HEFTER_PEN_COLORS" :key="'txc-' + col.id" type="button"
-                                        @click="hefterPenColorId = col.id" :aria-label="col.label"
-                                        class="w-6 h-6 rounded-full border-2 cursor-pointer shrink-0"
-                                        :class="hefterPenColorId === col.id ? 'border-[#2d694c] scale-110' : 'border-white/70'"
+                                        @click="hefterPenColorId = col.id" :aria-label="col.label" :title="'Textfarbe: ' + col.label"
+                                        class="w-6 h-6 rounded-full border-2 cursor-pointer shrink-0 transition-transform active:scale-90"
+                                        :class="hefterPenColorId === col.id ? 'border-[#2d694c] ring-2 ring-[#2d694c]/35 scale-110' : 'border-white/70'"
                                         :style="{ backgroundColor: (colorMode === 'dark' || colorMode === 'dim') ? col.dark : col.light }"></button>
                             </div>
                             <span class="w-px h-5 bg-[#cec5b8]/60 shrink-0"></span>
-                            <button type="button" @click="hefterTextFontFamily = hefterTextFontFamily === 'serif' ? 'sans' : 'serif'"
-                                    class="h-7 px-2.5 rounded-full text-[11px] font-black bg-[#efe8dc] text-[#1f1b16] cursor-pointer whitespace-nowrap shrink-0">
-                                Schrift: {{ hefterTextFontFamily === 'serif' ? 'Serif' : 'Sans' }}
-                            </button>
-                            <span class="text-[11px] font-bold text-[#6E665E] whitespace-nowrap hidden sm:inline">
-                                Auf Linie tippen richtet Text auf Zeilen aus · beliebig verschiebbar
+                            <div class="flex items-center gap-1 bg-[#efe8dc]/80 p-0.5 rounded-full shrink-0">
+                                <button v-for="f in HEFTER_TEXT_FONTS" :key="'dtxf-' + f.id" type="button"
+                                        @click="hefterTextFontFamily = f.id"
+                                        class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer whitespace-nowrap transition-colors"
+                                        :class="hefterTextFontFamily === f.id ? 'bg-[#2d694c] text-white' : 'text-[#524d44] hover:bg-black/5'"
+                                        :style="{ fontFamily: f.cssFamily }">
+                                    {{ f.label }}
+                                </button>
+                            </div>
+                            <span class="text-[11px] font-bold text-[#6E665E] whitespace-nowrap hidden lg:inline">
+                                Direkt aufs Blatt tippen · an Zeilen ausrichtbar
                             </span>
                         </template>
 
@@ -12141,7 +12433,7 @@
                         <div class="absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
                             <button type="button" @click="toggleWorksheetCameraFacing()"
                                     title="Kamera wechseln"
-                                    class="h-10 px-3 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-black flex items-center gap-1.5 backdrop-blur-xs cursor-pointer">
+                                    class="h-10 px-3 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-black flex items-center gap-1.5 backdrop-blur-sm cursor-pointer">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                                 <span>Wechseln</span>
                             </button>
@@ -12152,7 +12444,7 @@
                             </button>
                             <button type="button" @click="stopWorksheetCameraStream()"
                                     title="Kamera pausieren"
-                                    class="h-10 px-3 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-black backdrop-blur-xs cursor-pointer">
+                                    class="h-10 px-3 rounded-full bg-black/55 hover:bg-black/75 text-white text-xs font-black backdrop-blur-sm cursor-pointer">
                                 Aus
                             </button>
                         </div>
@@ -12940,7 +13232,7 @@
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
         import { toLocalYmd, addDaysToYmd, parseQuickCaptureInput, getTimeOfDayFocusMode, getTomorrowSchoolPreview, suggestTimetableContext, buildExamPrepSubtasks, computeSubjectTrend, getDeadlineUrgency, evaluateAbiturSafeCheck, parseTimetableImportText, applyPrivacyToFriendSubjects, calculateSubjectGoal } from "/src/smart-features-engine.js";
-        import { HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_PEN_STYLES, HEFTER_HIGHLIGHTER_COLORS, HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_STICKER_PRESETS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, getPaperLineMetrics, snapCoordinatesToPaperLines, createHefterFolder, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, applyScanFilterToImageData, getPerfectInkPath, getShapeSvgPath, detectSimpleGeometricShape, hitTestStroke, hitTestShape, pointInPolygon, selectPageItemsInLasso, computeSelectionBounds, translateLassoSelectionOnPage, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore, insertNotePageAfter, moveNotebookPage, parsePdfPageRange } from "/src/hefter-engine.js";
+        import { HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_TEXT_FONTS, HEFTER_PEN_STYLES, HEFTER_HIGHLIGHTER_COLORS, HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_STICKER_PRESETS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, getPaperLineMetrics, snapCoordinatesToPaperLines, createHefterFolder, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, applyScanFilterToImageData, getPerfectInkPath, getShapeSvgPath, detectSimpleGeometricShape, hitTestStroke, hitTestShape, pointInPolygon, selectPageItemsInLasso, computeSelectionBounds, translateLassoSelectionOnPage, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore, insertNotePageAfter, moveNotebookPage, parsePdfPageRange, normalizeTextBoxFontFamily, resolveTextBoxFontMeta } from "/src/hefter-engine.js";
         import { GOOGLE_DRIVE_APPDATA_SCOPE, uploadScanToDriveAppData, downloadScanFromDriveAppData, deleteScanFromDriveAppData, processDriveSyncQueue } from "/src/hefter-drive-sync.js";
         import { inspectPdfFile, renderPdfPagesToAssets, rotateImageDataUrl90, exportNotebookToPdf } from "/src/hefter-pdf-studio.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
@@ -19378,14 +19670,35 @@
 
                 let iconRefreshRaf = null;
                 let iconWaitBound = false;
+                const toLucideIconKey = (name) => String(name || '')
+                    .trim()
+                    .replace(/(^|[-_])([a-z0-9])/gi, (_, _sep, ch) => ch.toUpperCase());
                 const runLucideCreate = () => {
-                    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-                        if (document.querySelector('i[data-lucide]')) {
-                            window.lucide.createIcons();
-                        }
-                        return true;
+                    const lib = window.lucide;
+                    if (!lib || typeof lib.createElement !== 'function' || !lib.icons) {
+                        return false;
                     }
-                    return false;
+                    const nodes = document.querySelectorAll('i[data-lucide]');
+                    for (let i = 0; i < nodes.length; i++) {
+                        const el = nodes[i];
+                        const rawName = el.getAttribute('data-lucide');
+                        if (!rawName) continue;
+                        if (el.dataset.lucideRendered === rawName && el.firstElementChild) continue;
+                        const iconDef = lib.icons[toLucideIconKey(rawName)];
+                        if (!iconDef) continue;
+                        try {
+                            const svg = lib.createElement(iconDef, {
+                                class: 'w-full h-full block pointer-events-none',
+                                'aria-hidden': 'true'
+                            });
+                            el.replaceChildren(svg);
+                            el.dataset.lucideRendered = rawName;
+                            if (!el.classList.contains('inline-flex') && !el.classList.contains('flex')) {
+                                el.classList.add('inline-flex', 'items-center', 'justify-center');
+                            }
+                        } catch (_) {}
+                    }
+                    return true;
                 };
                 const refreshIcons = () => {
                     if (iconRefreshRaf) return;
@@ -25446,6 +25759,9 @@
                 const hefterSelectedSubjectId = ref('__all__');
                 const hefterSelectedFolderId = ref('all');
                 const hefterShelfBookmarkOnly = ref(false);
+                const hefterShelfTypeFilter = ref('all'); // 'all' | 'note' | 'scan' | 'pdf' | 'bookmarked'
+                const hefterShelfSortBy = ref('recent'); // 'recent' | 'title' | 'created'
+                const hefterShelfViewMode = ref('grid'); // 'grid' | 'list'
                 const hefterSearchQuery = ref('');
                 const hefterAddMenuOpen = ref(false);
                 const hefterDragDropActive = ref(false);
@@ -25465,7 +25781,7 @@
                 const hefterShapeFillEnabled = ref(false);
                 const hefterTapeColor = ref('#e8a317');
                 const hefterActiveStickerPreset = ref('sticky-note');
-                const hefterTextFontFamily = ref('sans'); // 'sans' | 'serif'
+                const hefterTextFontFamily = ref('sans'); // 'sans' | 'serif' | 'handwriting' | 'mono'
                 const hefterPenOnlyMode = ref(false);
                 const hefterZoom = ref(0.85);
                 const hefterScrollViewport = ref(null);
@@ -25658,7 +25974,8 @@
                                 ? p.textBoxes.map((tb) => ({
                                     ...tb,
                                     lineSnap: Boolean(tb.lineSnap),
-                                    fontFamily: tb.fontFamily === 'serif' ? 'serif' : 'sans',
+                                    fontFamily: normalizeTextBoxFontFamily(tb.fontFamily),
+                                    color: tb.color ? String(tb.color) : '',
                                     items: Array.isArray(tb.items) ? tb.items : []
                                 }))
                                 : [],
@@ -25732,7 +26049,15 @@
                     const isDarkLike = colorMode.value === 'dark' || colorMode.value === 'dim';
                     const entry = HEFTER_PEN_COLORS.find((c) => c.id === (tb?.colorId || 'ink'));
                     if (entry) return isDarkLike ? entry.dark : entry.light;
+                    if (tb?.color && typeof tb.color === 'string') return tb.color;
                     return isDarkLike ? '#f5efe6' : '#1f1b16';
+                };
+
+                const getTextBoxFontMeta = (fontFamily) => resolveTextBoxFontMeta(fontFamily);
+
+                const getTextBoxFontStyleObj = (tb) => {
+                    const meta = resolveTextBoxFontMeta(tb?.fontFamily);
+                    return { fontFamily: meta.cssFamily };
                 };
 
                 const persistHefterPendingOpsLocal = async (uid) => {
@@ -25750,7 +26075,7 @@
                 };
 
                 const persistPendingDriveOpsLocal = async (uid) => {
-                    hefterPendingDriveOpsCount.value = hefterPendingDriveOps.size;
+                    reconcileHefterSyncState();
                     if (!uid) return;
                     const arr = Array.from(hefterPendingDriveOps.values());
                     await queueIdbWrite(uid, 'hefter_drive_ops', arr);
@@ -25766,7 +26091,7 @@
                         updatedAt: opObj.updatedAt || Date.now()
                     });
                     driveNextRetryAllowedAt = 0;
-                    hefterPendingDriveOpsCount.value = hefterPendingDriveOps.size;
+                    reconcileHefterSyncState();
                     persistPendingDriveOpsLocal(uid);
                 };
 
@@ -26750,12 +27075,18 @@
 
                 const hefterFilteredNotebooks = computed(() => {
                     const q = String(hefterSearchQuery.value || '').trim().toLowerCase();
+                    const typeFilter = hefterShelfTypeFilter.value || 'all';
+                    const sortBy = hefterShelfSortBy.value || 'recent';
                     return (hefterNotebooks.value || [])
                         .filter((n) => {
                             if (!n || n.deleted) return false;
                             if (hefterSelectedSubjectId.value !== '__all__' && n.subjectId !== hefterSelectedSubjectId.value) return false;
                             if (hefterSelectedFolderId.value !== 'all' && n.folderId !== hefterSelectedFolderId.value) return false;
                             if (hefterShelfBookmarkOnly.value && !getDocHasBookmarks(n)) return false;
+                            if (typeFilter === 'bookmarked' && !getDocHasBookmarks(n)) return false;
+                            if (typeFilter === 'pdf' && !(n.pages || []).some((p) => p?.backgroundType === 'pdf')) return false;
+                            if (typeFilter === 'scan' && !(n.pages || []).some((p) => p?.backgroundType === 'scan')) return false;
+                            if (typeFilter === 'note' && !(n.pages || []).every((p) => !isPageAssetBackground(p))) return false;
                             if (!q) return true;
                             const hay = [
                                 n.title,
@@ -26766,7 +27097,15 @@
                             ].filter(Boolean).join(' ').toLowerCase();
                             return hay.includes(q);
                         })
-                        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                        .sort((a, b) => {
+                            if (sortBy === 'title') {
+                                return String(a.title || '').localeCompare(String(b.title || ''), 'de', { sensitivity: 'base' });
+                            }
+                            if (sortBy === 'created') {
+                                return (b.createdAt || 0) - (a.createdAt || 0);
+                            }
+                            return (b.updatedAt || 0) - (a.updatedAt || 0);
+                        });
                 });
 
                 const hefterFoldersForFormSubject = computed(() => {
@@ -27541,6 +27880,29 @@
                     hefterZoom.value = Math.round(next * 100) / 100;
                 };
 
+                const onHefterViewportWheel = (e) => {
+                    if (!e || !(e.ctrlKey || e.metaKey)) return;
+                    e.preventDefault();
+                    const step = e.deltaY < 0 ? 0.08 : -0.08;
+                    adjustHefterZoom(step);
+                };
+
+                let hefterViewportResizeObserver = null;
+                watch(hefterScrollViewport, (el) => {
+                    if (hefterViewportResizeObserver) {
+                        try { hefterViewportResizeObserver.disconnect(); } catch (_) {}
+                        hefterViewportResizeObserver = null;
+                    }
+                    if (el && typeof ResizeObserver === 'function') {
+                        hefterViewportResizeObserver = new ResizeObserver(() => {
+                            if (activeNotebook.value && !hefterUserAdjustedZoom) {
+                                fitHefterZoomToViewport();
+                            }
+                        });
+                        hefterViewportResizeObserver.observe(el);
+                    }
+                });
+
                 const syncHefterOpenTabs = (docItem) => {
                     const uid = getActiveUid();
                     if (!docItem?.id) return;
@@ -27673,6 +28035,9 @@
 
                 const scrollToNotebookPage = (pageId) => {
                     if (!pageId) return;
+                    if (typeof window !== 'undefined' && window.innerWidth < 768 && hefterSidebarOpen.value) {
+                        hefterSidebarOpen.value = false;
+                    }
                     nextTick(() => {
                         const el = document.querySelector(`[data-hefter-page-id="${pageId}"]`);
                         if (el && typeof el.scrollIntoView === 'function') {
@@ -28434,7 +28799,10 @@
                 let hefterActivePointerGesture = null;
                 let hefterLastPenEventAt = 0;
                 let hefterHoldShapeTimer = null;
-                let hefterLaserPruneTimer = null;
+                let hefterLaserPruneRaf = null;
+                let hefterLiveRenderRaf = null;
+                let hefterPendingStrokeFlush = null;
+                let hefterPendingLassoFlush = null;
 
                 const clearHoldShapeTimer = () => {
                     if (hefterHoldShapeTimer) {
@@ -28443,25 +28811,73 @@
                     }
                 };
 
-                const ensureLaserPruneLoop = () => {
-                    if (hefterLaserPruneTimer) return;
-                    hefterLaserPruneTimer = setInterval(() => {
-                        const trail = hefterLaserTrail.value;
-                        if (!trail) {
-                            clearInterval(hefterLaserPruneTimer);
-                            hefterLaserPruneTimer = null;
-                            return;
+                const cancelLiveRenderRaf = () => {
+                    if (hefterLiveRenderRaf) {
+                        cancelAnimationFrame(hefterLiveRenderRaf);
+                        hefterLiveRenderRaf = null;
+                    }
+                    hefterPendingStrokeFlush = null;
+                    hefterPendingLassoFlush = null;
+                };
+
+                const flushLiveStrokeOrLasso = () => {
+                    if (hefterLiveRenderRaf) {
+                        cancelAnimationFrame(hefterLiveRenderRaf);
+                        hefterLiveRenderRaf = null;
+                    }
+                    if (hefterPendingStrokeFlush) {
+                        const stroke = hefterPendingStrokeFlush;
+                        hefterPendingStrokeFlush = null;
+                        stroke.pathData = computeStrokeSvgPath(stroke);
+                    }
+                    if (hefterPendingLassoFlush) {
+                        const { page, sel } = hefterPendingLassoFlush;
+                        hefterPendingLassoFlush = null;
+                        if (page && sel && hefterLassoSelection.value) {
+                            hefterLassoSelection.value = {
+                                ...hefterLassoSelection.value,
+                                bounds: computeSelectionBounds(page, sel)
+                            };
                         }
-                        const cutoff = Date.now() - 1150;
+                    }
+                };
+
+                const scheduleLiveStrokeRender = (stroke) => {
+                    hefterPendingStrokeFlush = stroke;
+                    if (hefterLiveRenderRaf) return;
+                    hefterLiveRenderRaf = requestAnimationFrame(() => {
+                        hefterLiveRenderRaf = null;
+                        flushLiveStrokeOrLasso();
+                    });
+                };
+
+                const scheduleLiveLassoBoundsRender = (page, sel) => {
+                    hefterPendingLassoFlush = { page, sel };
+                    if (hefterLiveRenderRaf) return;
+                    hefterLiveRenderRaf = requestAnimationFrame(() => {
+                        hefterLiveRenderRaf = null;
+                        flushLiveStrokeOrLasso();
+                    });
+                };
+
+                const ensureLaserPruneLoop = () => {
+                    if (hefterLaserPruneRaf) return;
+                    const step = () => {
+                        hefterLaserPruneRaf = null;
+                        const trail = hefterLaserTrail.value;
+                        if (!trail) return;
+                        const cutoff = Date.now() - 1050;
                         const kept = (trail.points || []).filter((p) => p.t >= cutoff);
                         if (kept.length === 0) {
                             hefterLaserTrail.value = null;
-                            clearInterval(hefterLaserPruneTimer);
-                            hefterLaserPruneTimer = null;
-                        } else {
+                            return;
+                        }
+                        if (kept.length !== (trail.points || []).length) {
                             hefterLaserTrail.value = { ...trail, points: kept };
                         }
-                    }, 55);
+                        hefterLaserPruneRaf = requestAnimationFrame(step);
+                    };
+                    hefterLaserPruneRaf = requestAnimationFrame(step);
                 };
 
                 const getLaserSvgPath = (trail) => {
@@ -28639,6 +29055,25 @@
                     if (!stk) return;
                     stk.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 2000 });
+                };
+
+                const duplicateSticker = (page, stk) => {
+                    if (!page || !stk) return;
+                    pushHefterUndoSnapshot();
+                    const logicalW = Number(page.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
+                    const copy = {
+                        ...JSON.parse(JSON.stringify(stk)),
+                        id: generateHefterId('stk'),
+                        x: Math.min(logicalW - (stk.w || 160) - 12, (stk.x || 120) + 28),
+                        y: Math.min(logicalH - (stk.h || 110) - 12, (stk.y || 120) + 28),
+                        updatedAt: Date.now()
+                    };
+                    page.stickers = [...(page.stickers || []), copy];
+                    clearActiveHefterSelections();
+                    hefterSelectedStickerId.value = copy.id;
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1600 });
+                    nextTick(refreshIcons);
                 };
 
                 const deleteSticker = (page, stkId) => {
@@ -28858,6 +29293,10 @@
                         return;
                     }
 
+                    if (typeof window !== 'undefined' && window.innerWidth < 768 && hefterSidebarOpen.value) {
+                        hefterSidebarOpen.value = false;
+                    }
+
                     if (hefterTool.value === 'sticker') {
                         e.preventDefault();
                         placeStickerAtPoint(page, x, y);
@@ -28896,11 +29335,11 @@
                             x: snapped.x,
                             y: snapped.y,
                             w: Math.max(240, Math.min(420, logicalW - snapped.x - 24)),
-                            h: Math.max(64, snapped.lineHeight * 2),
+                            h: Math.max(54, Math.round((snapped.lineHeight || 36) * 1.6)),
                             fontSize: snapped.defaultFontSize,
                             lineHeight: snapped.lineHeight,
                             lineSnap: Boolean(snapped.snapped),
-                            fontFamily: hefterTextFontFamily.value === 'serif' ? 'serif' : 'sans',
+                            fontFamily: normalizeTextBoxFontFamily(hefterTextFontFamily.value),
                             bold: false,
                             kind: 'text',
                             text: '',
@@ -29102,10 +29541,7 @@
                             gesture.pushedUndo = true;
                         }
                         translateLassoSelectionOnPage(page, hefterLassoSelection.value, dx, dy);
-                        hefterLassoSelection.value = {
-                            ...hefterLassoSelection.value,
-                            bounds: computeSelectionBounds(page, hefterLassoSelection.value)
-                        };
+                        scheduleLiveLassoBoundsRender(page, hefterLassoSelection.value);
                         gesture.lastX += dx;
                         gesture.lastY += dy;
                         gesture.moved = true;
@@ -29134,7 +29570,7 @@
                             added = true;
                         }
                         if (added) {
-                            stroke.pathData = computeStrokeSvgPath(stroke);
+                            scheduleLiveStrokeRender(stroke);
                             scheduleHoldToShapeCheck(page, stroke, gesture);
                         }
                     }
@@ -29143,6 +29579,7 @@
                 const finishHefterPointerGesture = (page, e) => {
                     if (!hefterActivePointerGesture || (e && e.pointerId !== hefterActivePointerGesture.pointerId)) return;
                     clearHoldShapeTimer();
+                    flushLiveStrokeOrLasso();
                     const gesture = hefterActivePointerGesture;
                     hefterActivePointerGesture = null;
                     try { gesture.pageEl?.releasePointerCapture?.(gesture.pointerId); } catch (_) {}
@@ -29256,6 +29693,7 @@
 
                 const onHefterPagePointerCancel = (e) => {
                     clearHoldShapeTimer();
+                    cancelLiveRenderRaf();
                     if (hefterActivePointerGesture && (!e || e.pointerId === hefterActivePointerGesture.pointerId)) {
                         try { hefterActivePointerGesture.pageEl?.releasePointerCapture?.(hefterActivePointerGesture.pointerId); } catch (_) {}
                         if ((hefterActivePointerGesture.mode === 'eraser' && hefterActivePointerGesture.changed) || (hefterActivePointerGesture.mode === 'lasso-drag' && hefterActivePointerGesture.moved)) {
@@ -29273,6 +29711,21 @@
                 };
 
                 // Textbox, Zeilenraster & Checklisten Interactions
+                const autoResizeTextBoxEl = (el, tb) => {
+                    if (!el || !tb) return;
+                    el.style.height = 'auto';
+                    tb.h = Math.max(54, Math.min(960, Math.round(el.scrollHeight + 8)));
+                };
+
+                const syncTextBoxDomHeight = (tb) => {
+                    if (!tb?.id) return;
+                    nextTick(() => {
+                        const wrapper = document.querySelector(`[data-textbox-id="${tb.id}"]`);
+                        const ta = wrapper?.querySelector('textarea');
+                        if (ta) autoResizeTextBoxEl(ta, tb);
+                    });
+                };
+
                 const onTextBoxPointerDown = (page, tb, e) => {
                     if (!tb) return;
                     clearActiveHefterSelections();
@@ -29354,15 +29807,58 @@
                     }
                     tb.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                    syncTextBoxDomHeight(tb);
                     nextTick(refreshIcons);
+                };
+
+                const setTextBoxFontFamily = (page, tb, fontId) => {
+                    if (!tb) return;
+                    const nextFont = normalizeTextBoxFontFamily(fontId);
+                    if (tb.fontFamily === nextFont) return;
+                    pushHefterUndoSnapshot();
+                    tb.fontFamily = nextFont;
+                    hefterTextFontFamily.value = nextFont;
+                    tb.updatedAt = Date.now();
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                    syncTextBoxDomHeight(tb);
                 };
 
                 const toggleTextBoxFontFamily = (page, tb) => {
                     if (!tb) return;
+                    const idx = HEFTER_TEXT_FONTS.findIndex((f) => f.id === normalizeTextBoxFontFamily(tb.fontFamily));
+                    const next = HEFTER_TEXT_FONTS[(idx + 1) % HEFTER_TEXT_FONTS.length];
+                    setTextBoxFontFamily(page, tb, next.id);
+                };
+
+                const setTextBoxColor = (page, tb, colorId) => {
+                    if (!tb) return;
+                    const clean = HEFTER_PEN_COLORS.some((c) => c.id === colorId) ? colorId : 'ink';
+                    if (tb.colorId === clean) return;
                     pushHefterUndoSnapshot();
-                    tb.fontFamily = tb.fontFamily === 'serif' ? 'sans' : 'serif';
+                    tb.colorId = clean;
+                    tb.color = '';
                     tb.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                };
+
+                const duplicateTextBox = (page, tb) => {
+                    if (!page || !tb) return;
+                    pushHefterUndoSnapshot();
+                    const logicalW = Number(page.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
+                    const copy = {
+                        ...JSON.parse(JSON.stringify(tb)),
+                        id: generateHefterId('tb'),
+                        x: Math.min(logicalW - (tb.w || 260) - 16, (tb.x || 80) + 28),
+                        y: Math.min(logicalH - 80, (tb.y || 80) + 28),
+                        updatedAt: Date.now()
+                    };
+                    page.textBoxes = [...(page.textBoxes || []), copy];
+                    clearActiveHefterSelections();
+                    hefterSelectedTextBoxId.value = copy.id;
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1600 });
+                    focusTextBoxInput(copy.id);
+                    nextTick(refreshIcons);
                 };
 
                 const startResizeTextBox = (page, tb, e) => {
@@ -29384,6 +29880,7 @@
                         window.removeEventListener('pointerup', onUp);
                         window.removeEventListener('pointercancel', onUp);
                         tb.updatedAt = Date.now();
+                        syncTextBoxDomHeight(tb);
                         commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
                     };
                     window.addEventListener('pointermove', onMove);
@@ -29406,6 +29903,7 @@
                     }
                     tb.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
+                    syncTextBoxDomHeight(tb);
                     nextTick(refreshIcons);
                 };
 
@@ -29414,6 +29912,7 @@
                     pushHefterUndoSnapshot();
                     tb.fontSize = Math.max(14, Math.min(48, (Number(tb.fontSize) || 22) + Number(delta || 0)));
                     tb.updatedAt = Date.now();
+                    syncTextBoxDomHeight(tb);
                     commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
                 };
 
@@ -29422,6 +29921,7 @@
                     pushHefterUndoSnapshot();
                     tb.bold = !tb.bold;
                     tb.updatedAt = Date.now();
+                    syncTextBoxDomHeight(tb);
                     commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
                 };
 
@@ -29436,10 +29936,7 @@
 
                 const onTextBoxChanged = (page, tb, event) => {
                     if (!tb) return;
-                    const el = event?.target;
-                    if (el && el.scrollHeight) {
-                        tb.h = Math.max(64, Math.min(960, Math.round(el.scrollHeight + 8)));
-                    }
+                    if (event?.target) autoResizeTextBoxEl(event.target, tb);
                     tb.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
                 };
@@ -29889,11 +30386,11 @@
                     isAfterSchoolLessonChecked, toggleAfterSchoolLessonChecked, allTodayLessonsChecked, markAllAfterSchoolNothingDue,
                     timetableImportOpen, timetableImportText, timetableImportPreview, handleTimetableFileUpload, applyTimetableImport,
                     googleDriveConnected, googleDriveSyncing, googleDriveError, googleDriveNeedsReconnect, hefterPendingDriveOpsCount, connectGoogleDrive, disconnectGoogleDrive, flushPendingDriveOps, handleDriveSyncAction,
-                    HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_PEN_STYLES, HEFTER_HIGHLIGHTER_COLORS,
+                    HEFTER_PAPER_TEMPLATES, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_TEXT_FONTS, HEFTER_PEN_STYLES, HEFTER_HIGHLIGHTER_COLORS,
                     HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_STICKER_PRESETS,
                     appWorkspace, hasHefterAccess, hefterAccessConfig, hefterAccessStatusLabel, hefterAccessModeIndex, hefterAccessSaving, hefterAccessMsg,
                     setHefterAccessMode, toggleUserHefterAccess, isUidHefterEnabled, switchWorkspace, openAdminHefterPreview,
-                    hefterFolders, hefterNotebooks, hefterSelectedSubjectId, hefterSelectedFolderId, hefterShelfBookmarkOnly, hefterSearchQuery, hefterAddMenuOpen, hefterDragDropActive,
+                    hefterFolders, hefterNotebooks, hefterSelectedSubjectId, hefterSelectedFolderId, hefterShelfBookmarkOnly, hefterShelfTypeFilter, hefterShelfSortBy, hefterShelfViewMode, hefterSearchQuery, hefterAddMenuOpen, hefterDragDropActive,
                     hefterSyncState, hefterSyncError, hefterPendingCloudOpsCount, hefterSyncStatusText, triggerHefterManualSync,
                     hefterOverviewStats, hefterBindersList, selectHefterBinder, hefterFoldersForSelectedBinder, hefterVisibleNotebooksAllFoldersCount, hefterFilteredNotebooks,
                     getHefterBinderColor, getHefterBinderName, getHefterFolderName, getHefterTemplateLabel, getHefterFolderDocCount, formatHefterUpdated,
@@ -29917,18 +30414,18 @@
                     openNotebook, closeNotebook, switchHefterTab, closeHefterTab, togglePageBookmark, scrollToNotebookPage, commitActiveNotebookTitle,
                     hefterTool, setHefterTool, hefterPenStyle, hefterHoldToShapeEnabled, hefterPenColorId, hefterPenSize, hefterHighlighterColor, hefterHighlighterSize,
                     hefterEraserMode, hefterShapeKind, hefterShapeFillEnabled, hefterTapeColor, hefterActiveStickerPreset, hefterTextFontFamily, hefterPenOnlyMode,
-                    hefterZoom, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport,
+                    hefterZoom, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport, onHefterViewportWheel,
                     hefterUndoStack, hefterRedoStack, undoHefterAction, redoHefterAction, addPageToActiveNotebook, deletePageFromActiveNotebook, setPageTemplate, convertScanPageToPaper,
                     hefterLiveStroke, hefterLiveShape, hefterLiveLasso, hefterLassoSelection, hefterLiveTape, hefterLaserTrail, getLaserSvgPath, getShapeSvgPath,
-                    computeStrokeSvgPath, resolveHefterInkColor, resolveHefterTextColor,
+                    computeStrokeSvgPath, resolveHefterInkColor, resolveHefterTextColor, getTextBoxFontMeta, getTextBoxFontStyleObj,
                     onHefterPagePointerDown, onHefterPagePointerMove, onHefterPagePointerUp, onHefterPagePointerCancel, onHefterPageDrop,
                     hefterSelectedImageId, hefterImageCropActiveId, hefterInlineImageInput, hefterInlineCameraInput,
                     triggerInsertInlineImage, handleInlineImageFileSelected, getInlineImageStyle, startDragInlineImage, startResizeInlineImage,
                     rotateInlineImage90, adjustInlineImageCrop, resetInlineImageCrop, duplicateInlineImage, deleteInlineImage,
-                    hefterSelectedStickerId, startDragSticker, startResizeSticker, onStickerTextChanged, deleteSticker,
+                    hefterSelectedStickerId, startDragSticker, startResizeSticker, onStickerTextChanged, duplicateSticker, deleteSticker,
                     hefterSelectedTapeId, toggleTapeReveal, deleteTape,
                     recolorLassoSelection, duplicateLassoSelection, deleteLassoSelection,
-                    hefterSelectedTextBoxId, onTextBoxPointerDown, startDragTextBox, startResizeTextBox, toggleTextBoxLineSnap, toggleTextBoxFontFamily,
+                    hefterSelectedTextBoxId, onTextBoxPointerDown, startDragTextBox, startResizeTextBox, toggleTextBoxLineSnap, toggleTextBoxFontFamily, setTextBoxFontFamily, setTextBoxColor, duplicateTextBox,
                     toggleTextBoxChecklist, stepTextBoxFontSize, toggleTextBoxBold, deleteTextBox, onTextBoxChanged,
                     toggleChecklistRow, onChecklistChanged, removeChecklistRow, addChecklistRow
                 };

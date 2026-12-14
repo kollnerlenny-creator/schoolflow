@@ -10,6 +10,8 @@ import {
     getShapeSvgPath,
     getPaperLineMetrics,
     computePdfPageMmSize,
+    normalizeImageCropFractions,
+    resolveTextBoxFontMeta,
 } from './hefter-engine.js';
 
 try {
@@ -200,13 +202,14 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
     }
 }
 
-async function renderCroppedRotatedImageDataUrl(dataUrl, crop = {}, rotationDeg = 0) {
+async function renderCroppedRotatedImageDataUrl(dataUrl, crop = {}, rotationDeg = 0, { cropUnit = 'auto' } = {}) {
     if (!dataUrl) return '';
     const rot = ((Number(rotationDeg) || 0) % 360 + 360) % 360;
-    const cTop = Math.max(0, Math.min(0.45, Number(crop?.top) || 0));
-    const cRight = Math.max(0, Math.min(0.45, Number(crop?.right) || 0));
-    const cBottom = Math.max(0, Math.min(0.45, Number(crop?.bottom) || 0));
-    const cLeft = Math.max(0, Math.min(0.45, Number(crop?.left) || 0));
+    const norm = normalizeImageCropFractions(crop, { unit: cropUnit });
+    const cTop = norm.top;
+    const cRight = norm.right;
+    const cBottom = norm.bottom;
+    const cLeft = norm.left;
     if (rot === 0 && cTop === 0 && cRight === 0 && cBottom === 0 && cLeft === 0) {
         return dataUrl;
     }
@@ -260,7 +263,7 @@ function renderStrokesAndShapesToPng(strokes = [], shapes = [], logicalW, logica
             if (!d) continue;
             const p2d = new Path2D(d);
             const hex = resolvePrintInkHex(sh.colorId, sh.color);
-            if (sh.fill && sh.kind !== 'line' && sh.kind !== 'arrow') {
+            if ((sh.fillEnabled || sh.fill) && sh.kind !== 'line' && sh.kind !== 'arrow') {
                 ctx.save();
                 ctx.globalAlpha = 0.14;
                 ctx.fillStyle = hex;
@@ -398,9 +401,13 @@ function drawTextBoxesToPdf(pdf, textBoxes = [], logicalW, widthMm, pageTemplate
         const lineStepMm = tb.lineSnap && metrics.supportsSnap
             ? (metrics.stepY * pxToMm)
             : (fontPt * 0.44);
-        const [r, g, b] = hexToRgb(resolvePrintInkHex(tb.colorId || 'ink'));
+        const [r, g, b] = hexToRgb(resolvePrintInkHex(tb.colorId || 'ink', tb.color || ''));
+        const fontMeta = resolveTextBoxFontMeta(tb.fontFamily);
+        const fontStyle = tb.bold
+            ? (fontMeta.pdfItalic ? 'bolditalic' : 'bold')
+            : (fontMeta.pdfItalic ? 'italic' : 'normal');
 
-        pdf.setFont('helvetica', tb.bold ? 'bold' : 'normal');
+        pdf.setFont(fontMeta.pdfFont || 'helvetica', fontStyle);
         pdf.setFontSize(fontPt);
         pdf.setTextColor(r, g, b);
 
@@ -456,6 +463,7 @@ function drawTextBoxesToPdf(pdf, textBoxes = [], logicalW, widthMm, pageTemplate
 
 export async function exportNotebookToPdf(notebook, {
     getAssetDataUrl = async () => '',
+    getAssetUrlById = null,
     includePaperPattern = true,
     fileName = '',
     onProgress = null,
@@ -505,13 +513,21 @@ export async function exportNotebookToPdf(notebook, {
         // Eingefügte Bilder (nebeneinander mit Text oder unter Handschrift)
         for (const imgItem of (page.images || [])) {
             if (!imgItem?.assetId) continue;
-            const rawImgUrl = await getAssetDataUrl({
-                backgroundType: 'scan',
-                backgroundAssetId: imgItem.assetId,
-                backgroundDriveFileId: imgItem.driveFileId || null,
-            });
+            const rawImgUrl = typeof getAssetUrlById === 'function'
+                ? await getAssetUrlById(imgItem.assetId, imgItem.driveFileId || '')
+                : await getAssetDataUrl({
+                    backgroundType: 'scan',
+                    backgroundAssetId: imgItem.assetId,
+                    backgroundDriveFileId: imgItem.driveFileId || null,
+                });
             if (!rawImgUrl) continue;
-            const preparedUrl = await renderCroppedRotatedImageDataUrl(rawImgUrl, imgItem.crop, imgItem.rotation);
+            const hasCropRect = Boolean(imgItem.cropRect && typeof imgItem.cropRect === 'object');
+            const preparedUrl = await renderCroppedRotatedImageDataUrl(
+                rawImgUrl,
+                hasCropRect ? imgItem.cropRect : (imgItem.crop || {}),
+                imgItem.rotation,
+                { cropUnit: hasCropRect ? 'percent' : 'auto' }
+            );
             const imgFmt = preparedUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
             pdf.addImage(
                 preparedUrl,

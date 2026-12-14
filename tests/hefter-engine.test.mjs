@@ -18,6 +18,21 @@ import {
     moveNotebookPage,
     parsePdfPageRange,
     computePdfPageMmSize,
+    HEFTER_COVER_STYLES,
+    getPaperLineMetrics,
+    snapCoordinatesToPaperLines,
+    getShapeSvgPath,
+    detectSimpleGeometricShape,
+    hitTestShape,
+    pointInPolygon,
+    selectPageItemsInLasso,
+    computeSelectionBounds,
+    translateLassoSelectionOnPage,
+    normalizeImageCropFractions,
+    HEFTER_TEXT_FONTS,
+    HEFTER_PEN_COLORS,
+    normalizeTextBoxFontFamily,
+    resolveTextBoxFontMeta,
 } from '../src/hefter-engine.js';
 import {
     uploadScanToDriveAppData,
@@ -345,4 +360,200 @@ test('processDriveSyncQueue lädt PDF/Scans getaggt hoch und stoppt sauber bei 4
     assert.ok(uploadedMeta[0].includes('"kind":"hefter-pdf-page"'));
     assert.ok(uploadedMeta[0].includes('schooly_pdf_pdfp_1.jpg'));
 });
+
+test('getPaperLineMetrics & snapCoordinatesToPaperLines richten Textboxen exakt an Liniert/Kariert/Cornell aus', () => {
+    const linedMetrics = getPaperLineMetrics('lined', 'paper');
+    assert.equal(linedMetrics.supportsSnap, true);
+    assert.equal(linedMetrics.stepY, 36);
+    assert.equal(getPaperLineMetrics('blank', 'paper').supportsSnap, false);
+    assert.equal(getPaperLineMetrics('lined', 'pdf').supportsSnap, false);
+
+    const snappedLined = snapCoordinatesToPaperLines({ template: 'lined', backgroundType: 'paper', x: 125, y: 112 });
+    assert.equal(snappedLined.snapped, true);
+    assert.equal(snappedLined.x, linedMetrics.marginX);
+    assert.equal(snappedLined.y, 92);
+
+    const snappedGrid = snapCoordinatesToPaperLines({ template: 'grid', backgroundType: 'paper', x: 95, y: 72, snapX: true });
+    assert.equal(snappedGrid.snapped, true);
+    assert.equal(snappedGrid.x, 84);
+    assert.equal(snappedGrid.y, 56);
+
+    const unsnappedPdf = snapCoordinatesToPaperLines({ template: 'lined', backgroundType: 'pdf', x: 111.7, y: 199.4 });
+    assert.equal(unsnappedPdf.snapped, false);
+    assert.equal(unsnappedPdf.x, 112);
+    assert.equal(unsnappedPdf.y, 199);
+});
+
+test('getShapeSvgPath, detectSimpleGeometricShape und hitTestShape erkennen & treffen Formen zuverlässig', () => {
+    assert.ok(getShapeSvgPath({ kind: 'line', x1: 10, y1: 10, x2: 120, y2: 40 }).startsWith('M 10.0 10.0 L 120.0 40.0'));
+    assert.ok(getShapeSvgPath({ kind: 'arrow', x1: 0, y1: 0, x2: 100, y2: 0 }).includes('M '));
+    assert.ok(getShapeSvgPath({ kind: 'rect', x1: 10, y1: 20, x2: 110, y2: 80 }).endsWith('Z'));
+    assert.ok(getShapeSvgPath({ kind: 'ellipse', x1: 10, y1: 20, x2: 110, y2: 80 }).includes('A '));
+    assert.ok(getShapeSvgPath({ kind: 'triangle', x1: 10, y1: 20, x2: 110, y2: 80 }).endsWith('Z'));
+
+    const linePts = Array.from({ length: 12 }, (_, i) => [100 + i * 20, 200, 0.5]);
+    const detectedLine = detectSimpleGeometricShape(linePts);
+    assert.equal(detectedLine?.kind, 'line');
+
+    const circlePts = Array.from({ length: 25 }, (_, i) => {
+        const a = (i / 24) * Math.PI * 2;
+        return [300 + Math.cos(a) * 60, 300 + Math.sin(a) * 60, 0.5];
+    });
+    const detectedCircle = detectSimpleGeometricShape(circlePts);
+    assert.equal(detectedCircle?.kind, 'ellipse');
+
+    const rectPts = [
+        [100, 100, 0.5], [200, 100, 0.5], [300, 100, 0.5],
+        [300, 180, 0.5], [300, 240, 0.5],
+        [200, 240, 0.5], [100, 240, 0.5],
+        [100, 170, 0.5], [102, 102, 0.5],
+    ];
+    const detectedRect = detectSimpleGeometricShape(rectPts);
+    assert.equal(detectedRect?.kind, 'rect');
+
+    assert.equal(detectSimpleGeometricShape([[10, 10], [12, 12], [14, 12], [15, 13]]), null);
+
+    assert.equal(hitTestShape({ kind: 'rect', x1: 100, y1: 100, x2: 200, y2: 180, width: 4 }, 150, 102, 12), true);
+    assert.equal(hitTestShape({ kind: 'rect', x1: 100, y1: 100, x2: 200, y2: 180, width: 4 }, 150, 140, 10), false);
+    assert.equal(hitTestShape({ kind: 'ellipse', x1: 100, y1: 100, x2: 200, y2: 200, width: 4 }, 200, 150, 12), true);
+    assert.equal(hitTestShape({ kind: 'triangle', x1: 100, y1: 100, x2: 200, y2: 200, width: 4 }, 150, 200, 12), true);
+});
+
+test('Lasso-Polygon-Auswahl, Bounds-Berechnung und Gruppenverschiebung arbeiten exakt', () => {
+    const squarePoly = [[80, 80], [260, 80], [260, 260], [80, 260]];
+    assert.equal(pointInPolygon(150, 150, squarePoly), true);
+    assert.equal(pointInPolygon(40, 40, squarePoly), false);
+
+    const page = {
+        ...createNotePage({ id: 'pg_lasso', pageIndex: 0 }),
+        strokes: [
+            { id: 'st_in', points: [[120, 120, 0.5], [180, 140, 0.5]], width: 4 },
+            { id: 'st_out', points: [[400, 400, 0.5], [460, 420, 0.5]], width: 4 },
+        ],
+        shapes: [
+            { id: 'sh_in', kind: 'rect', x1: 100, y1: 160, x2: 180, y2: 220, width: 3 },
+        ],
+        textBoxes: [
+            { id: 'tb_in', x: 100, y: 100, w: 120, h: 60, text: 'Drin' },
+        ],
+        images: [
+            { id: 'im_out', x: 500, y: 500, w: 200, h: 150 },
+        ],
+        stickers: [
+            { id: 'stk_in', x: 140, y: 140, w: 80, h: 80 },
+        ],
+        tapes: [
+            { id: 'tp_in', x: 110, y: 120, w: 100, h: 30 },
+        ],
+    };
+
+    const sel = selectPageItemsInLasso(page, squarePoly);
+    assert.deepEqual(sel.strokeIds, ['st_in']);
+    assert.deepEqual(sel.shapeIds, ['sh_in']);
+    assert.deepEqual(sel.textBoxIds, ['tb_in']);
+    assert.deepEqual(sel.imageIds, []);
+    assert.deepEqual(sel.stickerIds, ['stk_in']);
+    assert.deepEqual(sel.tapeIds, ['tp_in']);
+    assert.equal(sel.count, 5);
+    assert.ok(sel.bounds && sel.bounds.w > 0 && sel.bounds.h > 0);
+
+    const boundsOnly = computeSelectionBounds(page, sel);
+    assert.deepEqual(boundsOnly, sel.bounds);
+
+    translateLassoSelectionOnPage(page, sel, 40, -20);
+    assert.equal(page.strokes[0].points[0][0], 160);
+    assert.equal(page.strokes[0].points[0][1], 100);
+    assert.equal(page.strokes[1].points[0][0], 400);
+    assert.equal(page.shapes[0].x1, 140);
+    assert.equal(page.shapes[0].y1, 140);
+    assert.equal(page.textBoxes[0].x, 140);
+    assert.equal(page.stickers[0].y, 120);
+    assert.equal(page.tapes[0].x, 150);
+});
+
+test('mergeNotebookDocs erhält Cover-Stile, Lesezeichen und Ebenen-Tombstones für Shapes/Images/Stickers/Tapes', () => {
+    const doc = createNotebookDoc({ subjectId: 'sub_bio', coverStyleId: 'oxford' });
+    assert.equal(doc.coverStyleId, 'oxford');
+    assert.ok(HEFTER_COVER_STYLES.length >= 6);
+
+    const basePage = createNotePage({ id: 'pg_layer', pageIndex: 0 });
+    const devA = {
+        id: 'doc_layers',
+        subjectId: 'sub_bio',
+        coverStyleId: 'crimson',
+        updatedAt: 5000,
+        pages: [{
+            ...basePage,
+            bookmarked: true,
+            updatedAt: 5000,
+            shapes: [{ id: 'sh_1', kind: 'rect', x1: 10, y1: 10, x2: 90, y2: 90, fillEnabled: true, updatedAt: 5000 }],
+            images: [{ id: 'im_1', assetId: 'img_1', x: 100, y: 100, w: 200, h: 150, cropRect: { top: 8, right: 0, bottom: 4, left: 0 }, updatedAt: 5000 }],
+            deletedShapeIds: ['sh_del'],
+            deletedImageIds: [],
+            deletedStickerIds: ['stk_del'],
+            deletedTapeIds: [],
+        }],
+    };
+    const devB = {
+        id: 'doc_layers',
+        subjectId: 'sub_bio',
+        coverStyleId: 'forest',
+        updatedAt: 4500,
+        pages: [{
+            ...basePage,
+            bookmarked: false,
+            updatedAt: 4500,
+            shapes: [{ id: 'sh_del', kind: 'line', x1: 0, y1: 0, x2: 50, y2: 50, updatedAt: 4200 }],
+            stickers: [
+                { id: 'stk_keep', presetId: 'sticky-note', x: 50, y: 50, updatedAt: 4500 },
+                { id: 'stk_del', presetId: 'check-stamp', x: 80, y: 80, updatedAt: 4200 },
+            ],
+            tapes: [{ id: 'tp_1', x: 30, y: 40, w: 120, h: 32, updatedAt: 4500 }],
+        }],
+    };
+
+    const merged = mergeNotebookDocs(devA, devB);
+    assert.equal(merged.coverStyleId, 'crimson');
+    assert.equal(merged.pages[0].bookmarked, true);
+    assert.deepEqual(merged.pages[0].shapes.map((s) => s.id), ['sh_1']);
+    assert.deepEqual(merged.pages[0].images.map((i) => i.id), ['im_1']);
+    assert.deepEqual(merged.pages[0].stickers.map((s) => s.id), ['stk_keep']);
+    assert.deepEqual(merged.pages[0].tapes.map((t) => t.id), ['tp_1']);
+});
+
+test('normalizeImageCropFractions rechnet Prozent- und Bruch-Crops sauber für den PDF-Export um', () => {
+    assert.deepEqual(normalizeImageCropFractions({ top: 8, right: 12, bottom: 36, left: 4 }, { unit: 'percent' }), {
+        top: 0.08,
+        right: 0.12,
+        bottom: 0.36,
+        left: 0.04,
+    });
+    assert.deepEqual(normalizeImageCropFractions({ top: 0.25, right: 0.8, bottom: 0, left: 0.1 }, { unit: 'fraction' }), {
+        top: 0.25,
+        right: 0.45,
+        bottom: 0,
+        left: 0.1,
+    });
+    assert.deepEqual(normalizeImageCropFractions({ top: 20, right: 60, bottom: 0, left: 0 }, { unit: 'auto' }), {
+        top: 0.2,
+        right: 0.45,
+        bottom: 0,
+        left: 0,
+    });
+});
+
+test('HEFTER_TEXT_FONTS & resolveTextBoxFontMeta unterstützen alle Schriftarten inkl. Fallback', () => {
+    assert.ok(HEFTER_TEXT_FONTS.length >= 4);
+    assert.ok(HEFTER_PEN_COLORS.some((c) => c.id === 'violet'));
+    assert.equal(normalizeTextBoxFontFamily('handwriting'), 'handwriting');
+    assert.equal(normalizeTextBoxFontFamily('mono'), 'mono');
+    assert.equal(normalizeTextBoxFontFamily('unknown-font'), 'sans');
+
+    const handMeta = resolveTextBoxFontMeta('handwriting');
+    assert.equal(handMeta.id, 'handwriting');
+    assert.equal(handMeta.pdfItalic, true);
+    assert.equal(resolveTextBoxFontMeta('mono').pdfFont, 'courier');
+});
+
+
 
