@@ -1,6 +1,6 @@
 // sw.js — Hochperformanter Offline & Turbo-Cache Service Worker für Schooly
 // Garantiert sofortiges Laden, aktuelle App-Shell und vollständige Offline-Nutzung
-const CACHE_NAME = 'schooly-cache-v101';
+const CACHE_NAME = 'schooly-cache-v103';
 
 const isPreviewProxyHost = () => /(^|\.)ais-(dev|pre)-[^/]+\.run\.app$/i.test(self.location?.hostname || '');
 
@@ -21,6 +21,7 @@ const PRECACHE_URLS = [
   '/src/smart-features-engine.js',
   '/src/hefter-engine.js',
   '/src/hefter-drive-sync.js',
+  '/src/hefter-pdf-studio.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js',
   'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js',

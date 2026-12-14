@@ -14,11 +14,18 @@ import {
     normalizeHefterAccessConfig,
     resolveHefterAccess,
     createHefterLocalStore,
+    insertNotePageAfter,
+    moveNotebookPage,
+    parsePdfPageRange,
+    computePdfPageMmSize,
 } from '../src/hefter-engine.js';
 import {
     uploadScanToDriveAppData,
     downloadScanFromDriveAppData,
     deleteScanFromDriveAppData,
+    isTransientDriveError,
+    withDriveRetry,
+    processDriveSyncQueue,
 } from '../src/hefter-drive-sync.js';
 
 test('createNotebookDoc erzeugt sauberes A4-Blatt mit Standard-Vorlage', () => {
@@ -189,3 +196,153 @@ test('Google Drive appDataFolder Upload, Download und Löschen arbeiten sauber',
     assert.equal(del, true);
     assert.equal(calls.some((c) => c.method === 'DELETE'), true);
 });
+
+test('parsePdfPageRange löst Bereiche, Einzelseiten und ungültige Grenzen sauber auf', () => {
+    assert.deepEqual(parsePdfPageRange('', 4), [1, 2, 3, 4]);
+    assert.deepEqual(parsePdfPageRange('3-1, 5, 2, 99', 6), [1, 2, 3, 5]);
+    assert.deepEqual(parsePdfPageRange('ungueltig', 3), [1, 2, 3]);
+});
+
+test('insertNotePageAfter und moveNotebookPage sortieren Seiten lückenlos um', () => {
+    const p1 = createNotePage({ id: 'pg_1', pageIndex: 0, backgroundType: 'pdf', pdfSourceName: 'Mathe.pdf', pdfPageNumber: 1 });
+    const p2 = createNotePage({ id: 'pg_2', pageIndex: 1, backgroundType: 'pdf', pdfSourceName: 'Mathe.pdf', pdfPageNumber: 2 });
+
+    const { pages: withNote, insertedPage, insertedIndex } = insertNotePageAfter([p1, p2], 'pg_1', { template: 'grid' });
+    assert.equal(insertedIndex, 1);
+    assert.equal(withNote.length, 3);
+    assert.equal(withNote[1].id, insertedPage.id);
+    assert.equal(withNote[1].template, 'grid');
+    assert.deepEqual(withNote.map((p) => p.pageIndex), [0, 1, 2]);
+
+    const moved = moveNotebookPage(withNote, 'pg_2', -1);
+    assert.deepEqual(moved.map((p) => p.id), ['pg_1', 'pg_2', insertedPage.id]);
+    assert.deepEqual(moved.map((p) => p.pageIndex), [0, 1, 2]);
+});
+
+test('computePdfPageMmSize wählt Hoch- und Querformat proportional zur Logikgröße', () => {
+    const portrait = computePdfPageMmSize(1000, 1414);
+    assert.equal(portrait.orientation, 'p');
+    assert.equal(portrait.widthMm, 210);
+    assert.ok(portrait.heightMm > 296 && portrait.heightMm < 298);
+
+    const landscape = computePdfPageMmSize(1000, 563);
+    assert.equal(landscape.orientation, 'l');
+    assert.equal(landscape.widthMm, 297);
+    assert.ok(landscape.heightMm > 166 && landscape.heightMm < 168);
+});
+
+test('mergeNotebookDocs bewahrt PDF-Seitenmetadaten beim Geräte-Merge', () => {
+    const pdfPage = createNotePage({
+        id: 'pg_pdf_1',
+        pageIndex: 0,
+        template: 'blank',
+        backgroundType: 'pdf',
+        backgroundAssetId: 'pdfp_abc',
+        pdfSourceName: 'Skript.pdf',
+        pdfPageNumber: 4,
+    });
+    const docA = {
+        id: 'doc_pdf',
+        subjectId: 'sub_phy',
+        title: 'Skript Quanten',
+        updatedAt: 3000,
+        pages: [{ ...pdfPage, strokes: [{ id: 'st_1', points: [[10, 10, 0.5]], updatedAt: 3000 }], updatedAt: 3000 }],
+    };
+    const docB = {
+        id: 'doc_pdf',
+        subjectId: 'sub_phy',
+        title: 'Skript Quanten',
+        updatedAt: 2500,
+        pages: [{ ...pdfPage, textBoxes: [{ id: 'tb_1', x: 50, y: 50, text: 'Wichtig', updatedAt: 2500 }], updatedAt: 2500 }],
+    };
+
+    const merged = mergeNotebookDocs(docA, docB);
+    assert.equal(merged.pages[0].backgroundType, 'pdf');
+    assert.equal(merged.pages[0].backgroundAssetId, 'pdfp_abc');
+    assert.equal(merged.pages[0].pdfSourceName, 'Skript.pdf');
+    assert.equal(merged.pages[0].pdfPageNumber, 4);
+    assert.equal(merged.pages[0].strokes.length, 1);
+    assert.equal(merged.pages[0].textBoxes.length, 1);
+});
+
+test('withDriveRetry wiederholt transiente 503/429 Fehler und bricht bei 401 sofort ab', async () => {
+    let attempts = 0;
+    const res = await withDriveRetry(async () => {
+        attempts++;
+        if (attempts < 3) {
+            const err = new Error('Transient');
+            err.status = attempts === 1 ? 503 : 429;
+            throw err;
+        }
+        return 'ok';
+    }, { maxAttempts: 3, baseDelayMs: 1, sleepFn: async () => {} });
+    assert.equal(res, 'ok');
+    assert.equal(attempts, 3);
+
+    let authAttempts = 0;
+    await assert.rejects(
+        () => withDriveRetry(async () => {
+            authAttempts++;
+            const err = new Error('Unauthorized');
+            err.status = 401;
+            throw err;
+        }, { maxAttempts: 3, baseDelayMs: 1, sleepFn: async () => {} }),
+        (err) => err?.status === 401
+    );
+    assert.equal(authAttempts, 1);
+    assert.equal(isTransientDriveError({ status: 503 }), true);
+    assert.equal(isTransientDriveError({ status: 401 }), false);
+});
+
+test('processDriveSyncQueue lädt PDF/Scans getaggt hoch und stoppt sauber bei 401', async () => {
+    const sampleDataUrl = 'data:image/jpeg;base64,' + Buffer.from('pdf-page-data').toString('base64');
+    const uploadedMeta = [];
+    const completed = [];
+    let authExpiredCalled = false;
+
+    const mockFetch = async (url, opts = {}) => {
+        if (url.includes('spaces=appDataFolder')) {
+            return { ok: true, json: async () => ({ files: [] }) };
+        }
+        if (url.includes('uploadType=multipart')) {
+            const bodyText = Buffer.from(opts.body).toString('utf8');
+            uploadedMeta.push(bodyText);
+            return { ok: true, json: async () => ({ id: 'drv_pdf_1', name: 'schooly_pdf_pdfp_1.jpg' }) };
+        }
+        if (opts.method === 'DELETE') {
+            return { ok: false, status: 401, text: async () => 'Expired' };
+        }
+        return { ok: false, status: 404, text: async () => '' };
+    };
+
+    const ops = [
+        { op: 'upload', assetId: 'pdfp_1', kind: 'pdf' },
+        { op: 'delete', assetId: 'ast_old', driveFileId: 'drv_old' },
+        { op: 'upload', assetId: 'ast_next', kind: 'scan' },
+    ];
+
+    const summary = await processDriveSyncQueue(ops, {
+        accessToken: 'tok_test',
+        getLocalAsset: async (assetId) => ({ assetId, dataUrl: sampleDataUrl }),
+        onUploaded: async (op, driveFileId) => {
+            completed.push({ assetId: op.assetId, driveFileId });
+        },
+        onCompleted: (op) => {
+            completed.push({ done: op.assetId });
+        },
+        onAuthExpired: () => {
+            authExpiredCalled = true;
+        },
+        fetchImpl: mockFetch,
+        retryOptions: { maxAttempts: 2, baseDelayMs: 1, sleepFn: async () => {} },
+    });
+
+    assert.equal(summary.succeeded, 1);
+    assert.equal(summary.authExpired, true);
+    assert.equal(authExpiredCalled, true);
+    assert.equal(completed.some((c) => c.driveFileId === 'drv_pdf_1'), true);
+    assert.equal(completed.some((c) => c.done === 'pdfp_1'), true);
+    assert.ok(uploadedMeta[0].includes('"kind":"hefter-pdf-page"'));
+    assert.ok(uploadedMeta[0].includes('schooly_pdf_pdfp_1.jpg'));
+});
+

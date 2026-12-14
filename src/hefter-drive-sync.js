@@ -2,6 +2,7 @@ export const GOOGLE_DRIVE_APPDATA_SCOPE = 'https://www.googleapis.com/auth/drive
 
 const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3/files';
+const DEFAULT_DRIVE_TIMEOUT_MS = 22000;
 
 export function dataUrlToUint8Array(dataUrl) {
     if (typeof dataUrl !== 'string' || !dataUrl.includes(',')) {
@@ -36,12 +37,59 @@ export function uint8ArrayToDataUrl(bytes, mimeType = 'image/jpeg') {
     return `data:${mimeType};base64,${Buffer.from(arr).toString('base64')}`;
 }
 
-export async function findScanFileInDriveAppData(accessToken, { assetId = '', driveFileId = '' } = {}, fetchImpl = fetch) {
+export function isTransientDriveError(err) {
+    if (!err) return false;
+    const status = Number(err.status) || 0;
+    if (status === 401 || status === 403 || status === 404) return false;
+    if (status === 408 || status === 429 || (status >= 500 && status <= 599)) return true;
+    const name = String(err.name || '');
+    if (name === 'AbortError' || name === 'TimeoutError') return true;
+    const msg = String(err.message || '').toLowerCase();
+    return msg.includes('network') || msg.includes('fetch') || msg.includes('timeout') || msg.includes('aborted');
+}
+
+async function fetchWithDriveTimeout(fetchImpl, url, opts = {}, timeoutMs = DEFAULT_DRIVE_TIMEOUT_MS) {
+    if (typeof AbortController === 'undefined' || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        return fetchImpl(url, opts);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+        try { controller.abort(); } catch (_) {}
+    }, timeoutMs);
+    try {
+        return await fetchImpl(url, { ...opts, signal: controller.signal });
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export async function withDriveRetry(fn, { maxAttempts = 3, baseDelayMs = 650, sleepFn = null } = {}) {
+    const wait = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
+    let lastErr = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            return await fn(attempt);
+        } catch (err) {
+            lastErr = err;
+            if (!isTransientDriveError(err) || attempt >= maxAttempts) {
+                throw err;
+            }
+            const jitter = Math.round(Math.random() * 180);
+            const delay = Math.max(0, baseDelayMs * Math.pow(2, attempt - 1) + jitter);
+            if (delay > 0) await wait(delay);
+        }
+    }
+    throw lastErr;
+}
+
+export async function findScanFileInDriveAppData(accessToken, { assetId = '', driveFileId = '', timeoutMs = 15000 } = {}, fetchImpl = fetch) {
     if (!accessToken) return null;
     if (driveFileId) {
-        const res = await fetchImpl(
+        const res = await fetchWithDriveTimeout(
+            fetchImpl,
             `${DRIVE_FILES_API}/${encodeURIComponent(driveFileId)}?fields=id,name,appProperties,trashed`,
-            { headers: { Authorization: `Bearer ${accessToken}` } }
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+            timeoutMs
         );
         if (res.ok) {
             const file = await res.json();
@@ -51,9 +99,11 @@ export async function findScanFileInDriveAppData(accessToken, { assetId = '', dr
     if (!assetId) return null;
     const safeAssetId = String(assetId).replace(/'/g, "\\'");
     const q = encodeURIComponent(`appProperties has { key='schoolyAssetId' and value='${safeAssetId}' } and trashed = false`);
-    const listRes = await fetchImpl(
+    const listRes = await fetchWithDriveTimeout(
+        fetchImpl,
         `${DRIVE_FILES_API}?spaces=appDataFolder&q=${q}&fields=files(id,name,appProperties,modifiedTime)`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+        timeoutMs
     );
     if (!listRes.ok) {
         const errText = await listRes.text().catch(() => '');
@@ -71,19 +121,27 @@ export async function uploadScanToDriveAppData(accessToken, {
     dataUrl,
     fileName = '',
     mimeType = 'image/jpeg',
+    kind = '',
+    retryOptions = {},
 } = {}, fetchImpl = fetch) {
     if (!accessToken || !assetId || !dataUrl) {
         throw new Error('Fehlende Parameter für Google Drive Upload');
     }
 
-    const existing = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl).catch(() => null);
+    const isPdfAsset = kind === 'pdf' || String(assetId).startsWith('pdfp_');
+    const resolvedKind = isPdfAsset ? 'hefter-pdf-page' : 'hefter-scan';
+
+    const existing = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl).catch((err) => {
+        if (err?.status === 401) throw err;
+        return null;
+    });
     if (existing?.id) {
         return { driveFileId: existing.id, reused: true };
     }
 
     const parsed = dataUrlToUint8Array(dataUrl);
     const contentType = parsed.mimeType || mimeType || 'image/jpeg';
-    const cleanName = fileName || `schooly_scan_${assetId}.jpg`;
+    const cleanName = fileName || (isPdfAsset ? `schooly_pdf_${assetId}.jpg` : `schooly_scan_${assetId}.jpg`);
 
     const metadata = {
         name: cleanName,
@@ -91,7 +149,7 @@ export async function uploadScanToDriveAppData(accessToken, {
         mimeType: contentType,
         appProperties: {
             schoolyAssetId: String(assetId),
-            kind: 'hefter-scan',
+            kind: resolvedKind,
         },
     };
 
@@ -106,82 +164,165 @@ export async function uploadScanToDriveAppData(accessToken, {
     bodyBytes.set(parsed.bytes, metaPart.length);
     bodyBytes.set(endPart, metaPart.length + parsed.bytes.length);
 
-    const res = await fetchImpl(`${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name`, {
-        method: 'POST',
-        headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': `multipart/related; boundary=${boundary}`,
-        },
-        body: bodyBytes,
-    });
+    return await withDriveRetry(async () => {
+        const res = await fetchWithDriveTimeout(
+            fetchImpl,
+            `${DRIVE_UPLOAD_API}?uploadType=multipart&fields=id,name`,
+            {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    'Content-Type': `multipart/related; boundary=${boundary}`,
+                },
+                body: bodyBytes,
+            },
+            DEFAULT_DRIVE_TIMEOUT_MS
+        );
 
-    if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        const err = new Error(`Google Drive Upload fehlgeschlagen (${res.status}): ${errText}`);
-        err.status = res.status;
-        throw err;
-    }
+        if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            const err = new Error(`Google Drive Upload fehlgeschlagen (${res.status}): ${errText}`);
+            err.status = res.status;
+            throw err;
+        }
 
-    const uploaded = await res.json();
-    return { driveFileId: uploaded.id, reused: false };
+        const uploaded = await res.json();
+        return { driveFileId: uploaded.id, reused: false };
+    }, retryOptions);
 }
 
 export async function downloadScanFromDriveAppData(accessToken, {
     driveFileId = '',
     assetId = '',
+    retryOptions = {},
 } = {}, fetchImpl = fetch) {
     if (!accessToken) {
         throw new Error('Kein Google Drive Token vorhanden');
     }
     let resolvedFileId = driveFileId;
     if (!resolvedFileId && assetId) {
-        const found = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl);
+        const found = await withDriveRetry(
+            () => findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl),
+            retryOptions
+        );
         resolvedFileId = found?.id || '';
     }
     if (!resolvedFileId) return null;
 
-    const res = await fetchImpl(
-        `${DRIVE_FILES_API}/${encodeURIComponent(resolvedFileId)}?alt=media`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    if (!res.ok) {
-        const err = new Error(`Google Drive Download fehlgeschlagen (${res.status})`);
-        err.status = res.status;
-        throw err;
-    }
-    const contentType = res.headers?.get?.('content-type') || 'image/jpeg';
-    const buf = await res.arrayBuffer();
-    const dataUrl = uint8ArrayToDataUrl(new Uint8Array(buf), contentType);
-    return {
-        driveFileId: resolvedFileId,
-        dataUrl,
-        mimeType: contentType,
-    };
+    return await withDriveRetry(async () => {
+        const res = await fetchWithDriveTimeout(
+            fetchImpl,
+            `${DRIVE_FILES_API}/${encodeURIComponent(resolvedFileId)}?alt=media`,
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+            DEFAULT_DRIVE_TIMEOUT_MS
+        );
+        if (!res.ok) {
+            const err = new Error(`Google Drive Download fehlgeschlagen (${res.status})`);
+            err.status = res.status;
+            throw err;
+        }
+        const contentType = res.headers?.get?.('content-type') || 'image/jpeg';
+        const buf = await res.arrayBuffer();
+        const dataUrl = uint8ArrayToDataUrl(new Uint8Array(buf), contentType);
+        return {
+            driveFileId: resolvedFileId,
+            dataUrl,
+            mimeType: contentType,
+        };
+    }, retryOptions);
 }
 
 export async function deleteScanFromDriveAppData(accessToken, {
     driveFileId = '',
     assetId = '',
+    retryOptions = {},
 } = {}, fetchImpl = fetch) {
     if (!accessToken) return false;
     let resolvedFileId = driveFileId;
     if (!resolvedFileId && assetId) {
-        const found = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl).catch(() => null);
+        const found = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl).catch((err) => {
+            if (err?.status === 401) throw err;
+            return null;
+        });
         resolvedFileId = found?.id || '';
     }
     if (!resolvedFileId) return false;
 
-    const res = await fetchImpl(
-        `${DRIVE_FILES_API}/${encodeURIComponent(resolvedFileId)}`,
-        {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${accessToken}` },
+    return await withDriveRetry(async () => {
+        const res = await fetchWithDriveTimeout(
+            fetchImpl,
+            `${DRIVE_FILES_API}/${encodeURIComponent(resolvedFileId)}`,
+            {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${accessToken}` },
+            },
+            15000
+        );
+        if (!res.ok && res.status !== 404) {
+            const err = new Error(`Google Drive Löschen fehlgeschlagen (${res.status})`);
+            err.status = res.status;
+            throw err;
         }
-    );
-    if (!res.ok && res.status !== 404) {
-        const err = new Error(`Google Drive Löschen fehlgeschlagen (${res.status})`);
-        err.status = res.status;
-        throw err;
+        return true;
+    }, retryOptions);
+}
+
+export async function processDriveSyncQueue(ops = [], {
+    accessToken,
+    getLocalAsset = async () => null,
+    onUploaded = async () => {},
+    onCompleted = () => {},
+    onAuthExpired = () => {},
+    fetchImpl = fetch,
+    retryOptions = {},
+} = {}) {
+    if (!accessToken || !Array.isArray(ops) || ops.length === 0) {
+        return { processed: 0, succeeded: 0, failed: 0, authExpired: false };
     }
-    return true;
+
+    let succeeded = 0;
+    let failed = 0;
+    let authExpired = false;
+
+    for (const opItem of ops) {
+        if (!opItem?.assetId || !opItem?.op) continue;
+        try {
+            if (opItem.op === 'upload') {
+                const asset = await getLocalAsset(opItem.assetId);
+                if (!asset?.dataUrl) {
+                    onCompleted(opItem);
+                    succeeded++;
+                    continue;
+                }
+                const res = await uploadScanToDriveAppData(accessToken, {
+                    assetId: opItem.assetId,
+                    dataUrl: asset.dataUrl,
+                    kind: opItem.kind || '',
+                    retryOptions,
+                }, fetchImpl);
+                if (res?.driveFileId) {
+                    await onUploaded(opItem, res.driveFileId);
+                }
+                onCompleted(opItem);
+                succeeded++;
+            } else if (opItem.op === 'delete') {
+                await deleteScanFromDriveAppData(accessToken, {
+                    driveFileId: opItem.driveFileId || '',
+                    assetId: opItem.assetId,
+                    retryOptions,
+                }, fetchImpl);
+                onCompleted(opItem);
+                succeeded++;
+            }
+        } catch (err) {
+            if (err?.status === 401) {
+                authExpired = true;
+                onAuthExpired(err);
+                break;
+            }
+            failed++;
+        }
+    }
+
+    return { processed: succeeded + failed, succeeded, failed, authExpired };
 }

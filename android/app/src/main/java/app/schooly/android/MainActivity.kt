@@ -2,6 +2,8 @@ package app.schooly.android
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -10,7 +12,10 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.SystemClock
+import android.provider.MediaStore
+import android.util.Base64
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
@@ -19,6 +24,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.ServiceWorkerController
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -29,10 +35,12 @@ import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
 
@@ -48,8 +56,52 @@ class MainActivity : AppCompatActivity() {
     private var cutoutTopCssPx: Int = 0
     private var cutoutLeftCssPx: Int = 0
     private var cutoutRightCssPx: Int = 0
+    private var pendingFilePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingCameraOutputUri: Uri? = null
+    private var pendingCameraPhotoFile: File? = null
     private val baseHost: String by lazy {
         Uri.parse(BuildConfig.SCHOOLY_APP_URL).host.orEmpty()
+    }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = pendingFilePathCallback
+        pendingFilePathCallback = null
+        val cameraFile = pendingCameraPhotoFile
+        val cameraUri = pendingCameraOutputUri
+        pendingCameraPhotoFile = null
+        pendingCameraOutputUri = null
+
+        if (callback == null) return@registerForActivityResult
+
+        try {
+            if (result.resultCode == Activity.RESULT_OK) {
+                val data = result.data
+                val clip = data?.clipData
+                if (clip != null && clip.itemCount > 0) {
+                    val uris = ArrayList<Uri>(clip.itemCount)
+                    for (i in 0 until clip.itemCount) {
+                        clip.getItemAt(i)?.uri?.let { uris.add(it) }
+                    }
+                    if (uris.isNotEmpty()) {
+                        callback.onReceiveValue(uris.toTypedArray())
+                        return@registerForActivityResult
+                    }
+                }
+                val parsed = WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+                if (parsed != null && parsed.isNotEmpty()) {
+                    callback.onReceiveValue(parsed)
+                    return@registerForActivityResult
+                }
+                if (cameraUri != null && cameraFile != null && cameraFile.exists() && cameraFile.length() > 0L) {
+                    callback.onReceiveValue(arrayOf(cameraUri))
+                    return@registerForActivityResult
+                }
+            }
+        } catch (_: Exception) {
+        }
+        callback.onReceiveValue(null)
     }
 
     private val requestNotificationPermissionLauncher = registerForActivityResult(
@@ -176,14 +228,69 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             databaseEnabled = true
             allowFileAccess = false
-            allowContentAccess = false
+            allowContentAccess = true
             mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(false)
         }
         syncWebViewCacheMode()
 
         webView.addJavascriptInterface(SchoolyWidgetBridge(), "SchoolyAndroidWidget")
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                if (filePathCallback == null) return false
+                pendingFilePathCallback?.onReceiveValue(null)
+                pendingFilePathCallback = filePathCallback
+                pendingCameraPhotoFile = null
+                pendingCameraOutputUri = null
+
+                val rawAcceptTypes = fileChooserParams?.acceptTypes
+                    ?.map { it.trim().lowercase() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                val wantsPdf = rawAcceptTypes.any { it.contains("pdf") }
+                val wantsImage = rawAcceptTypes.any { it.startsWith("image/") } || fileChooserParams?.isCaptureEnabled == true
+
+                val captureIntent = if (wantsImage && !wantsPdf) createCameraCaptureIntent() else null
+
+                val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = when {
+                        wantsPdf && !wantsImage -> "application/pdf"
+                        wantsImage && !wantsPdf -> "image/*"
+                        else -> "*/*"
+                    }
+                    if (wantsPdf && wantsImage) {
+                        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf", "image/*"))
+                    }
+                    if (fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                }
+
+                val launchIntent = when {
+                    fileChooserParams?.isCaptureEnabled == true && captureIntent != null -> captureIntent
+                    captureIntent != null -> Intent.createChooser(contentIntent, "Arbeitsblatt aufnehmen oder wählen").apply {
+                        putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
+                    }
+                    else -> Intent.createChooser(contentIntent, "Datei auswählen")
+                }
+
+                return try {
+                    fileChooserLauncher.launch(launchIntent)
+                    true
+                } catch (_: Exception) {
+                    pendingFilePathCallback?.onReceiveValue(null)
+                    pendingFilePathCallback = null
+                    pendingCameraPhotoFile = null
+                    pendingCameraOutputUri = null
+                    false
+                }
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url ?: return false
@@ -291,6 +398,78 @@ class MainActivity : AppCompatActivity() {
             }, 1500L)
         } else {
             WidgetSyncWorker.triggerImmediate(this)
+        }
+    }
+
+    override fun onDestroy() {
+        pendingFilePathCallback?.onReceiveValue(null)
+        pendingFilePathCallback = null
+        super.onDestroy()
+    }
+
+    private fun createCameraCaptureIntent(): Intent? {
+        return try {
+            val captureDir = File(cacheDir, "camera_captures").apply { mkdirs() }
+            val photoFile = File(captureDir, "scan_${System.currentTimeMillis()}.jpg")
+            val photoUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", photoFile)
+            pendingCameraPhotoFile = photoFile
+            pendingCameraOutputUri = photoUri
+            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (_: Exception) {
+            pendingCameraPhotoFile = null
+            pendingCameraOutputUri = null
+            null
+        }
+    }
+
+    private fun saveAndShareExportedFile(fileName: String, mimeType: String, bytes: ByteArray): Boolean {
+        val safeName = fileName.replace(Regex("[\\\\/:*?\"<>|]+"), "_").trim().ifEmpty { "Schooly-Blatt.pdf" }
+        val cleanMime = mimeType.ifBlank { "application/pdf" }
+
+        // 1. Auf Android 10+ direkt in Downloads/Schooly ablegen (ohne Speicherberechtigung)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                    put(MediaStore.Downloads.MIME_TYPE, cleanMime)
+                    put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Schooly")
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    contentResolver.update(uri, values, null, null)
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // 2. Zusätzlich Share-/Öffnen-Sheet über FileProvider starten
+        return try {
+            val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportDir, safeName)
+            outFile.writeBytes(bytes)
+            val fileUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = cleanMime
+                putExtra(Intent.EXTRA_STREAM, fileUri)
+                putExtra(Intent.EXTRA_SUBJECT, safeName)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread {
+                try {
+                    startActivity(Intent.createChooser(shareIntent, "$safeName teilen oder speichern"))
+                } catch (_: Exception) {
+                }
+            }
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -680,6 +859,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun clearWidgetData() {
             WidgetDataStore.clearAll(applicationContext)
+        }
+
+        @JavascriptInterface
+        fun exportBase64File(fileName: String, mimeType: String, base64Data: String): Boolean {
+            return try {
+                val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                if (bytes.isEmpty()) false
+                else saveAndShareExportedFile(fileName, mimeType, bytes)
+            } catch (_: Exception) {
+                false
+            }
         }
     }
 
