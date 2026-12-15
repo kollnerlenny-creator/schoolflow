@@ -3,10 +3,26 @@ import { getStroke } from 'perfect-freehand';
 export const HEFTER_PAPER_TEMPLATES = [
     { id: 'lined', label: 'Liniert', desc: 'Saubere Schreiblinien mit Rand' },
     { id: 'grid', label: 'Kariert', desc: '5-mm-Mathe-Karomuster' },
+    { id: 'millimeter', label: 'Millimeter', desc: 'Feines 10-mm-/2-mm-Technikraster' },
     { id: 'dotted', label: 'Punktraster', desc: 'Dezente Punkte für Skizzen & Text' },
-    { id: 'blank', label: 'Blanko', desc: 'Freies weißes / dunkles Blatt' },
+    { id: 'music', label: 'Notenlinien', desc: '5-Linien-Systeme für Musik' },
+    { id: 'flashcards', label: 'Lernkarten', desc: 'Frage- & Antwort-Raster zum Lernen' },
     { id: 'cornell', label: 'Cornell', desc: 'Stichwort-Spalte, Notizen & Fazit' },
+    { id: 'blank', label: 'Blanko', desc: 'Freies weißes / dunkles Blatt' },
 ];
+
+export const HEFTER_PAPER_THEMES = [
+    { id: 'classic', label: 'Klassik', bg: '#ffffff', ink: '#1f1b16' },
+    { id: 'cream', label: 'Elfenbein', bg: '#fbf6ea', ink: '#292118' },
+    { id: 'dark', label: 'Nacht', bg: '#161a1d', ink: '#f3efe8' },
+];
+
+export const HEFTER_PAGE_ORIENTATIONS = [
+    { id: 'portrait', label: 'Hochformat' },
+    { id: 'landscape', label: 'Querformat' },
+];
+
+export const HEFTER_TRASH_RETENTION_DAYS = 30;
 
 export const HEFTER_SECTION_PRESETS = [
     { kind: 'notes', name: 'Mitschriften', color: '#2d694c' },
@@ -79,6 +95,13 @@ export const HEFTER_PEN_STYLES = [
     { id: 'fountain', label: 'Füller', thinning: 0.6, smoothing: 0.56, streamline: 0.52 },
     { id: 'ballpoint', label: 'Kuli', thinning: 0.12, smoothing: 0.44, streamline: 0.42 },
     { id: 'felt', label: 'Filzstift', thinning: 0.26, smoothing: 0.62, streamline: 0.58 },
+    { id: 'brush', label: 'Pinsel', thinning: 0.78, smoothing: 0.64, streamline: 0.56 },
+];
+
+export const HEFTER_STROKE_PATTERNS = [
+    { id: 'solid', label: 'Durchgezogen' },
+    { id: 'dashed', label: 'Gestrichelt' },
+    { id: 'dotted', label: 'Gepunktet' },
 ];
 
 export const HEFTER_HIGHLIGHTER_COLORS = [
@@ -157,6 +180,17 @@ export function getPaperLineMetrics(templateId = 'lined', backgroundType = 'pape
             lineHeight: 28,
         };
     }
+    if (tpl === 'millimeter') {
+        return {
+            supportsSnap: true,
+            stepY: 20,
+            offsetY: 0,
+            stepX: 20,
+            marginX: 20,
+            defaultFontSize: 17,
+            lineHeight: 20,
+        };
+    }
     if (tpl === 'dotted') {
         return {
             supportsSnap: true,
@@ -166,6 +200,28 @@ export function getPaperLineMetrics(templateId = 'lined', backgroundType = 'pape
             marginX: 48,
             defaultFontSize: 18,
             lineHeight: 24,
+        };
+    }
+    if (tpl === 'music') {
+        return {
+            supportsSnap: true,
+            stepY: 120,
+            offsetY: 72,
+            stepX: 0,
+            marginX: 60,
+            defaultFontSize: 20,
+            lineHeight: 30,
+        };
+    }
+    if (tpl === 'flashcards') {
+        return {
+            supportsSnap: true,
+            stepY: 36,
+            offsetY: 64,
+            stepX: 0,
+            marginX: 64,
+            defaultFontSize: 20,
+            lineHeight: 36,
         };
     }
     if (tpl === 'cornell') {
@@ -289,6 +345,13 @@ export function buildDefaultSectionsForSubject({ subjectId, halfYear = '', exist
     return created;
 }
 
+export function resolvePageDimensions(orientation = 'portrait') {
+    if (orientation === 'landscape') {
+        return { width: A4_PAGE_HEIGHT, height: A4_PAGE_WIDTH };
+    }
+    return { width: A4_PAGE_WIDTH, height: A4_PAGE_HEIGHT };
+}
+
 export function createNotePage({
     id,
     pageIndex = 0,
@@ -301,6 +364,7 @@ export function createNotePage({
     pdfSourceName = '',
     pdfPageNumber = null,
     bookmarked = false,
+    outlineTitle = '',
     width = A4_PAGE_WIDTH,
     height = A4_PAGE_HEIGHT,
 } = {}) {
@@ -317,6 +381,7 @@ export function createNotePage({
         pdfSourceName: pdfSourceName ? String(pdfSourceName) : '',
         pdfPageNumber: Number.isFinite(Number(pdfPageNumber)) && Number(pdfPageNumber) > 0 ? Number(pdfPageNumber) : null,
         bookmarked: Boolean(bookmarked),
+        outlineTitle: outlineTitle ? String(outlineTitle).trim() : '',
         width: Number(width) || A4_PAGE_WIDTH,
         height: Number(height) || A4_PAGE_HEIGHT,
         strokes: [],
@@ -454,11 +519,19 @@ export function createNotebookDoc({
     title = 'Unbenanntes Blatt',
     type = 'note',
     paperTemplate = 'lined',
+    paperTheme = 'classic',
+    pageOrientation = 'portrait',
+    readingDirection = 'vertical',
     coverStyleId = 'forest',
+    favorite = false,
+    trashed = false,
+    trashedAt = null,
     taskId = null,
 } = {}) {
     const now = Date.now();
     const validCover = HEFTER_COVER_STYLES.some((c) => c.id === coverStyleId) ? coverStyleId : 'forest';
+    const validOrientation = pageOrientation === 'landscape' ? 'landscape' : 'portrait';
+    const dims = resolvePageDimensions(validOrientation);
     return {
         id: id || generateHefterId('doc'),
         subjectId: String(subjectId || ''),
@@ -467,13 +540,34 @@ export function createNotebookDoc({
         title: String(title || 'Unbenanntes Blatt').trim() || 'Unbenanntes Blatt',
         type: type || 'note',
         paperTemplate: HEFTER_PAPER_TEMPLATES.some((t) => t.id === paperTemplate) ? paperTemplate : 'lined',
+        paperTheme: HEFTER_PAPER_THEMES.some((t) => t.id === paperTheme) ? paperTheme : 'classic',
+        pageOrientation: validOrientation,
+        readingDirection: readingDirection === 'horizontal' ? 'horizontal' : 'vertical',
         coverStyleId: validCover,
+        favorite: Boolean(favorite),
+        trashed: Boolean(trashed),
+        trashedAt: trashed ? (Number(trashedAt) || now) : null,
         taskId: taskId || null,
-        pages: [createNotePage({ pageIndex: 0, template: paperTemplate })],
+        pages: [createNotePage({ pageIndex: 0, template: paperTemplate, width: dims.width, height: dims.height })],
         deleted: false,
         createdAt: now,
         updatedAt: now,
     };
+}
+
+export function isTrashExpired(doc, now = Date.now(), retentionDays = HEFTER_TRASH_RETENTION_DAYS) {
+    if (!doc || !doc.trashed) return false;
+    const trashedAt = Number(doc.trashedAt) || 0;
+    if (!trashedAt) return false;
+    return (now - trashedAt) >= Math.max(1, Number(retentionDays) || 30) * 86400000;
+}
+
+export function getTrashDaysRemaining(doc, now = Date.now(), retentionDays = HEFTER_TRASH_RETENTION_DAYS) {
+    if (!doc || !doc.trashed) return retentionDays;
+    const trashedAt = Number(doc.trashedAt) || now;
+    const totalMs = Math.max(1, Number(retentionDays) || 30) * 86400000;
+    const remMs = Math.max(0, totalMs - (now - trashedAt));
+    return Math.ceil(remMs / 86400000);
 }
 
 export function getSvgPathFromStroke(stroke) {
@@ -503,7 +597,78 @@ export function getSvgPathFromStroke(stroke) {
     return d.join(' ');
 }
 
-export function getPerfectInkPath(points, { tool = 'pen', penStyle = 'fountain', size = 4.2, simulatePressure = false } = {}) {
+function splitPolylineByPattern(points, dashLen, gapLen) {
+    if (!Array.isArray(points) || points.length === 0) return [];
+    if (points.length === 1) return [points];
+    const chunks = [];
+    let current = [points[0]];
+    let drawing = true;
+    let remaining = dashLen;
+
+    for (let i = 0; i < points.length - 1; i++) {
+        let p0 = points[i];
+        const p1 = points[i + 1];
+        let segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        while (segLen > 1e-4) {
+            if (segLen <= remaining) {
+                if (drawing) current.push(p1);
+                remaining -= segLen;
+                segLen = 0;
+            } else {
+                const t = remaining / segLen;
+                const mid = [
+                    p0[0] + (p1[0] - p0[0]) * t,
+                    p0[1] + (p1[1] - p0[1]) * t,
+                    (p0[2] ?? 0.5) + ((p1[2] ?? 0.5) - (p0[2] ?? 0.5)) * t,
+                ];
+                if (drawing) {
+                    current.push(mid);
+                    if (current.length >= 2) chunks.push(current);
+                    current = [];
+                } else {
+                    current = [mid];
+                }
+                drawing = !drawing;
+                remaining = drawing ? dashLen : gapLen;
+                p0 = mid;
+                segLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+            }
+        }
+    }
+    if (drawing && current.length >= 2) chunks.push(current);
+    return chunks;
+}
+
+function sampleDotsAlongPolyline(points, stepLen) {
+    if (!Array.isArray(points) || points.length === 0) return [];
+    const dots = [points[0]];
+    let nextDist = stepLen;
+    let accum = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i];
+        const b = points[i + 1];
+        const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        while (accum + segLen >= nextDist && segLen > 1e-4) {
+            const t = (nextDist - accum) / segLen;
+            dots.push([
+                a[0] + (b[0] - a[0]) * t,
+                a[1] + (b[1] - a[1]) * t,
+                (a[2] ?? 0.5) + ((b[2] ?? 0.5) - (a[2] ?? 0.5)) * t,
+            ]);
+            nextDist += stepLen;
+        }
+        accum += segLen;
+    }
+    return dots;
+}
+
+export function getPerfectInkPath(points, {
+    tool = 'pen',
+    penStyle = 'fountain',
+    strokePattern = 'solid',
+    size = 4.2,
+    simulatePressure = false,
+} = {}) {
     if (!Array.isArray(points) || points.length === 0) return '';
     if (tool === 'highlighter') {
         const outline = getStroke(points, {
@@ -518,17 +683,40 @@ export function getPerfectInkPath(points, { tool = 'pen', penStyle = 'fountain',
         });
         return getSvgPathFromStroke(outline);
     }
+    const penSize = Math.max(1.5, Number(size) || 4.2);
+    if (strokePattern === 'dotted') {
+        const r = Math.max(1.2, penSize * 0.52);
+        const step = Math.max(7.5, penSize * 2.35);
+        const dots = sampleDotsAlongPolyline(points, step);
+        return dots.map((pt) => {
+            const cx = pt[0];
+            const cy = pt[1];
+            const pScale = simulatePressure ? (0.72 + (Number(pt[2]) || 0.5) * 0.56) : 1;
+            const dr = r * pScale;
+            return `M ${(cx - dr).toFixed(2)} ${cy.toFixed(2)} A ${dr.toFixed(2)} ${dr.toFixed(2)} 0 1 0 ${(cx + dr).toFixed(2)} ${cy.toFixed(2)} A ${dr.toFixed(2)} ${dr.toFixed(2)} 0 1 0 ${(cx - dr).toFixed(2)} ${cy.toFixed(2)} Z`;
+        }).join(' ');
+    }
     const styleSpec = HEFTER_PEN_STYLES.find((s) => s.id === penStyle) || HEFTER_PEN_STYLES[0];
     const effectiveSimulate = penStyle === 'ballpoint' ? false : Boolean(simulatePressure);
-    const outline = getStroke(points, {
-        size: Math.max(1.5, Number(size) || 4.2),
+    const strokeOpts = {
+        size: penSize,
         thinning: styleSpec.thinning,
         smoothing: styleSpec.smoothing,
         streamline: styleSpec.streamline,
         simulatePressure: effectiveSimulate,
         start: { cap: true, taper: 0 },
         end: { cap: true, taper: 0 },
-    });
+    };
+    if (strokePattern === 'dashed') {
+        const dashLen = Math.max(11, penSize * 3.4);
+        const gapLen = Math.max(7, penSize * 2.1);
+        const chunks = splitPolylineByPattern(points, dashLen, gapLen);
+        return chunks
+            .map((chunk) => getSvgPathFromStroke(getStroke(chunk, strokeOpts)))
+            .filter(Boolean)
+            .join(' ');
+    }
+    const outline = getStroke(points, strokeOpts);
     return getSvgPathFromStroke(outline);
 }
 
@@ -574,6 +762,27 @@ export function getShapeSvgPath(shape) {
     return '';
 }
 
+function simplifyPolylineRdp(points, epsilon = 12) {
+    if (!Array.isArray(points) || points.length <= 2) return points || [];
+    const first = points[0];
+    const last = points[points.length - 1];
+    let maxDistSq = 0;
+    let maxIdx = 0;
+    for (let i = 1; i < points.length - 1; i++) {
+        const dSq = pointToSegmentDistSq(points[i][0], points[i][1], first[0], first[1], last[0], last[1]);
+        if (dSq > maxDistSq) {
+            maxDistSq = dSq;
+            maxIdx = i;
+        }
+    }
+    if (maxDistSq > epsilon * epsilon) {
+        const left = simplifyPolylineRdp(points.slice(0, maxIdx + 1), epsilon);
+        const right = simplifyPolylineRdp(points.slice(maxIdx), epsilon);
+        return left.slice(0, -1).concat(right);
+    }
+    return [first, last];
+}
+
 export function detectSimpleGeometricShape(points = []) {
     if (!Array.isArray(points) || points.length < 4) return null;
     const first = points[0];
@@ -607,7 +816,7 @@ export function detectSimpleGeometricShape(points = []) {
         }
     }
 
-    // 2. Geschlossene Form (Rechteck / Ellipse) wenn Start und Ende nah beieinander liegen
+    // 2. Geschlossene Form (Dreieck / Rechteck / Ellipse) wenn Start und Ende nah beieinander liegen
     if (endDist <= Math.max(42, span * 0.28) && w >= 24 && h >= 24) {
         const cx = minX + w / 2;
         const cy = minY + h / 2;
@@ -615,6 +824,14 @@ export function detectSimpleGeometricShape(points = []) {
         const ry = h / 2;
         let ellipseErrSum = 0;
         let rectErrSum = 0;
+        let triErrSum = 0;
+        const triTopX = minX + w / 2;
+        const triTopY = minY;
+        const triRightX = maxX;
+        const triRightY = maxY;
+        const triLeftX = minX;
+        const triLeftY = maxY;
+        const triScale = Math.max(1, Math.min(w, h) / 2);
 
         for (const [px, py] of points) {
             const normR = Math.hypot((px - cx) / Math.max(1, rx), (py - cy) / Math.max(1, ry));
@@ -626,11 +843,31 @@ export function detectSimpleGeometricShape(points = []) {
                 Math.abs(py - minY),
                 Math.abs(py - maxY)
             );
-            rectErrSum += edgeDist / Math.max(1, Math.min(w, h) / 2);
+            rectErrSum += edgeDist / triScale;
+
+            const dTriSq = Math.min(
+                pointToSegmentDistSq(px, py, triTopX, triTopY, triRightX, triRightY),
+                pointToSegmentDistSq(px, py, triRightX, triRightY, triLeftX, triLeftY),
+                pointToSegmentDistSq(px, py, triLeftX, triLeftY, triTopX, triTopY)
+            );
+            triErrSum += Math.sqrt(dTriSq) / triScale;
         }
 
         const avgEllipseErr = ellipseErrSum / points.length;
         const avgRectErr = rectErrSum / points.length;
+        const avgTriErr = triErrSum / points.length;
+
+        const simplified = simplifyPolylineRdp(points, Math.max(10, span * 0.08));
+        const closedVertexCount = simplified.length >= 2 && Math.hypot(
+            simplified[0][0] - simplified[simplified.length - 1][0],
+            simplified[0][1] - simplified[simplified.length - 1][1]
+        ) <= Math.max(36, span * 0.22)
+            ? simplified.length - 1
+            : simplified.length;
+
+        if ((closedVertexCount === 3 || avgTriErr < 0.24) && avgTriErr < avgRectErr && avgTriErr < avgEllipseErr) {
+            return { kind: 'triangle', x1: Math.round(minX), y1: Math.round(minY), x2: Math.round(maxX), y2: Math.round(maxY) };
+        }
         if (avgEllipseErr < 0.24 && avgEllipseErr <= avgRectErr + 0.02) {
             return { kind: 'ellipse', x1: Math.round(minX), y1: Math.round(minY), x2: Math.round(maxX), y2: Math.round(maxY) };
         }
@@ -639,6 +876,114 @@ export function detectSimpleGeometricShape(points = []) {
         }
     }
     return null;
+}
+
+export function snapShapeEndpointsToPage(shape, page, snapRadius = 18) {
+    if (!shape || !page || (shape.kind !== 'line' && shape.kind !== 'arrow')) return shape;
+    const anchors = [];
+    for (const sh of (page.shapes || [])) {
+        if (!sh || sh.id === shape.id) continue;
+        if (sh.kind === 'line' || sh.kind === 'arrow') {
+            anchors.push([Number(sh.x1) || 0, Number(sh.y1) || 0]);
+            anchors.push([Number(sh.x2) || 0, Number(sh.y2) || 0]);
+        } else {
+            const minX = Math.min(Number(sh.x1) || 0, Number(sh.x2) || 0);
+            const maxX = Math.max(Number(sh.x1) || 0, Number(sh.x2) || 0);
+            const minY = Math.min(Number(sh.y1) || 0, Number(sh.y2) || 0);
+            const maxY = Math.max(Number(sh.y1) || 0, Number(sh.y2) || 0);
+            anchors.push([minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]);
+        }
+    }
+    for (const st of (page.strokes || [])) {
+        const pts = st?.points;
+        if (!Array.isArray(pts) || pts.length === 0) continue;
+        anchors.push([pts[0][0], pts[0][1]]);
+        if (pts.length > 1) anchors.push([pts[pts.length - 1][0], pts[pts.length - 1][1]]);
+    }
+    if (anchors.length === 0) return shape;
+
+    const rSq = snapRadius * snapRadius;
+    const snapPt = (x, y) => {
+        let best = null;
+        let bestDistSq = rSq;
+        for (const [ax, ay] of anchors) {
+            const dSq = (ax - x) * (ax - x) + (ay - y) * (ay - y);
+            if (dSq <= bestDistSq) {
+                bestDistSq = dSq;
+                best = [Math.round(ax), Math.round(ay)];
+            }
+        }
+        return best || [x, y];
+    };
+    const [nx1, ny1] = snapPt(shape.x1, shape.y1);
+    const [nx2, ny2] = snapPt(shape.x2, shape.y2);
+    return { ...shape, x1: nx1, y1: ny1, x2: nx2, y2: ny2 };
+}
+
+export function snapRulerAngle(angleDeg = 0, step = 15, tolerance = 3.5) {
+    let norm = ((Number(angleDeg) || 0) % 360 + 360) % 360;
+    if (norm > 180) norm -= 360;
+    const nearest = Math.round(norm / step) * step;
+    if (Math.abs(norm - nearest) <= tolerance) {
+        return nearest === -180 ? 180 : nearest;
+    }
+    return Math.round(norm * 10) / 10;
+}
+
+export function projectPointOntoRulerEdge(x, y, ruler = {}) {
+    const cx = Number(ruler.cx) || 500;
+    const cy = Number(ruler.cy) || 500;
+    const angleDeg = Number(ruler.angleDeg) || 0;
+    const length = Math.max(120, Number(ruler.length) || 540);
+    const thickness = Math.max(24, Number(ruler.thickness) || 88);
+    const snapDistance = Math.max(12, Number(ruler.snapDistance) || 34);
+    const mode = ruler.mode === 'setsquare' ? 'setsquare' : 'ruler';
+
+    const rad = (angleDeg * Math.PI) / 180;
+    const ux = Math.cos(rad);
+    const uy = Math.sin(rad);
+    const nx = -uy;
+    const ny = ux;
+
+    const rx = x - cx;
+    const ry = y - cy;
+    const along = rx * ux + ry * uy;
+    const perp = rx * nx + ry * ny;
+
+    if (Math.abs(along) > length / 2 + 24) {
+        return { snapped: false, x, y, distance: Infinity, edge: null };
+    }
+
+    const edges = mode === 'setsquare'
+        ? [
+            { name: 'hypotenuse', offset: 0 },
+            { name: 'bottom', offset: thickness },
+        ]
+        : [
+            { name: 'top', offset: -thickness / 2 },
+            { name: 'bottom', offset: thickness / 2 },
+        ];
+
+    let bestEdge = edges[0];
+    let bestDist = Math.abs(perp - edges[0].offset);
+    for (let i = 1; i < edges.length; i++) {
+        const d = Math.abs(perp - edges[i].offset);
+        if (d < bestDist) {
+            bestDist = d;
+            bestEdge = edges[i];
+        }
+    }
+
+    if (bestDist <= snapDistance) {
+        return {
+            snapped: true,
+            x: cx + along * ux + bestEdge.offset * nx,
+            y: cy + along * uy + bestEdge.offset * ny,
+            distance: bestDist,
+            edge: bestEdge.name,
+        };
+    }
+    return { snapped: false, x, y, distance: bestDist, edge: null };
 }
 
 function pointToSegmentDistSq(px, py, x1, y1, x2, y2) {
@@ -677,6 +1022,180 @@ export function hitTestStroke(stroke, x, y, eraserRadius = 14) {
         if (dSq <= maxDistSq) return true;
     }
     return false;
+}
+
+export function splitStrokeAtPoint(stroke, x, y, eraserRadius = 16, idFactory = () => generateHefterId('st')) {
+    if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) {
+        return { hit: false, survivingStrokes: stroke ? [stroke] : [], removedStrokeId: null };
+    }
+    if (!hitTestStroke(stroke, x, y, eraserRadius)) {
+        return { hit: false, survivingStrokes: [stroke], removedStrokeId: null };
+    }
+    const pts = stroke.points;
+    if (pts.length === 1) {
+        return { hit: true, survivingStrokes: [], removedStrokeId: stroke.id };
+    }
+
+    const halfStroke = (Number(stroke.width) || 4) / 2;
+    const r = Math.max(4, Number(eraserRadius) || 16) + halfStroke;
+    const rSq = r * r;
+
+    const lerpPt = (a, b, t) => [
+        Math.round((a[0] + (b[0] - a[0]) * t) * 10) / 10,
+        Math.round((a[1] + (b[1] - a[1]) * t) * 10) / 10,
+        Math.round(((a[2] ?? 0.5) + ((b[2] ?? 0.5) - (a[2] ?? 0.5)) * t) * 1000) / 1000,
+    ];
+    const isInside = (p) => {
+        const dx = p[0] - x;
+        const dy = p[1] - y;
+        return dx * dx + dy * dy <= rSq;
+    };
+
+    const runs = [];
+    let current = [];
+    const flushRun = () => {
+        if (current.length >= 2) {
+            let runLen = 0;
+            for (let k = 1; k < current.length; k++) {
+                runLen += Math.hypot(current[k][0] - current[k - 1][0], current[k][1] - current[k - 1][1]);
+            }
+            if (runLen >= 2.5) runs.push(current);
+        }
+        current = [];
+    };
+
+    for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const fx = a[0] - x;
+        const fy = a[1] - y;
+        const lenSq = dx * dx + dy * dy;
+
+        if (lenSq < 1e-6) {
+            if (!isInside(a) && current.length === 0) current.push(a);
+            continue;
+        }
+
+        const bCoef = 2 * (fx * dx + fy * dy);
+        const cCoef = fx * fx + fy * fy - rSq;
+        const disc = bCoef * bCoef - 4 * lenSq * cCoef;
+
+        if (disc <= 0) {
+            if (current.length === 0) current.push(a);
+            current.push(b);
+            continue;
+        }
+
+        const sqrtD = Math.sqrt(disc);
+        const t1 = (-bCoef - sqrtD) / (2 * lenSq);
+        const t2 = (-bCoef + sqrtD) / (2 * lenSq);
+
+        if (t2 <= 0 || t1 >= 1) {
+            if (current.length === 0) current.push(a);
+            current.push(b);
+            continue;
+        }
+
+        if (t1 > 0) {
+            if (current.length === 0) current.push(a);
+            current.push(lerpPt(a, b, t1));
+            flushRun();
+        } else {
+            flushRun();
+        }
+
+        if (t2 < 1) {
+            current = [lerpPt(a, b, t2), b];
+        }
+    }
+    flushRun();
+
+    const now = Date.now();
+    const survivingStrokes = runs.map((subPts) => ({
+        ...stroke,
+        id: idFactory(),
+        points: subPts,
+        pathData: getPerfectInkPath(subPts, {
+            tool: stroke.tool === 'highlighter' ? 'highlighter' : 'pen',
+            penStyle: stroke.penStyle || 'fountain',
+            strokePattern: stroke.strokePattern || 'solid',
+            size: Number(stroke.width) || (stroke.tool === 'highlighter' ? 24 : 4.4),
+            simulatePressure: Boolean(stroke.simulatePressure),
+        }),
+        updatedAt: now,
+    }));
+
+    return {
+        hit: true,
+        survivingStrokes,
+        removedStrokeId: stroke.id,
+    };
+}
+
+export function detectScribbleEraseGesture(points = []) {
+    if (!Array.isArray(points) || points.length < 10) return false;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let totalLen = 0;
+    for (let i = 0; i < points.length; i++) {
+        const [px, py] = points[i];
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+        if (i > 0) totalLen += Math.hypot(px - points[i - 1][0], py - points[i - 1][1]);
+    }
+    const w = maxX - minX;
+    const h = maxY - minY;
+    const diag = Math.hypot(w, h);
+    if (diag < 26 || diag > 420 || totalLen < 110) return false;
+    if (totalLen / Math.max(26, diag) < 2.25) return false;
+
+    const anchors = [points[0]];
+    for (let i = 1; i < points.length; i++) {
+        const last = anchors[anchors.length - 1];
+        if (Math.hypot(points[i][0] - last[0], points[i][1] - last[1]) >= 8) {
+            anchors.push(points[i]);
+        }
+    }
+    if (anchors.length < 5) return false;
+
+    let reversals = 0;
+    for (let i = 1; i < anchors.length - 1; i++) {
+        const v1x = anchors[i][0] - anchors[i - 1][0];
+        const v1y = anchors[i][1] - anchors[i - 1][1];
+        const v2x = anchors[i + 1][0] - anchors[i][0];
+        const v2y = anchors[i + 1][1] - anchors[i][1];
+        const l1 = Math.hypot(v1x, v1y);
+        const l2 = Math.hypot(v2x, v2y);
+        if (l1 < 5 || l2 < 5) continue;
+        const cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+        if (cos <= -0.25) reversals++;
+    }
+    return reversals >= 3;
+}
+
+export function findStrokesHitByPolyline(strokes = [], polyline = [], radius = 14) {
+    if (!Array.isArray(strokes) || !Array.isArray(polyline) || polyline.length === 0) return [];
+    const hitIds = [];
+    const stride = Math.max(1, Math.floor(polyline.length / 36));
+    for (const st of strokes) {
+        if (!st?.id) continue;
+        let hit = false;
+        for (let i = 0; i < polyline.length; i += stride) {
+            if (hitTestStroke(st, polyline[i][0], polyline[i][1], radius)) {
+                hit = true;
+                break;
+            }
+        }
+        if (!hit && polyline.length > 1) {
+            const last = polyline[polyline.length - 1];
+            hit = hitTestStroke(st, last[0], last[1], radius);
+        }
+        if (hit) hitIds.push(st.id);
+    }
+    return hitIds;
 }
 
 export function hitTestShape(shape, x, y, radius = 14) {
@@ -846,6 +1365,7 @@ export function translateLassoSelectionOnPage(page, sel, dx = 0, dy = 0) {
         st.pathData = getPerfectInkPath(st.points, {
             tool: st.tool === 'highlighter' ? 'highlighter' : 'pen',
             penStyle: st.penStyle || 'fountain',
+            strokePattern: st.strokePattern || 'solid',
             size: Number(st.width) || 4.4,
             simulatePressure: Boolean(st.simulatePressure),
         });
@@ -932,6 +1452,7 @@ export function mergeNotebookDocs(localDoc, remoteDoc) {
             pdfSourceName: pageNewer.pdfSourceName || lp.pdfSourceName || rp.pdfSourceName || '',
             pdfPageNumber: pageNewer.pdfPageNumber || lp.pdfPageNumber || rp.pdfPageNumber || null,
             bookmarked: Boolean(pageNewer.bookmarked),
+            outlineTitle: pageNewer.outlineTitle !== undefined ? String(pageNewer.outlineTitle || '') : String(lp.outlineTitle || rp.outlineTitle || ''),
             strokes: mergeEntityListById(lp.strokes, rp.strokes, deletedStrokeIds),
             shapes: mergeEntityListById(lp.shapes, rp.shapes, deletedShapeIds),
             textBoxes: mergeEntityListById(lp.textBoxes, rp.textBoxes, deletedTextBoxIds),
@@ -951,6 +1472,12 @@ export function mergeNotebookDocs(localDoc, remoteDoc) {
     return {
         ...newer,
         coverStyleId: newer.coverStyleId || localDoc.coverStyleId || remoteDoc.coverStyleId || 'forest',
+        paperTheme: newer.paperTheme || localDoc.paperTheme || remoteDoc.paperTheme || 'classic',
+        pageOrientation: newer.pageOrientation || localDoc.pageOrientation || remoteDoc.pageOrientation || 'portrait',
+        readingDirection: newer.readingDirection || localDoc.readingDirection || remoteDoc.readingDirection || 'vertical',
+        favorite: Boolean(newer.favorite),
+        trashed: Boolean(newer.trashed),
+        trashedAt: newer.trashed ? (Number(newer.trashedAt) || newer.updatedAt || Date.now()) : null,
         pages: mergedPages,
         deleted: Boolean(localDoc.deleted || remoteDoc.deleted),
         updatedAt: Math.max(localTs, remoteTs),

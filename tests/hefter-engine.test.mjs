@@ -31,8 +31,19 @@ import {
     normalizeImageCropFractions,
     HEFTER_TEXT_FONTS,
     HEFTER_PEN_COLORS,
+    HEFTER_PAPER_TEMPLATES,
+    HEFTER_PEN_STYLES,
     normalizeTextBoxFontFamily,
     resolveTextBoxFontMeta,
+    resolvePageDimensions,
+    splitStrokeAtPoint,
+    detectScribbleEraseGesture,
+    findStrokesHitByPolyline,
+    snapRulerAngle,
+    projectPointOntoRulerEdge,
+    snapShapeEndpointsToPage,
+    isTrashExpired,
+    getTrashDaysRemaining,
 } from '../src/hefter-engine.js';
 import {
     uploadScanToDriveAppData,
@@ -554,6 +565,137 @@ test('HEFTER_TEXT_FONTS & resolveTextBoxFontMeta unterstützen alle Schriftarten
     assert.equal(handMeta.pdfItalic, true);
     assert.equal(resolveTextBoxFontMeta('mono').pdfFont, 'courier');
 });
+
+test('splitStrokeAtPoint zerschneidet Vektorstrich am Radierpunkt in zwei saubere Teilstriche', () => {
+    const lineStroke = {
+        id: 'st_orig',
+        tool: 'pen',
+        penStyle: 'fountain',
+        width: 4,
+        colorId: 'ink',
+        points: [
+            [100, 200, 0.5],
+            [150, 200, 0.5],
+            [200, 200, 0.5],
+            [250, 200, 0.5],
+            [300, 200, 0.5],
+        ],
+    };
+    const miss = splitStrokeAtPoint(lineStroke, 200, 260, 14);
+    assert.equal(miss.hit, false);
+    assert.equal(miss.survivingStrokes.length, 1);
+
+    let seq = 0;
+    const hit = splitStrokeAtPoint(lineStroke, 200, 200, 20, () => `st_split_${++seq}`);
+    assert.equal(hit.hit, true);
+    assert.equal(hit.removedStrokeId, 'st_orig');
+    assert.equal(hit.survivingStrokes.length, 2);
+    assert.ok(hit.survivingStrokes[0].points.every((p) => p[0] <= 180));
+    assert.ok(hit.survivingStrokes[1].points.every((p) => p[0] >= 220));
+    assert.ok(hit.survivingStrokes[0].pathData.startsWith('M '));
+});
+
+test('detectScribbleEraseGesture & findStrokesHitByPolyline erkennen Durchstreich-Zickzack zuverlässig', () => {
+    const normalLine = [[50, 100], [90, 102], [130, 100], [170, 101], [210, 100]];
+    assert.equal(detectScribbleEraseGesture(normalLine), false);
+
+    const zigzag = [
+        [100, 120], [175, 110], [105, 130], [180, 122], [102, 142],
+        [178, 136], [108, 152], [172, 148], [112, 160], [170, 156],
+    ];
+    assert.equal(detectScribbleEraseGesture(zigzag), true);
+
+    const strokes = [
+        { id: 'st_hit', points: [[110, 135], [170, 135]], width: 4 },
+        { id: 'st_safe', points: [[400, 400], [480, 400]], width: 4 },
+    ];
+    assert.deepEqual(findStrokesHitByPolyline(strokes, zigzag, 14), ['st_hit']);
+});
+
+test('Lineal/Geodreieck Winkel-Snap und Kanten-Projektion arbeiten präzise', () => {
+    assert.equal(snapRulerAngle(43.2, 15, 3.5), 45);
+    assert.equal(snapRulerAngle(21.4, 15, 3.5), 21.4);
+
+    const ruler = { cx: 500, cy: 500, angleDeg: 0, length: 500, thickness: 80, mode: 'ruler', snapDistance: 32 };
+    const snapTop = projectPointOntoRulerEdge(420, 448, ruler);
+    assert.equal(snapTop.snapped, true);
+    assert.equal(snapTop.edge, 'top');
+    assert.equal(Math.round(snapTop.x), 420);
+    assert.equal(Math.round(snapTop.y), 460);
+
+    const noSnap = projectPointOntoRulerEdge(420, 350, ruler);
+    assert.equal(noSnap.snapped, false);
+});
+
+test('Dreieck-Form-Erkennung, Endpunkt-Anker, Pinsel/Gestrichelt und neue Vorlagen funktionieren', () => {
+    assert.ok(HEFTER_PAPER_TEMPLATES.some((t) => t.id === 'millimeter'));
+    assert.ok(HEFTER_PAPER_TEMPLATES.some((t) => t.id === 'music'));
+    assert.ok(HEFTER_PAPER_TEMPLATES.some((t) => t.id === 'flashcards'));
+    assert.ok(HEFTER_PEN_STYLES.some((s) => s.id === 'brush'));
+    assert.equal(getPaperLineMetrics('music', 'paper').supportsSnap, true);
+    assert.deepEqual(resolvePageDimensions('landscape'), { width: A4_PAGE_HEIGHT, height: A4_PAGE_WIDTH });
+
+    const triPts = [
+        [200, 100], [235, 160], [270, 220],
+        [210, 220], [130, 220],
+        [165, 160], [202, 102],
+    ];
+    const detectedTri = detectSimpleGeometricShape(triPts);
+    assert.equal(detectedTri?.kind, 'triangle');
+
+    const snappedShape = snapShapeEndpointsToPage(
+        { kind: 'line', x1: 105, y1: 104, x2: 292, y2: 198 },
+        { shapes: [{ id: 's0', kind: 'line', x1: 100, y1: 100, x2: 300, y2: 200 }], strokes: [] },
+        18
+    );
+    assert.equal(snappedShape.x1, 100);
+    assert.equal(snappedShape.y1, 100);
+    assert.equal(snappedShape.x2, 300);
+    assert.equal(snappedShape.y2, 200);
+
+    const dashed = getPerfectInkPath([[10, 10], [80, 10], [160, 10]], { strokePattern: 'dashed', size: 4 });
+    const dotted = getPerfectInkPath([[10, 10], [80, 10], [160, 10]], { strokePattern: 'dotted', size: 4 });
+    assert.ok(dashed.includes('M '));
+    assert.ok(dotted.includes('A '));
+});
+
+test('Favoriten, Papierkorb-Ablauf und Seiten-Inhaltsverzeichnis werden sauber gemerged', () => {
+    const now = 10_000_000_000;
+    const doc = createNotebookDoc({
+        subjectId: 'sub_d',
+        pageOrientation: 'landscape',
+        paperTheme: 'cream',
+        readingDirection: 'horizontal',
+        favorite: true,
+    });
+    assert.equal(doc.pages[0].width, A4_PAGE_HEIGHT);
+    assert.equal(doc.paperTheme, 'cream');
+    assert.equal(doc.readingDirection, 'horizontal');
+    assert.equal(doc.favorite, true);
+
+    const trashedDoc = { ...doc, trashed: true, trashedAt: now - 31 * 86400000 };
+    assert.equal(isTrashExpired(trashedDoc, now, 30), true);
+    assert.equal(getTrashDaysRemaining({ ...doc, trashed: true, trashedAt: now - 5 * 86400000 }, now, 30), 25);
+
+    const restoredRemote = {
+        ...doc,
+        trashed: false,
+        trashedAt: null,
+        updatedAt: 5000,
+        pages: [{ ...doc.pages[0], outlineTitle: 'Kapitel 1: Einführung', updatedAt: 5000 }],
+    };
+    const trashedLocal = {
+        ...doc,
+        trashed: true,
+        trashedAt: 3000,
+        updatedAt: 3000,
+        pages: [{ ...doc.pages[0], outlineTitle: '', updatedAt: 3000 }],
+    };
+    const merged = mergeNotebookDocs(trashedLocal, restoredRemote);
+    assert.equal(merged.trashed, false);
+    assert.equal(merged.pages[0].outlineTitle, 'Kapitel 1: Einführung');
+});
+
 
 
 

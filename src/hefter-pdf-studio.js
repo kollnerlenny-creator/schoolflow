@@ -186,11 +186,61 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
         return;
     }
 
+    if (tpl === 'millimeter') {
+        const minorMm = 10 * pxToMm;
+        const majorMm = 50 * pxToMm;
+        pdf.setDrawColor(232, 226, 218);
+        pdf.setLineWidth(0.12);
+        for (let x = minorMm; x < widthMm; x += minorMm) pdf.line(x, 0, x, heightMm);
+        for (let y = minorMm; y < heightMm; y += minorMm) pdf.line(0, y, widthMm, y);
+        pdf.setDrawColor(206, 196, 184);
+        pdf.setLineWidth(0.24);
+        for (let x = majorMm; x < widthMm; x += majorMm) pdf.line(x, 0, x, heightMm);
+        for (let y = majorMm; y < heightMm; y += majorMm) pdf.line(0, y, widthMm, y);
+        return;
+    }
+
+    if (tpl === 'music') {
+        const staveGapMm = 11.5 * pxToMm;
+        const systemStepMm = 120 * pxToMm;
+        const marginMm = 48 * pxToMm;
+        pdf.setDrawColor(186, 178, 166);
+        pdf.setLineWidth(0.22);
+        for (let topY = 72 * pxToMm; topY < heightMm - 24; topY += systemStepMm) {
+            for (let l = 0; l < 5; l++) {
+                const ly = topY + l * staveGapMm;
+                if (ly < heightMm - 8) pdf.line(marginMm, ly, widthMm - marginMm, ly);
+            }
+        }
+        return;
+    }
+
+    if (tpl === 'flashcards') {
+        const marginMm = 48 * pxToMm;
+        const gapMm = 28 * pxToMm;
+        const cardW = (widthMm - marginMm * 2 - gapMm) / 2;
+        const rows = 4;
+        const cardH = (heightMm - marginMm * 2 - gapMm * (rows - 1)) / rows;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < 2; c++) {
+                const cx = marginMm + c * (cardW + gapMm);
+                const cy = marginMm + r * (cardH + gapMm);
+                pdf.setDrawColor(198, 190, 178);
+                pdf.setLineWidth(0.28);
+                pdf.roundedRect(cx, cy, cardW, cardH, 2, 2, 'S');
+                pdf.setDrawColor(232, 174, 150);
+                pdf.setLineWidth(0.25);
+                pdf.line(cx + 3, cy + cardH * 0.32, cx + cardW - 3, cy + cardH * 0.32);
+            }
+        }
+        return;
+    }
+
     if (tpl === 'cornell') {
         const startY = (56 + 35.5) * pxToMm;
         const stepMm = 36 * pxToMm;
         const cueX = 279 * pxToMm;
-        const summaryY = 1199 * pxToMm;
+        const summaryY = Math.min(heightMm - 28, 1199 * pxToMm);
         pdf.setDrawColor(218, 210, 198);
         for (let y = startY; y < heightMm - 6; y += stepMm) {
             pdf.line(0, y, widthMm, y);
@@ -283,6 +333,7 @@ function renderStrokesAndShapesToPng(strokes = [], shapes = [], logicalW, logica
         const pathData = st.pathData || getPerfectInkPath(st.points, {
             tool: st.tool === 'highlighter' ? 'highlighter' : 'pen',
             penStyle: st.penStyle || 'fountain',
+            strokePattern: st.strokePattern || 'solid',
             size: Number(st.width) || (st.tool === 'highlighter' ? 24 : 4.4),
             simulatePressure: Boolean(st.simulatePressure),
         });
@@ -496,7 +547,11 @@ export async function exportNotebookToPdf(notebook, {
             onProgress({ current: i + 1, total: pages.length });
         }
 
-        pdf.setFillColor(255, 255, 255);
+        if (notebook.paperTheme === 'cream') {
+            pdf.setFillColor(251, 246, 234);
+        } else {
+            pdf.setFillColor(255, 255, 255);
+        }
         pdf.rect(0, 0, size.widthMm, size.heightMm, 'F');
 
         const pageTpl = page.template || notebook.paperTemplate || 'lined';
