@@ -118,18 +118,20 @@ export async function findScanFileInDriveAppData(accessToken, { assetId = '', dr
 
 export async function uploadScanToDriveAppData(accessToken, {
     assetId,
-    dataUrl,
+    blob = null,
+    dataUrl = '',
     fileName = '',
     mimeType = 'image/jpeg',
     kind = '',
     retryOptions = {},
 } = {}, fetchImpl = fetch) {
-    if (!accessToken || !assetId || !dataUrl) {
+    if (!accessToken || !assetId || (!blob && !dataUrl)) {
         throw new Error('Fehlende Parameter für Google Drive Upload');
     }
 
     const isPdfAsset = kind === 'pdf' || String(assetId).startsWith('pdfp_');
-    const resolvedKind = isPdfAsset ? 'hefter-pdf-page' : 'hefter-scan';
+    const isPdfSource = kind === 'pdf-source' || String(assetId).startsWith('pdfsrc_');
+    const resolvedKind = isPdfSource ? 'hefter-pdf-source' : (isPdfAsset ? 'hefter-pdf-page' : 'hefter-scan');
 
     const existing = await findScanFileInDriveAppData(accessToken, { assetId }, fetchImpl).catch((err) => {
         if (err?.status === 401) throw err;
@@ -139,9 +141,20 @@ export async function uploadScanToDriveAppData(accessToken, {
         return { driveFileId: existing.id, reused: true };
     }
 
-    const parsed = dataUrlToUint8Array(dataUrl);
-    const contentType = parsed.mimeType || mimeType || 'image/jpeg';
-    const cleanName = fileName || (isPdfAsset ? `schooly_pdf_${assetId}.jpg` : `schooly_scan_${assetId}.jpg`);
+    let rawBytes;
+    let contentType = mimeType || 'image/jpeg';
+    if (blob && typeof blob.arrayBuffer === 'function') {
+        const ab = await blob.arrayBuffer();
+        rawBytes = new Uint8Array(ab);
+        if (blob.type) contentType = blob.type;
+    } else {
+        const parsed = dataUrlToUint8Array(dataUrl);
+        rawBytes = parsed.bytes;
+        if (parsed.mimeType) contentType = parsed.mimeType;
+    }
+
+    const ext = contentType === 'application/pdf' ? 'pdf' : (contentType === 'image/png' ? 'png' : 'jpg');
+    const cleanName = fileName || (isPdfSource ? `schooly_src_${assetId}.pdf` : (isPdfAsset ? `schooly_pdf_${assetId}.${ext}` : `schooly_scan_${assetId}.${ext}`));
 
     const metadata = {
         name: cleanName,
@@ -159,10 +172,10 @@ export async function uploadScanToDriveAppData(accessToken, {
         `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: ${contentType}\r\n\r\n`
     );
     const endPart = encoder.encode(`\r\n--${boundary}--`);
-    const bodyBytes = new Uint8Array(metaPart.length + parsed.bytes.length + endPart.length);
+    const bodyBytes = new Uint8Array(metaPart.length + rawBytes.length + endPart.length);
     bodyBytes.set(metaPart, 0);
-    bodyBytes.set(parsed.bytes, metaPart.length);
-    bodyBytes.set(endPart, metaPart.length + parsed.bytes.length);
+    bodyBytes.set(rawBytes, metaPart.length);
+    bodyBytes.set(endPart, metaPart.length + rawBytes.length);
 
     return await withDriveRetry(async () => {
         const res = await fetchWithDriveTimeout(
@@ -194,6 +207,7 @@ export async function uploadScanToDriveAppData(accessToken, {
 export async function downloadScanFromDriveAppData(accessToken, {
     driveFileId = '',
     assetId = '',
+    asBlobOnly = false,
     retryOptions = {},
 } = {}, fetchImpl = fetch) {
     if (!accessToken) {
@@ -223,9 +237,12 @@ export async function downloadScanFromDriveAppData(accessToken, {
         }
         const contentType = res.headers?.get?.('content-type') || 'image/jpeg';
         const buf = await res.arrayBuffer();
-        const dataUrl = uint8ArrayToDataUrl(new Uint8Array(buf), contentType);
+        const bytes = new Uint8Array(buf);
+        const blob = typeof Blob !== 'undefined' ? new Blob([bytes], { type: contentType }) : null;
+        const dataUrl = asBlobOnly ? '' : uint8ArrayToDataUrl(bytes, contentType);
         return {
             driveFileId: resolvedFileId,
+            blob,
             dataUrl,
             mimeType: contentType,
         };
@@ -277,26 +294,28 @@ export async function processDriveSyncQueue(ops = [], {
     retryOptions = {},
 } = {}) {
     if (!accessToken || !Array.isArray(ops) || ops.length === 0) {
-        return { processed: 0, succeeded: 0, failed: 0, authExpired: false };
+        return { processed: 0, succeeded: 0, failed: 0, authExpired: false, errors: [] };
     }
 
     let succeeded = 0;
     let failed = 0;
     let authExpired = false;
+    const errors = [];
 
     for (const opItem of ops) {
         if (!opItem?.assetId || !opItem?.op) continue;
         try {
             if (opItem.op === 'upload') {
                 const asset = await getLocalAsset(opItem.assetId);
-                if (!asset?.dataUrl) {
+                if (!asset?.blob && !asset?.dataUrl) {
                     onCompleted(opItem);
                     succeeded++;
                     continue;
                 }
                 const res = await uploadScanToDriveAppData(accessToken, {
                     assetId: opItem.assetId,
-                    dataUrl: asset.dataUrl,
+                    blob: asset.blob || null,
+                    dataUrl: asset.dataUrl || '',
                     kind: opItem.kind || '',
                     retryOptions,
                 }, fetchImpl);
@@ -321,8 +340,13 @@ export async function processDriveSyncQueue(ops = [], {
                 break;
             }
             failed++;
+            errors.push({
+                assetId: opItem.assetId,
+                status: Number(err?.status) || 0,
+                message: String(err?.message || 'Drive-Fehler'),
+            });
         }
     }
 
-    return { processed: succeeded + failed, succeeded, failed, authExpired };
+    return { processed: succeeded + failed, succeeded, failed, authExpired, errors };
 }

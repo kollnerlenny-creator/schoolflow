@@ -563,17 +563,17 @@ class MainActivity : AppCompatActivity() {
         if (splashDismissed) return
         splashDismissed = true
         val overlay = splashOverlay ?: return
-        val revealJs = "try{window.__nativeSplashDismissed=true;document.documentElement.classList.remove('native-splash-active');if(window.__onNativeSplashDismissStart)window.__onNativeSplashDismissStart();}catch(_){}"
-        overlay.postDelayed({
+        val revealJs = "try{window.__nativeSplashDismissed=true;if(window.__onNativeSplashDismissStart){window.__onNativeSplashDismissStart();}else{document.documentElement.classList.remove('native-splash-active');}}catch(_){}"
+        overlay.post {
             if (::webView.isInitialized && !isFinishing && !isDestroyed) {
                 webView.evaluateJavascript(revealJs, null)
             }
-        }, 145L)
+        }
         overlay.animate()
             .alpha(0f)
-            .scaleX(1.03f)
-            .scaleY(1.03f)
-            .setDuration(185L)
+            .scaleX(1.035f)
+            .scaleY(1.035f)
+            .setDuration(240L)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
                 if (::webView.isInitialized && !isFinishing && !isDestroyed) {

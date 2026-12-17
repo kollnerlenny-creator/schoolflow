@@ -56,9 +56,17 @@ export const HEFTER_TEXT_FONTS = [
         pdfItalic: false,
     },
     {
+        id: 'epilogue',
+        label: 'Epilogue',
+        shortLabel: 'Epi',
+        cssFamily: "'Epilogue', 'Plus Jakarta Sans', system-ui, sans-serif",
+        pdfFont: 'helvetica',
+        pdfItalic: false,
+    },
+    {
         id: 'serif',
         label: 'Buchschrift',
-        shortLabel: 'Serif',
+        shortLabel: 'Lora',
         cssFamily: "'Lora', Georgia, 'Times New Roman', serif",
         pdfFont: 'times',
         pdfItalic: false,
@@ -91,11 +99,38 @@ export function resolveTextBoxFontMeta(fontFamily = 'sans') {
     return HEFTER_TEXT_FONTS.find((f) => f.id === id) || HEFTER_TEXT_FONTS[0];
 }
 
+export const HEFTER_COLOR_PALETTES = [
+    {
+        id: 'classic',
+        label: 'Klassik',
+        penColors: ['#1f1b16', '#2d694c', '#1d4ed8', '#dc2626', '#d97706', '#7c3aed'],
+        highlighterColors: ['#facc15', '#34d399', '#38bdf8', '#f472b6'],
+    },
+    {
+        id: 'pastel',
+        label: 'Pastell',
+        penColors: ['#334155', '#0f766e', '#6366f1', '#e11d48', '#ea580c', '#9333ea'],
+        highlighterColors: ['#fef08a', '#bbf7d0', '#bae6fd', '#fbcfe8'],
+    },
+    {
+        id: 'neon',
+        label: 'Leuchtend',
+        penColors: ['#0f172a', '#16a34a', '#0284c7', '#ef4444', '#f59e0b', '#a855f7'],
+        highlighterColors: ['#fde047', '#4ade80', '#22d3ee', '#f43f5e'],
+    },
+    {
+        id: 'nature',
+        label: 'Natur',
+        penColors: ['#292524', '#14532d', '#0e7490', '#9a3412', '#b45309', '#4d7c0f'],
+        highlighterColors: ['#bef264', '#99f6e4', '#fed7aa', '#fde68a'],
+    },
+];
+
 export const HEFTER_PEN_STYLES = [
-    { id: 'fountain', label: 'Füller', thinning: 0.6, smoothing: 0.56, streamline: 0.52 },
-    { id: 'ballpoint', label: 'Kuli', thinning: 0.12, smoothing: 0.44, streamline: 0.42 },
-    { id: 'felt', label: 'Filzstift', thinning: 0.26, smoothing: 0.62, streamline: 0.58 },
-    { id: 'brush', label: 'Pinsel', thinning: 0.78, smoothing: 0.64, streamline: 0.56 },
+    { id: 'fountain', label: 'Füller', thinning: 0.58, smoothing: 0.62, streamline: 0.56 },
+    { id: 'ballpoint', label: 'Kuli', thinning: 0.12, smoothing: 0.52, streamline: 0.48 },
+    { id: 'felt', label: 'Filzstift', thinning: 0.24, smoothing: 0.66, streamline: 0.6 },
+    { id: 'brush', label: 'Pinsel', thinning: 0.76, smoothing: 0.68, streamline: 0.6 },
 ];
 
 export const HEFTER_STROKE_PATTERNS = [
@@ -134,6 +169,8 @@ export const HEFTER_COVER_STYLES = [
     { id: 'linen', label: 'Leinen Sand', bg: '#e8dfd1', accent: '#2d694c', pattern: 'frame', textColor: '#1f1b16' },
     { id: 'slate', label: 'Schiefer Grau', bg: '#27272a', accent: '#f59e0b', pattern: 'dots', textColor: '#fafaf9' },
 ];
+
+export const HEFTER_COVER_EMOJIS = ['', '📐', '🧪', '🧬', '📖', '🌍', '💻', '🎨', '🎵', '⚖️', '🏛️', '📝'];
 
 export const HEFTER_STICKER_PRESETS = [
     { id: 'sticky-note', label: 'Notizzettel', defaultW: 220, defaultH: 150, color: '#fef08a', text: 'Merke:' },
@@ -303,6 +340,7 @@ export function snapCoordinatesToPaperLines({
 export function createHefterFolder({
     id,
     subjectId,
+    parentFolderId = '',
     halfYear = '',
     name = 'Allgemein',
     color = '#2d694c',
@@ -313,6 +351,7 @@ export function createHefterFolder({
     return {
         id: id || generateHefterId('fld'),
         subjectId: String(subjectId || ''),
+        parentFolderId: String(parentFolderId || ''),
         halfYear: String(halfYear || ''),
         name: String(name || 'Neuer Bereich').trim() || 'Neuer Bereich',
         color: String(color || '#2d694c'),
@@ -322,6 +361,55 @@ export function createHefterFolder({
         createdAt: now,
         updatedAt: now,
     };
+}
+
+export function getDescendantFolderIds(folders = [], rootFolderId = '') {
+    const cleanRoot = String(rootFolderId || '');
+    if (!cleanRoot || cleanRoot === 'all') return new Set();
+    const result = new Set([cleanRoot]);
+    let added = true;
+    while (added) {
+        added = false;
+        for (const fld of (folders || [])) {
+            if (!fld || fld.deleted) continue;
+            const pid = String(fld.parentFolderId || '');
+            if (pid && result.has(pid) && !result.has(fld.id)) {
+                result.add(fld.id);
+                added = true;
+            }
+        }
+    }
+    return result;
+}
+
+export function getOrderedHefterFolders(folders = [], subjectId = '') {
+    const cleanSub = String(subjectId || '');
+    const active = (folders || []).filter((f) => f && !f.deleted && (!cleanSub || cleanSub === '__all__' || f.subjectId === cleanSub));
+    const byId = new Map(active.map((f) => [f.id, f]));
+    const childrenMap = new Map();
+    const roots = [];
+    for (const f of active) {
+        const pid = String(f.parentFolderId || '');
+        if (pid && pid !== f.id && byId.has(pid)) {
+            if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+            childrenMap.get(pid).push(f);
+        } else {
+            roots.push(f);
+        }
+    }
+    const sortFn = (a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || (a.createdAt || 0) - (b.createdAt || 0);
+    roots.sort(sortFn);
+    const flat = [];
+    const visited = new Set();
+    const walk = (node, depth = 0) => {
+        if (!node || visited.has(node.id) || depth > 5) return;
+        visited.add(node.id);
+        flat.push({ ...node, depth });
+        const kids = (childrenMap.get(node.id) || []).slice().sort(sortFn);
+        for (const k of kids) walk(k, depth + 1);
+    };
+    for (const r of roots) walk(r, 0);
+    return flat;
 }
 
 export function buildDefaultSectionsForSubject({ subjectId, halfYear = '', existingFolders = [] } = {}) {
@@ -523,6 +611,7 @@ export function createNotebookDoc({
     pageOrientation = 'portrait',
     readingDirection = 'vertical',
     coverStyleId = 'forest',
+    coverEmoji = '',
     favorite = false,
     trashed = false,
     trashedAt = null,
@@ -544,6 +633,7 @@ export function createNotebookDoc({
         pageOrientation: validOrientation,
         readingDirection: readingDirection === 'horizontal' ? 'horizontal' : 'vertical',
         coverStyleId: validCover,
+        coverEmoji: String(coverEmoji || '').trim().slice(0, 8),
         favorite: Boolean(favorite),
         trashed: Boolean(trashed),
         trashedAt: trashed ? (Number(trashedAt) || now) : null,
@@ -703,6 +793,7 @@ export function getPerfectInkPath(points, {
         thinning: styleSpec.thinning,
         smoothing: styleSpec.smoothing,
         streamline: styleSpec.streamline,
+        easing: (t) => Math.sin((t * Math.PI) / 2),
         simulatePressure: effectiveSimulate,
         start: { cap: true, taper: 0 },
         end: { cap: true, taper: 0 },
@@ -1393,6 +1484,449 @@ export function translateLassoSelectionOnPage(page, sel, dx = 0, dy = 0) {
     moveBoxList(page.tapes, tpSet);
 }
 
+export function captureLassoSelectionSnapshot(page, sel) {
+    if (!page || !sel) return null;
+    const sSet = new Set(sel.strokeIds || []);
+    const shSet = new Set(sel.shapeIds || []);
+    const tbSet = new Set(sel.textBoxIds || []);
+    const imgSet = new Set(sel.imageIds || []);
+    const stkSet = new Set(sel.stickerIds || []);
+    const tpSet = new Set(sel.tapeIds || []);
+    return {
+        strokes: (page.strokes || [])
+            .filter((s) => sSet.has(s.id))
+            .map((s) => ({ id: s.id, width: Number(s.width) || 4.4, points: (s.points || []).map((pt) => [pt[0], pt[1], pt[2] ?? 0.5]) })),
+        shapes: (page.shapes || [])
+            .filter((sh) => shSet.has(sh.id))
+            .map((sh) => ({ id: sh.id, x1: Number(sh.x1) || 0, y1: Number(sh.y1) || 0, x2: Number(sh.x2) || 0, y2: Number(sh.y2) || 0 })),
+        textBoxes: (page.textBoxes || [])
+            .filter((tb) => tbSet.has(tb.id))
+            .map((tb) => ({ id: tb.id, x: Number(tb.x) || 0, y: Number(tb.y) || 0, w: Number(tb.w) || 260, h: Number(tb.h) || 54, fontSize: Number(tb.fontSize) || 22 })),
+        images: (page.images || [])
+            .filter((im) => imgSet.has(im.id))
+            .map((im) => ({ id: im.id, x: Number(im.x) || 0, y: Number(im.y) || 0, w: Number(im.w) || 240, h: Number(im.h) || 180, rotation: Number(im.rotation) || 0 })),
+        stickers: (page.stickers || [])
+            .filter((st) => stkSet.has(st.id))
+            .map((st) => ({ id: st.id, x: Number(st.x) || 0, y: Number(st.y) || 0, w: Number(st.w) || 160, h: Number(st.h) || 100 })),
+        tapes: (page.tapes || [])
+            .filter((tp) => tpSet.has(tp.id))
+            .map((tp) => ({ id: tp.id, x: Number(tp.x) || 0, y: Number(tp.y) || 0, w: Number(tp.w) || 160, h: Number(tp.h) || 38 })),
+    };
+}
+
+export function transformLassoSelectionOnPage(page, sel, {
+    centerX = 0,
+    centerY = 0,
+    scaleX = 1,
+    scaleY = 1,
+    angleRad = 0,
+    initialSnapshot = null,
+} = {}) {
+    if (!page || !sel) return;
+    const snap = initialSnapshot || captureLassoSelectionSnapshot(page, sel);
+    if (!snap) return;
+    const now = Date.now();
+    const sx = Math.max(0.25, Math.min(4, Number(scaleX) || 1));
+    const sy = Math.max(0.25, Math.min(4, Number(scaleY) || 1));
+    const uniformScale = (sx + sy) / 2;
+    const cos = Math.cos(Number(angleRad) || 0);
+    const sin = Math.sin(Number(angleRad) || 0);
+    const rotDegDelta = ((Number(angleRad) || 0) * 180) / Math.PI;
+
+    const mapPt = (px, py) => {
+        const dx = (px - centerX) * sx;
+        const dy = (py - centerY) * sy;
+        return [
+            centerX + dx * cos - dy * sin,
+            centerY + dx * sin + dy * cos,
+        ];
+    };
+
+    const strokeSnapMap = new Map(snap.strokes.map((s) => [s.id, s]));
+    for (const st of (page.strokes || [])) {
+        const base = strokeSnapMap.get(st.id);
+        if (!base) continue;
+        st.points = base.points.map((pt) => {
+            const [nx, ny] = mapPt(pt[0], pt[1]);
+            return [Math.round(nx * 10) / 10, Math.round(ny * 10) / 10, pt[2] ?? 0.5];
+        });
+        st.width = Math.max(1.2, Math.round(base.width * uniformScale * 10) / 10);
+        st.pathData = getPerfectInkPath(st.points, {
+            tool: st.tool === 'highlighter' ? 'highlighter' : 'pen',
+            penStyle: st.penStyle || 'fountain',
+            strokePattern: st.strokePattern || 'solid',
+            size: st.width,
+            simulatePressure: Boolean(st.simulatePressure),
+        });
+        st.updatedAt = now;
+    }
+
+    const shapeSnapMap = new Map(snap.shapes.map((s) => [s.id, s]));
+    for (const sh of (page.shapes || [])) {
+        const base = shapeSnapMap.get(sh.id);
+        if (!base) continue;
+        const [nx1, ny1] = mapPt(base.x1, base.y1);
+        const [nx2, ny2] = mapPt(base.x2, base.y2);
+        sh.x1 = Math.round(nx1);
+        sh.y1 = Math.round(ny1);
+        sh.x2 = Math.round(nx2);
+        sh.y2 = Math.round(ny2);
+        sh.updatedAt = now;
+    }
+
+    const mapBoxes = (arr, snapArr, extraFn = null) => {
+        const mapById = new Map(snapArr.map((b) => [b.id, b]));
+        for (const item of (arr || [])) {
+            const base = mapById.get(item.id);
+            if (!base) continue;
+            const bcx = base.x + base.w / 2;
+            const bcy = base.y + base.h / 2;
+            const [ncx, ncy] = mapPt(bcx, bcy);
+            const nextW = Math.max(24, Math.round(base.w * sx));
+            const nextH = Math.max(20, Math.round(base.h * sy));
+            item.x = Math.round(ncx - nextW / 2);
+            item.y = Math.round(ncy - nextH / 2);
+            item.w = nextW;
+            item.h = nextH;
+            if (extraFn) extraFn(item, base);
+            item.updatedAt = now;
+        }
+    };
+
+    mapBoxes(page.textBoxes, snap.textBoxes, (tb, base) => {
+        tb.fontSize = Math.max(10, Math.min(72, Math.round((base.fontSize || 22) * uniformScale)));
+    });
+    mapBoxes(page.images, snap.images, (img, base) => {
+        if (Math.abs(rotDegDelta) > 0.5) {
+            img.rotation = Math.round(((base.rotation || 0) + rotDegDelta) % 360);
+        }
+    });
+    mapBoxes(page.stickers, snap.stickers);
+    mapBoxes(page.tapes, snap.tapes);
+}
+
+export function reorderEntityInPageList(list = [], itemId = '', direction = 'front') {
+    const arr = Array.isArray(list) ? [...list] : [];
+    const idx = arr.findIndex((item) => item && item.id === itemId);
+    if (idx < 0 || arr.length <= 1) return arr;
+    const [target] = arr.splice(idx, 1);
+    const updatedTarget = { ...target, updatedAt: Date.now() };
+    if (direction === 'back') {
+        arr.unshift(updatedTarget);
+    } else if (direction === 'backward') {
+        arr.splice(Math.max(0, idx - 1), 0, updatedTarget);
+    } else if (direction === 'forward') {
+        arr.splice(Math.min(arr.length, idx + 1), 0, updatedTarget);
+    } else {
+        arr.push(updatedTarget);
+    }
+    return arr.map((item, i) => ({ ...item, zIndex: i + 1 }));
+}
+
+// =========================================================================
+// DELTA-BASIERTES UNDO / REDO (O(1) Speicher pro Strich statt Full-Snapshot)
+// =========================================================================
+function cloneSafe(value) {
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(value);
+        } catch (_) {}
+    }
+    return JSON.parse(JSON.stringify(value));
+}
+
+export function snapshotPageState(page) {
+    if (!page) return null;
+    const clone = cloneSafe(page);
+    if (Array.isArray(clone.strokes)) {
+        clone.strokes = clone.strokes.map((st) => {
+            if (!st || !st.pathData) return st;
+            const copy = { ...st };
+            delete copy.pathData;
+            return copy;
+        });
+    }
+    return clone;
+}
+
+export function hydratePageInkPaths(page) {
+    if (!page || !Array.isArray(page.strokes)) return page;
+    for (const st of page.strokes) {
+        if (!st || st.pathData || !Array.isArray(st.points)) continue;
+        st.pathData = getPerfectInkPath(st.points, {
+            tool: st.tool === 'highlighter' ? 'highlighter' : 'pen',
+            penStyle: st.penStyle || 'fountain',
+            strokePattern: st.strokePattern || 'solid',
+            size: Number(st.width) || (st.tool === 'highlighter' ? 24 : 4.4),
+            simulatePressure: Boolean(st.simulatePressure),
+        });
+    }
+    return page;
+}
+
+export function createPageDeltaCommand(pageId, beforeSnap, afterSnap) {
+    if (!pageId || !beforeSnap || !afterSnap) return null;
+    return {
+        kind: 'page',
+        pageId,
+        before: beforeSnap,
+        after: afterSnap,
+    };
+}
+
+export function createStructureDeltaCommand(beforePages = [], afterPages = []) {
+    return {
+        kind: 'structure',
+        before: (beforePages || []).map((p) => snapshotPageState(p)),
+        after: (afterPages || []).map((p) => snapshotPageState(p)),
+    };
+}
+
+export function applyDeltaCommand(notebook, command, direction = 'undo') {
+    if (!notebook || !command) return { applied: false, changedPageIds: [] };
+    const isUndo = direction !== 'redo';
+    if (command.kind === 'page') {
+        const payload = isUndo ? command.before : command.after;
+        if (!payload) return { applied: false, changedPageIds: [] };
+        const idx = (notebook.pages || []).findIndex((p) => p && p.id === command.pageId);
+        if (idx < 0) return { applied: false, changedPageIds: [] };
+        const hydrated = hydratePageInkPaths(cloneSafe(payload));
+        notebook.pages.splice(idx, 1, hydrated);
+        notebook.updatedAt = Date.now();
+        return { applied: true, changedPageIds: [command.pageId] };
+    }
+    if (command.kind === 'structure') {
+        const pagesSnap = isUndo ? command.before : command.after;
+        if (!Array.isArray(pagesSnap)) return { applied: false, changedPageIds: [] };
+        const nextPages = pagesSnap.map((p) => hydratePageInkPaths(cloneSafe(p)));
+        notebook.pages = normalizePageIndices(nextPages);
+        notebook.updatedAt = Date.now();
+        return { applied: true, changedPageIds: notebook.pages.map((p) => p.id) };
+    }
+    return { applied: false, changedPageIds: [] };
+}
+
+// =========================================================================
+// DOKUMENT-SCANNER: 4-ECKEN-PERSPEKTIVE & SCHATTEN-NORMALISIERUNG
+// =========================================================================
+export function getDefaultScanCorners() {
+    return {
+        tl: { x: 0.05, y: 0.05 },
+        tr: { x: 0.95, y: 0.05 },
+        br: { x: 0.95, y: 0.95 },
+        bl: { x: 0.05, y: 0.95 },
+    };
+}
+
+export function clampScanCorners(corners = {}) {
+    const def = getDefaultScanCorners();
+    const clampPt = (pt, fallback) => ({
+        x: Math.max(0, Math.min(1, Number.isFinite(Number(pt?.x)) ? Number(pt.x) : fallback.x)),
+        y: Math.max(0, Math.min(1, Number.isFinite(Number(pt?.y)) ? Number(pt.y) : fallback.y)),
+    });
+    return {
+        tl: clampPt(corners.tl, def.tl),
+        tr: clampPt(corners.tr, def.tr),
+        br: clampPt(corners.br, def.br),
+        bl: clampPt(corners.bl, def.bl),
+    };
+}
+
+/**
+ * Berechnet 3x3-Homographiematrix H, die srcPts[i] -> dstPts[i] abbildet (4 Punktpaare).
+ */
+export function computeHomographyMatrix(srcPts, dstPts) {
+    if (!Array.isArray(srcPts) || !Array.isArray(dstPts) || srcPts.length !== 4 || dstPts.length !== 4) {
+        return null;
+    }
+    const A = [];
+    const b = [];
+    for (let i = 0; i < 4; i++) {
+        const [xs, ys] = srcPts[i];
+        const [xd, yd] = dstPts[i];
+        A.push([xs, ys, 1, 0, 0, 0, -xd * xs, -xd * ys]);
+        b.push(xd);
+        A.push([0, 0, 0, xs, ys, 1, -yd * xs, -yd * ys]);
+        b.push(yd);
+    }
+
+    // Gauß-Elimination mit Spaltenpivotisierung (8x8)
+    for (let col = 0; col < 8; col++) {
+        let pivotRow = col;
+        let maxVal = Math.abs(A[col][col]);
+        for (let r = col + 1; r < 8; r++) {
+            const v = Math.abs(A[r][col]);
+            if (v > maxVal) {
+                maxVal = v;
+                pivotRow = r;
+            }
+        }
+        if (maxVal < 1e-10) return null;
+        if (pivotRow !== col) {
+            [A[col], A[pivotRow]] = [A[pivotRow], A[col]];
+            [b[col], b[pivotRow]] = [b[pivotRow], b[col]];
+        }
+        const pivot = A[col][col];
+        for (let r = col + 1; r < 8; r++) {
+            const factor = A[r][col] / pivot;
+            if (!factor) continue;
+            for (let c = col; c < 8; c++) {
+                A[r][c] -= factor * A[col][c];
+            }
+            b[r] -= factor * b[col];
+        }
+    }
+
+    const h = new Array(8).fill(0);
+    for (let r = 7; r >= 0; r--) {
+        let sum = b[r];
+        for (let c = r + 1; c < 8; c++) {
+            sum -= A[r][c] * h[c];
+        }
+        h[r] = sum / A[r][r];
+    }
+    return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+}
+
+export function applyHomography(H, x, y) {
+    const w = H[6] * x + H[7] * y + H[8];
+    const safeW = Math.abs(w) < 1e-7 ? 1e-7 : w;
+    return [
+        (H[0] * x + H[1] * y + H[2]) / safeW,
+        (H[3] * x + H[4] * y + H[5]) / safeW,
+    ];
+}
+
+export function warpImageDataPerspective(srcPixels, srcW, srcH, cornersNorm, outW, outH) {
+    const c = clampScanCorners(cornersNorm);
+    const dstPts = [
+        [0, 0],
+        [outW - 1, 0],
+        [outW - 1, outH - 1],
+        [0, outH - 1],
+    ];
+    const srcPts = [
+        [c.tl.x * (srcW - 1), c.tl.y * (srcH - 1)],
+        [c.tr.x * (srcW - 1), c.tr.y * (srcH - 1)],
+        [c.br.x * (srcW - 1), c.br.y * (srcH - 1)],
+        [c.bl.x * (srcW - 1), c.bl.y * (srcH - 1)],
+    ];
+    // Inverse Homographie: Zielpixel -> Quellkoordinate für lückenloses Bilinear-Sampling
+    const Hinv = computeHomographyMatrix(dstPts, srcPts);
+    const out = new Uint8ClampedArray(outW * outH * 4);
+    if (!Hinv) {
+        return out;
+    }
+    for (let dy = 0; dy < outH; dy++) {
+        for (let dx = 0; dx < outW; dx++) {
+            const [sx, sy] = applyHomography(Hinv, dx, dy);
+            const ix = Math.max(0, Math.min(srcW - 1, sx));
+            const iy = Math.max(0, Math.min(srcH - 1, sy));
+            const x0 = Math.floor(ix);
+            const y0 = Math.floor(iy);
+            const x1 = Math.min(srcW - 1, x0 + 1);
+            const y1 = Math.min(srcH - 1, y0 + 1);
+            const fx = ix - x0;
+            const fy = iy - y0;
+
+            const i00 = (y0 * srcW + x0) * 4;
+            const i10 = (y0 * srcW + x1) * 4;
+            const i01 = (y1 * srcW + x0) * 4;
+            const i11 = (y1 * srcW + x1) * 4;
+            const oIdx = (dy * outW + dx) * 4;
+
+            for (let ch = 0; ch < 3; ch++) {
+                const v0 = srcPixels[i00 + ch] * (1 - fx) + srcPixels[i10 + ch] * fx;
+                const v1 = srcPixels[i01 + ch] * (1 - fx) + srcPixels[i11 + ch] * fx;
+                out[oIdx + ch] = Math.round(v0 * (1 - fy) + v1 * fy);
+            }
+            out[oIdx + 3] = 255;
+        }
+    }
+    return out;
+}
+
+/**
+ * Entfernt ungleichmäßige Handy- und Tischschatten über grobes lokales Weiß-Referenzgitter.
+ */
+export function normalizeScanIllumination(pixels, width, height) {
+    if (!pixels || !pixels.length || width < 8 || height < 8) return pixels;
+    const gridCols = Math.min(16, Math.max(4, Math.floor(width / 48)));
+    const gridRows = Math.min(16, Math.max(4, Math.floor(height / 48)));
+    const cellW = width / gridCols;
+    const cellH = height / gridRows;
+    const cellMax = new Float32Array(gridCols * gridRows);
+
+    for (let gr = 0; gr < gridRows; gr++) {
+        const y0 = Math.floor(gr * cellH);
+        const y1 = Math.min(height, Math.ceil((gr + 1) * cellH));
+        for (let gc = 0; gc < gridCols; gc++) {
+            const x0 = Math.floor(gc * cellW);
+            const x1 = Math.min(width, Math.ceil((gc + 1) * cellW));
+            const strideY = Math.max(1, Math.floor((y1 - y0) / 8));
+            const strideX = Math.max(1, Math.floor((x1 - x0) / 8));
+            let top1 = 0;
+            let top2 = 0;
+            for (let y = y0; y < y1; y += strideY) {
+                for (let x = x0; x < x1; x += strideX) {
+                    const i = (y * width + x) * 4;
+                    const luma = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+                    if (luma > top1) {
+                        top2 = top1;
+                        top1 = luma;
+                    } else if (luma > top2) {
+                        top2 = luma;
+                    }
+                }
+            }
+            cellMax[gr * gridCols + gc] = Math.max(96, top2 || top1 || 235);
+        }
+    }
+
+    // Glättung über Nachbarzellen, um harte Schattenkanten abzufangen
+    const smoothed = new Float32Array(gridCols * gridRows);
+    for (let gr = 0; gr < gridRows; gr++) {
+        for (let gc = 0; gc < gridCols; gc++) {
+            let sum = 0;
+            let cnt = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    const rr = gr + dr;
+                    const cc = gc + dc;
+                    if (rr >= 0 && rr < gridRows && cc >= 0 && cc < gridCols) {
+                        sum += cellMax[rr * gridCols + cc];
+                        cnt++;
+                    }
+                }
+            }
+            smoothed[gr * gridCols + gc] = Math.max(96, sum / Math.max(1, cnt));
+        }
+    }
+
+    for (let y = 0; y < height; y++) {
+        const fy = Math.max(0, Math.min(gridRows - 1.0001, (y + 0.5) / cellH - 0.5));
+        const r0 = Math.floor(fy);
+        const r1 = Math.min(gridRows - 1, r0 + 1);
+        const tr = fy - r0;
+        for (let x = 0; x < width; x++) {
+            const fx = Math.max(0, Math.min(gridCols - 1.0001, (x + 0.5) / cellW - 0.5));
+            const c0 = Math.floor(fx);
+            const c1 = Math.min(gridCols - 1, c0 + 1);
+            const tc = fx - c0;
+
+            const bgTop = smoothed[r0 * gridCols + c0] * (1 - tc) + smoothed[r0 * gridCols + c1] * tc;
+            const bgBot = smoothed[r1 * gridCols + c0] * (1 - tc) + smoothed[r1 * gridCols + c1] * tc;
+            const localWhite = Math.max(96, bgTop * (1 - tr) + bgBot * tr);
+            const gain = Math.min(2.2, 248 / localWhite);
+            const i = (y * width + x) * 4;
+            pixels[i] = Math.min(255, Math.round(pixels[i] * gain));
+            pixels[i + 1] = Math.min(255, Math.round(pixels[i + 1] * gain));
+            pixels[i + 2] = Math.min(255, Math.round(pixels[i + 2] * gain));
+        }
+    }
+    return pixels;
+}
+
 export function mergeEntityListById(localList = [], remoteList = [], deletedIds = []) {
     const tombstones = new Set((deletedIds || []).map(String));
     const byId = new Map();
@@ -1411,6 +1945,47 @@ export function mergeEntityListById(localList = [], remoteList = [], deletedIds 
     return Array.from(byId.values());
 }
 
+export function mergePageDocs(lp, rp, fallbackIdx = 0) {
+    if (!lp) return rp || null;
+    if (!rp) return lp;
+    const pageNewer = (Number(lp.updatedAt) || 0) >= (Number(rp.updatedAt) || 0) ? lp : rp;
+    const combineDeleted = (k) => Array.from(new Set([...(lp[k] || []), ...(rp[k] || [])]));
+    const deletedStrokeIds = combineDeleted('deletedStrokeIds');
+    const deletedShapeIds = combineDeleted('deletedShapeIds');
+    const deletedTextBoxIds = combineDeleted('deletedTextBoxIds');
+    const deletedImageIds = combineDeleted('deletedImageIds');
+    const deletedStickerIds = combineDeleted('deletedStickerIds');
+    const deletedTapeIds = combineDeleted('deletedTapeIds');
+
+    return {
+        ...pageNewer,
+        pageIndex: Number.isFinite(Number(pageNewer.pageIndex)) ? Number(pageNewer.pageIndex) : fallbackIdx,
+        backgroundType: ['paper', 'scan', 'pdf'].includes(pageNewer.backgroundType) ? pageNewer.backgroundType : (lp.backgroundType || rp.backgroundType || 'paper'),
+        backgroundAssetId: pageNewer.backgroundAssetId || lp.backgroundAssetId || rp.backgroundAssetId || null,
+        backgroundDriveFileId: pageNewer.backgroundDriveFileId || lp.backgroundDriveFileId || rp.backgroundDriveFileId || null,
+        scanFilter: pageNewer.scanFilter || lp.scanFilter || rp.scanFilter || 'contrast',
+        scanRotation: Number.isFinite(Number(pageNewer.scanRotation)) ? Number(pageNewer.scanRotation) : 0,
+        pdfSourceAssetId: pageNewer.pdfSourceAssetId || lp.pdfSourceAssetId || rp.pdfSourceAssetId || null,
+        pdfSourceName: pageNewer.pdfSourceName || lp.pdfSourceName || rp.pdfSourceName || '',
+        pdfPageNumber: pageNewer.pdfPageNumber || lp.pdfPageNumber || rp.pdfPageNumber || null,
+        bookmarked: Boolean(pageNewer.bookmarked),
+        outlineTitle: pageNewer.outlineTitle !== undefined ? String(pageNewer.outlineTitle || '') : String(lp.outlineTitle || rp.outlineTitle || ''),
+        strokes: mergeEntityListById(lp.strokes, rp.strokes, deletedStrokeIds),
+        shapes: mergeEntityListById(lp.shapes, rp.shapes, deletedShapeIds),
+        textBoxes: mergeEntityListById(lp.textBoxes, rp.textBoxes, deletedTextBoxIds),
+        images: mergeEntityListById(lp.images, rp.images, deletedImageIds),
+        stickers: mergeEntityListById(lp.stickers, rp.stickers, deletedStickerIds),
+        tapes: mergeEntityListById(lp.tapes, rp.tapes, deletedTapeIds),
+        deletedStrokeIds,
+        deletedShapeIds,
+        deletedTextBoxIds,
+        deletedImageIds,
+        deletedStickerIds,
+        deletedTapeIds,
+        updatedAt: Math.max(Number(lp.updatedAt) || 0, Number(rp.updatedAt) || 0),
+    };
+}
+
 export function mergeNotebookDocs(localDoc, remoteDoc) {
     if (!localDoc) return remoteDoc || null;
     if (!remoteDoc) return localDoc;
@@ -1418,70 +1993,101 @@ export function mergeNotebookDocs(localDoc, remoteDoc) {
     const localTs = Number(localDoc.updatedAt) || 0;
     const remoteTs = Number(remoteDoc.updatedAt) || 0;
     const newer = localTs >= remoteTs ? localDoc : remoteDoc;
+    const deletedPageIds = Array.from(new Set([...(localDoc.deletedPageIds || []), ...(remoteDoc.deletedPageIds || [])]));
+    const deletedPageSet = new Set(deletedPageIds.map(String));
 
     const localPages = new Map((localDoc.pages || []).map((p) => [p.id, p]));
     const remotePages = new Map((remoteDoc.pages || []).map((p) => [p.id, p]));
     const allPageIds = Array.from(new Set([
         ...(remoteDoc.pages || []).map((p) => p.id),
         ...(localDoc.pages || []).map((p) => p.id),
-    ]));
+    ])).filter((pid) => pid && !deletedPageSet.has(String(pid)));
 
-    const mergedPages = allPageIds.map((pid, idx) => {
-        const lp = localPages.get(pid);
-        const rp = remotePages.get(pid);
-        if (!lp) return rp;
-        if (!rp) return lp;
-
-        const pageNewer = (Number(lp.updatedAt) || 0) >= (Number(rp.updatedAt) || 0) ? lp : rp;
-        const combineDeleted = (k) => Array.from(new Set([...(lp[k] || []), ...(rp[k] || [])]));
-        const deletedStrokeIds = combineDeleted('deletedStrokeIds');
-        const deletedShapeIds = combineDeleted('deletedShapeIds');
-        const deletedTextBoxIds = combineDeleted('deletedTextBoxIds');
-        const deletedImageIds = combineDeleted('deletedImageIds');
-        const deletedStickerIds = combineDeleted('deletedStickerIds');
-        const deletedTapeIds = combineDeleted('deletedTapeIds');
-
-        return {
-            ...pageNewer,
-            pageIndex: Number.isFinite(Number(pageNewer.pageIndex)) ? Number(pageNewer.pageIndex) : idx,
-            backgroundType: ['paper', 'scan', 'pdf'].includes(pageNewer.backgroundType) ? pageNewer.backgroundType : (lp.backgroundType || rp.backgroundType || 'paper'),
-            backgroundAssetId: pageNewer.backgroundAssetId || lp.backgroundAssetId || rp.backgroundAssetId || null,
-            backgroundDriveFileId: pageNewer.backgroundDriveFileId || lp.backgroundDriveFileId || rp.backgroundDriveFileId || null,
-            scanFilter: pageNewer.scanFilter || lp.scanFilter || rp.scanFilter || 'contrast',
-            scanRotation: Number.isFinite(Number(pageNewer.scanRotation)) ? Number(pageNewer.scanRotation) : 0,
-            pdfSourceName: pageNewer.pdfSourceName || lp.pdfSourceName || rp.pdfSourceName || '',
-            pdfPageNumber: pageNewer.pdfPageNumber || lp.pdfPageNumber || rp.pdfPageNumber || null,
-            bookmarked: Boolean(pageNewer.bookmarked),
-            outlineTitle: pageNewer.outlineTitle !== undefined ? String(pageNewer.outlineTitle || '') : String(lp.outlineTitle || rp.outlineTitle || ''),
-            strokes: mergeEntityListById(lp.strokes, rp.strokes, deletedStrokeIds),
-            shapes: mergeEntityListById(lp.shapes, rp.shapes, deletedShapeIds),
-            textBoxes: mergeEntityListById(lp.textBoxes, rp.textBoxes, deletedTextBoxIds),
-            images: mergeEntityListById(lp.images, rp.images, deletedImageIds),
-            stickers: mergeEntityListById(lp.stickers, rp.stickers, deletedStickerIds),
-            tapes: mergeEntityListById(lp.tapes, rp.tapes, deletedTapeIds),
-            deletedStrokeIds,
-            deletedShapeIds,
-            deletedTextBoxIds,
-            deletedImageIds,
-            deletedStickerIds,
-            deletedTapeIds,
-            updatedAt: Math.max(Number(lp.updatedAt) || 0, Number(rp.updatedAt) || 0),
-        };
-    }).sort((a, b) => (a.pageIndex || 0) - (b.pageIndex || 0));
+    const mergedPages = allPageIds.map((pid, idx) => mergePageDocs(localPages.get(pid), remotePages.get(pid), idx))
+        .filter(Boolean)
+        .sort((a, b) => (a.pageIndex || 0) - (b.pageIndex || 0));
 
     return {
         ...newer,
         coverStyleId: newer.coverStyleId || localDoc.coverStyleId || remoteDoc.coverStyleId || 'forest',
+        coverEmoji: String((newer.coverEmoji !== undefined ? newer.coverEmoji : (localDoc.coverEmoji || remoteDoc.coverEmoji || '')) || '').slice(0, 8),
         paperTheme: newer.paperTheme || localDoc.paperTheme || remoteDoc.paperTheme || 'classic',
         pageOrientation: newer.pageOrientation || localDoc.pageOrientation || remoteDoc.pageOrientation || 'portrait',
         readingDirection: newer.readingDirection || localDoc.readingDirection || remoteDoc.readingDirection || 'vertical',
         favorite: Boolean(newer.favorite),
         trashed: Boolean(newer.trashed),
         trashedAt: newer.trashed ? (Number(newer.trashedAt) || newer.updatedAt || Date.now()) : null,
+        deletedPageIds,
         pages: mergedPages,
         deleted: Boolean(localDoc.deleted || remoteDoc.deleted),
         updatedAt: Math.max(localTs, remoteTs),
     };
+}
+
+/**
+ * Teilt ein Notizbuch für Firestore v2 in ein schlankes Header-Dokument und einzelne
+ * Seiten-Dokumente (Subcollection `pages`), sodass auch 100+-Seiten-PDFs unter dem 1-MB-Limit bleiben.
+ */
+export function stripPageTransientInkPaths(page) {
+    if (!page) return null;
+    const clean = { ...page };
+    clean.strokes = (page.strokes || []).map((st) => {
+        if (!st) return st;
+        const copy = { ...st };
+        delete copy.pathData;
+        if (Array.isArray(copy.points)) {
+            copy.points = copy.points.map((pt) => [
+                Math.round((Number(pt[0]) || 0) * 10) / 10,
+                Math.round((Number(pt[1]) || 0) * 10) / 10,
+                Math.round((Number(pt[2] ?? 0.5)) * 100) / 100,
+            ]);
+        }
+        return copy;
+    });
+    return clean;
+}
+
+export function splitNotebookForCloud(docItem) {
+    if (!docItem) return { headerDoc: null, pageDocs: [] };
+    const pages = Array.isArray(docItem.pages) ? docItem.pages : [];
+    const headerDoc = { ...docItem };
+    delete headerDoc.pages;
+    headerDoc.schemaVersion = 2;
+    headerDoc.pageOrder = pages.map((p) => p.id);
+    headerDoc.pageCount = pages.length;
+    headerDoc.firstPageOutlineTitle = pages[0]?.outlineTitle || '';
+    headerDoc.hasPdfBackground = pages.some((p) => p?.backgroundType === 'pdf');
+    headerDoc.hasScanBackground = pages.some((p) => p?.backgroundType === 'scan');
+    headerDoc.hasBookmarks = pages.some((p) => Boolean(p?.bookmarked));
+
+    const pageDocs = pages.map((p, idx) => {
+        const cleanPage = stripPageTransientInkPaths(p);
+        cleanPage.pageIndex = idx;
+        return cleanPage;
+    });
+    return { headerDoc, pageDocs };
+}
+
+export function assembleNotebookFromCloud(headerDoc, remotePages = []) {
+    if (!headerDoc) return null;
+    const rawPages = Array.isArray(remotePages) && remotePages.length > 0
+        ? remotePages
+        : (Array.isArray(headerDoc.pages) ? headerDoc.pages : []);
+    const order = Array.isArray(headerDoc.pageOrder) ? headerDoc.pageOrder : [];
+    const orderRank = new Map(order.map((id, i) => [id, i]));
+    const deletedSet = new Set((headerDoc.deletedPageIds || []).map(String));
+
+    const hydratedPages = rawPages
+        .filter((p) => p && p.id && !deletedSet.has(String(p.id)))
+        .map((p, idx) => {
+            const rank = orderRank.has(p.id) ? orderRank.get(p.id) : (Number.isFinite(Number(p.pageIndex)) ? Number(p.pageIndex) : idx);
+            return hydratePageInkPaths({ ...p, pageIndex: rank });
+        })
+        .sort((a, b) => (a.pageIndex || 0) - (b.pageIndex || 0));
+
+    const doc = { ...headerDoc, pages: hydratedPages };
+    delete doc.pageOrder;
+    return doc;
 }
 
 export function normalizeHefterAccessConfig(raw) {
@@ -1507,8 +2113,55 @@ export function resolveHefterAccess(accessConfig, { uid = '' } = {}) {
     return false;
 }
 
+export async function dataUrlToBlobAsync(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== 'string') return null;
+    if (typeof fetch === 'function' && typeof Blob !== 'undefined') {
+        try {
+            const res = await fetch(dataUrl);
+            return await res.blob();
+        } catch (_) {}
+    }
+    const comma = dataUrl.indexOf(',');
+    if (comma < 0 || typeof Blob === 'undefined') return null;
+    const header = dataUrl.slice(0, comma);
+    const b64 = dataUrl.slice(comma + 1);
+    const mimeMatch = header.match(/data:([^;]+);base64/i);
+    const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+    let bytes;
+    if (typeof atob === 'function') {
+        const bin = atob(b64);
+        bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } else if (typeof Buffer !== 'undefined') {
+        bytes = new Uint8Array(Buffer.from(b64, 'base64'));
+    }
+    return bytes ? new Blob([bytes], { type: mime }) : null;
+}
+
+export function blobToDataUrlAsync(blob) {
+    if (!blob) return Promise.resolve('');
+    if (typeof blob === 'string') return Promise.resolve(blob);
+    if (typeof FileReader !== 'undefined') {
+        return new Promise((resolve) => {
+            try {
+                const reader = new FileReader();
+                reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(blob);
+            } catch (_) {
+                resolve('');
+            }
+        });
+    }
+    if (typeof blob.arrayBuffer === 'function' && typeof Buffer !== 'undefined') {
+        return blob.arrayBuffer().then((buf) => `data:${blob.type || 'application/octet-stream'};base64,${Buffer.from(buf).toString('base64')}`);
+    }
+    return Promise.resolve('');
+}
+
 export function createHefterLocalStore(dbName = 'schooly_hefter_v1') {
     const memStore = new Map();
+    const memBlobStore = new Map();
     const hasIdb = typeof indexedDB !== 'undefined';
     let dbPromise = null;
 
@@ -1517,11 +2170,14 @@ export function createHefterLocalStore(dbName = 'schooly_hefter_v1') {
         if (dbPromise) return dbPromise;
         dbPromise = new Promise((resolve) => {
             try {
-                const req = indexedDB.open(dbName, 1);
+                const req = indexedDB.open(dbName, 2);
                 req.onupgradeneeded = () => {
                     const db = req.result;
                     if (!db.objectStoreNames.contains('kv')) {
                         db.createObjectStore('kv');
+                    }
+                    if (!db.objectStoreNames.contains('blobs')) {
+                        db.createObjectStore('blobs');
                     }
                 };
                 req.onsuccess = () => resolve(req.result);
@@ -1569,7 +2225,89 @@ export function createHefterLocalStore(dbName = 'schooly_hefter_v1') {
         });
     };
 
-    return { getJson, setJson };
+    const getBlob = async (key) => {
+        if (!key) return null;
+        const db = await getDb();
+        if (!db) {
+            return memBlobStore.has(key) ? memBlobStore.get(key) : null;
+        }
+        return new Promise((resolve) => {
+            try {
+                if (!db.objectStoreNames.contains('blobs')) {
+                    resolve(memBlobStore.has(key) ? memBlobStore.get(key) : null);
+                    return;
+                }
+                const tx = db.transaction('blobs', 'readonly');
+                const req = tx.objectStore('blobs').get(key);
+                req.onsuccess = () => resolve(req.result !== undefined ? req.result : (memBlobStore.get(key) || null));
+                req.onerror = () => resolve(memBlobStore.has(key) ? memBlobStore.get(key) : null);
+            } catch (_) {
+                resolve(null);
+            }
+        });
+    };
+
+    const setBlob = async (key, blobOrDataUrl) => {
+        if (!key || !blobOrDataUrl) return false;
+        let toStore = blobOrDataUrl;
+        if (typeof blobOrDataUrl === 'string' && blobOrDataUrl.startsWith('data:')) {
+            const converted = await dataUrlToBlobAsync(blobOrDataUrl);
+            if (converted) toStore = converted;
+        }
+        memBlobStore.set(key, toStore);
+        const db = await getDb();
+        if (!db) return true;
+        return new Promise((resolve) => {
+            try {
+                if (!db.objectStoreNames.contains('blobs')) {
+                    resolve(false);
+                    return;
+                }
+                const tx = db.transaction('blobs', 'readwrite');
+                tx.objectStore('blobs').put(toStore, key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    };
+
+    const deleteBlob = async (key) => {
+        if (!key) return false;
+        memBlobStore.delete(key);
+        const db = await getDb();
+        if (!db || !db.objectStoreNames.contains('blobs')) return true;
+        return new Promise((resolve) => {
+            try {
+                const tx = db.transaction('blobs', 'readwrite');
+                tx.objectStore('blobs').delete(key);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            } catch (_) {
+                resolve(false);
+            }
+        });
+    };
+
+    const getAssetRecord = async (assetId) => {
+        if (!assetId) return null;
+        const bin = await getBlob(`asset_${assetId}`);
+        if (bin) {
+            return {
+                assetId,
+                blob: typeof Blob !== 'undefined' && bin instanceof Blob ? bin : null,
+                dataUrl: typeof bin === 'string' ? bin : '',
+            };
+        }
+        const legacy = await getJson(`hefter_asset:${assetId}`, null);
+        if (legacy?.dataUrl || legacy?.blob) {
+            return legacy;
+        }
+        return null;
+    };
+
+    return { getJson, setJson, getBlob, setBlob, deleteBlob, getAssetRecord };
 }
 
 export function normalizeImageCropFractions(crop = {}, { unit = 'auto' } = {}) {
@@ -1591,4 +2329,5 @@ export function normalizeImageCropFractions(crop = {}, { unit = 'auto' } = {}) {
         left: clampEdge(raw.left),
     };
 }
+
 

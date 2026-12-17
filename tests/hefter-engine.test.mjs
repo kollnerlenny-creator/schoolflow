@@ -44,6 +44,10 @@ import {
     snapShapeEndpointsToPage,
     isTrashExpired,
     getTrashDaysRemaining,
+    HEFTER_COLOR_PALETTES,
+    HEFTER_COVER_EMOJIS,
+    getDescendantFolderIds,
+    getOrderedHefterFolders,
 } from '../src/hefter-engine.js';
 import {
     uploadScanToDriveAppData,
@@ -696,6 +700,30 @@ test('Favoriten, Papierkorb-Ablauf und Seiten-Inhaltsverzeichnis werden sauber g
     assert.equal(merged.pages[0].outlineTitle, 'Kapitel 1: Einführung');
 });
 
+test('Phase 2 & 3: Epilogue-Font, Farbpaletten, Cover-Emojis und verschachtelte Ordner arbeiten exakt', () => {
+    assert.ok(HEFTER_TEXT_FONTS.some((f) => f.id === 'epilogue'));
+    assert.equal(normalizeTextBoxFontFamily('epilogue'), 'epilogue');
+    assert.ok(HEFTER_COLOR_PALETTES.length >= 4);
+    assert.ok(HEFTER_COVER_EMOJIS.includes('📐'));
 
+    const docLocal = { ...createNotebookDoc({ subjectId: 'sub_math', coverEmoji: '📐' }), updatedAt: 4000 };
+    const docRemote = { ...docLocal, coverEmoji: '🧪', updatedAt: 5500 };
+    const mergedCover = mergeNotebookDocs(docLocal, docRemote);
+    assert.equal(mergedCover.coverEmoji, '🧪');
 
+    const root = createHefterFolder({ id: 'fld_k11', subjectId: 'sub_math', name: 'Klasse 11', sortOrder: 0 });
+    const child = createHefterFolder({ id: 'fld_hj2', subjectId: 'sub_math', parentFolderId: 'fld_k11', name: 'Halbjahr 2', sortOrder: 1 });
+    const leaf = createHefterFolder({ id: 'fld_ana', subjectId: 'sub_math', parentFolderId: 'fld_hj2', name: 'Analysis', sortOrder: 2 });
+    const otherSub = createHefterFolder({ id: 'fld_phy', subjectId: 'sub_phy', name: 'Optik', sortOrder: 0 });
 
+    const allFolders = [leaf, otherSub, child, root];
+    const descendants = getDescendantFolderIds(allFolders, 'fld_k11');
+    assert.deepEqual(Array.from(descendants).sort(), ['fld_ana', 'fld_hj2', 'fld_k11']);
+
+    const orderedMath = getOrderedHefterFolders(allFolders, 'sub_math');
+    assert.deepEqual(orderedMath.map((f) => [f.id, f.depth]), [
+        ['fld_k11', 0],
+        ['fld_hj2', 1],
+        ['fld_ana', 2],
+    ]);
+});
