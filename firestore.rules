@@ -60,6 +60,9 @@ service cloud.firestore {
       }
       match /notebooks/{notebookId} {
         allow read, write: if isOwner(userId);
+        match /pages/{pageId} {
+          allow read, write: if isOwner(userId);
+        }
       }
 
       // Subjects: owner full access; accepted friends read-only for grade comparison

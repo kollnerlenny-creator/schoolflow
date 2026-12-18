@@ -48,6 +48,25 @@ import {
     HEFTER_COVER_EMOJIS,
     getDescendantFolderIds,
     getOrderedHefterFolders,
+    captureLassoSelectionSnapshot,
+    transformLassoSelectionOnPage,
+    reorderEntityInPageList,
+    snapshotPageState,
+    hydratePageInkPaths,
+    createPageDeltaCommand,
+    createStructureDeltaCommand,
+    applyDeltaCommand,
+    getDefaultScanCorners,
+    clampScanCorners,
+    computeHomographyMatrix,
+    applyHomography,
+    warpImageDataPerspective,
+    normalizeScanIllumination,
+    stripPageTransientInkPaths,
+    splitNotebookForCloud,
+    assembleNotebookFromCloud,
+    dataUrlToBlobAsync,
+    blobToDataUrlAsync,
 } from '../src/hefter-engine.js';
 import {
     uploadScanToDriveAppData,
@@ -726,4 +745,277 @@ test('Phase 2 & 3: Epilogue-Font, Farbpaletten, Cover-Emojis und verschachtelte 
         ['fld_hj2', 1],
         ['fld_ana', 2],
     ]);
+});
+
+test('Firestore v2 Split/Assemble, stripPageTransientInkPaths und deletedPageIds-Merge arbeiten verlustfrei', () => {
+    const doc = createNotebookDoc({ subjectId: 'sub_bio', title: 'Zellbiologie', paperTemplate: 'grid' });
+    const p1 = doc.pages[0];
+    p1.outlineTitle = 'Aufbau';
+    p1.bookmarked = true;
+    p1.strokes = [{
+        id: 'st_1',
+        tool: 'pen',
+        width: 4,
+        points: [[10.14, 20.26, 0.512], [50.89, 25.44, 0.618]],
+        pathData: 'M 10 20',
+    }];
+    const p2 = createNotePage({
+        id: 'pg_2',
+        pageIndex: 1,
+        backgroundType: 'pdf',
+        pdfSourceName: 'Script.pdf',
+        pdfPageNumber: 1,
+    });
+    doc.pages.push(p2);
+    doc.deletedPageIds = ['pg_deleted'];
+
+    const { headerDoc, pageDocs } = splitNotebookForCloud(doc);
+    assert.equal(headerDoc.schemaVersion, 2);
+    assert.equal(headerDoc.pages, undefined);
+    assert.deepEqual(headerDoc.pageOrder, [p1.id, 'pg_2']);
+    assert.equal(headerDoc.pageCount, 2);
+    assert.equal(headerDoc.firstPageOutlineTitle, 'Aufbau');
+    assert.equal(headerDoc.hasPdfBackground, true);
+    assert.equal(headerDoc.hasBookmarks, true);
+
+    const stripped = stripPageTransientInkPaths(p1);
+    assert.equal(stripped.strokes[0].pathData, undefined);
+    assert.deepEqual(stripped.strokes[0].points[0], [10.1, 20.3, 0.51]);
+
+    // Assemble in reversed order + include a tombstone page -> order & hydration must be restored
+    const assembled = assembleNotebookFromCloud(headerDoc, [
+        { ...pageDocs[1] },
+        { ...createNotePage({ id: 'pg_deleted', pageIndex: 2 }) },
+        { ...pageDocs[0] },
+    ]);
+    assert.deepEqual(assembled.pages.map((p) => p.id), [p1.id, 'pg_2']);
+    assert.ok(assembled.pages[0].strokes[0].pathData.startsWith('M '));
+
+    // Merge with deletedPageIds removes page even if present in remote
+    const localWithTombstone = {
+        ...doc,
+        updatedAt: 5000,
+        pages: [p1],
+        deletedPageIds: ['pg_2'],
+    };
+    const remoteWithoutTombstone = {
+        ...doc,
+        updatedAt: 4000,
+        pages: [p1, p2],
+        deletedPageIds: [],
+    };
+    const merged = mergeNotebookDocs(localWithTombstone, remoteWithoutTombstone);
+    assert.deepEqual(merged.pages.map((p) => p.id), [p1.id]);
+    assert.ok(merged.deletedPageIds.includes('pg_2'));
+});
+
+test('Delta-basiertes Undo & Redo für Einzelseiten und Seitenstruktur stellt pathData sauber wieder her', () => {
+    const doc = createNotebookDoc({ subjectId: 'sub_math', title: 'Vektoren' });
+    const page = doc.pages[0];
+    const beforeSnap = snapshotPageState(page);
+    assert.equal(beforeSnap.strokes.length, 0);
+
+    page.strokes.push({
+        id: 'st_delta_1',
+        tool: 'pen',
+        width: 4,
+        points: [[20, 30, 0.5], [80, 40, 0.6]],
+        pathData: 'M 20 30 L 80 40',
+    });
+    const afterSnap = snapshotPageState(page);
+    assert.equal(afterSnap.strokes[0].pathData, undefined);
+
+    const pageCmd = createPageDeltaCommand(page.id, beforeSnap, afterSnap);
+    assert.equal(pageCmd.kind, 'page');
+
+    const undoRes = applyDeltaCommand(doc, pageCmd, 'undo');
+    assert.equal(undoRes.applied, true);
+    assert.deepEqual(undoRes.changedPageIds, [page.id]);
+    assert.equal(doc.pages[0].strokes.length, 0);
+
+    const redoRes = applyDeltaCommand(doc, pageCmd, 'redo');
+    assert.equal(redoRes.applied, true);
+    assert.equal(doc.pages[0].strokes.length, 1);
+    assert.ok(doc.pages[0].strokes[0].pathData.startsWith('M '));
+
+    // Structure delta command
+    const beforePages = [snapshotPageState(doc.pages[0])];
+    const addedPage = createNotePage({ id: 'pg_extra', pageIndex: 1 });
+    const afterPages = [snapshotPageState(doc.pages[0]), addedPage];
+    const structCmd = createStructureDeltaCommand(beforePages, afterPages);
+
+    doc.pages.push(addedPage);
+    assert.equal(applyDeltaCommand(doc, structCmd, 'undo').applied, true);
+    assert.equal(doc.pages.length, 1);
+    assert.equal(applyDeltaCommand(doc, structCmd, 'redo').applied, true);
+    assert.equal(doc.pages.length, 2);
+});
+
+test('createHefterLocalStore v2 Blob-CRUD, Legacy-Asset-Fallback und Blob/DataURL-Konvertierung arbeiten sauber', async () => {
+    const sampleDataUrl = 'data:image/png;base64,' + Buffer.from('binary-png-payload').toString('base64');
+    const blob = await dataUrlToBlobAsync(sampleDataUrl);
+    assert.ok(blob instanceof Blob);
+    const backToDataUrl = await blobToDataUrlAsync(blob);
+    assert.equal(backToDataUrl, sampleDataUrl);
+
+    const store = createHefterLocalStore('test_blob_db');
+    await store.setBlob('asset_ast_bin', blob);
+    const storedBlob = await store.getBlob('asset_ast_bin');
+    assert.ok(storedBlob instanceof Blob);
+
+    const assetRec = await store.getAssetRecord('ast_bin');
+    assert.equal(assetRec.assetId, 'ast_bin');
+    assert.ok(assetRec.blob instanceof Blob);
+
+    await store.deleteBlob('asset_ast_bin');
+    assert.equal(await store.getAssetRecord('ast_bin'), null);
+
+    // Legacy fallback from kv store
+    await store.setJson('hefter_asset:ast_legacy', { assetId: 'ast_legacy', dataUrl: sampleDataUrl });
+    const legacyRec = await store.getAssetRecord('ast_legacy');
+    assert.equal(legacyRec.dataUrl, sampleDataUrl);
+});
+
+test('transformLassoSelectionOnPage und reorderEntityInPageList skalieren, rotieren und sortieren Ebenen exakt', () => {
+    const page = {
+        ...createNotePage({ id: 'pg_t', pageIndex: 0 }),
+        strokes: [{ id: 'st_1', tool: 'pen', width: 4, points: [[150, 100, 0.5], [150, 150, 0.5]] }],
+        shapes: [{ id: 'sh_1', kind: 'line', x1: 120, y1: 100, x2: 180, y2: 100 }],
+        textBoxes: [{ id: 'tb_1', x: 100, y: 100, w: 100, h: 40, fontSize: 20, text: 'Box' }],
+        images: [{ id: 'im_1', x: 100, y: 100, w: 100, h: 80, rotation: 0 }],
+    };
+    const sel = {
+        strokeIds: ['st_1'],
+        shapeIds: ['sh_1'],
+        textBoxIds: ['tb_1'],
+        imageIds: ['im_1'],
+        stickerIds: [],
+        tapeIds: [],
+    };
+    const snap = captureLassoSelectionSnapshot(page, sel);
+    transformLassoSelectionOnPage(page, sel, {
+        centerX: 150,
+        centerY: 140,
+        scaleX: 2,
+        scaleY: 2,
+        angleRad: Math.PI / 2,
+        initialSnapshot: snap,
+    });
+
+    // Point (150, 100) relative to (150, 140) is (0, -40); scaled 2x -> (0, -80); rotated +90deg -> (80, 0) -> (230, 140)
+    assert.equal(page.strokes[0].points[0][0], 230);
+    assert.equal(page.strokes[0].points[0][1], 140);
+    assert.equal(page.strokes[0].width, 8);
+    assert.equal(page.textBoxes[0].fontSize, 40);
+    assert.equal(page.images[0].rotation, 90);
+
+    const items = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    assert.deepEqual(reorderEntityInPageList(items, 'a', 'front').map((x) => x.id), ['b', 'c', 'a']);
+    assert.deepEqual(reorderEntityInPageList(items, 'c', 'back').map((x) => x.id), ['c', 'a', 'b']);
+    assert.deepEqual(reorderEntityInPageList(items, 'a', 'forward').map((x) => x.id), ['b', 'a', 'c']);
+    assert.deepEqual(reorderEntityInPageList(items, 'c', 'backward').map((x) => x.id), ['a', 'c', 'b']);
+});
+
+test('Scanner 4-Ecken-Perspektive, Homographie und Schatten-Normalisierung arbeiten deterministisch', () => {
+    const def = getDefaultScanCorners();
+    assert.deepEqual(def.tl, { x: 0.05, y: 0.05 });
+
+    const clamped = clampScanCorners({ tl: { x: -0.4, y: 1.8 }, br: { x: 'bad', y: 0.9 } });
+    assert.deepEqual(clamped.tl, { x: 0, y: 1 });
+    assert.deepEqual(clamped.br, { x: 0.95, y: 0.9 });
+
+    const H = computeHomographyMatrix(
+        [[0, 0], [100, 0], [100, 100], [0, 100]],
+        [[10, 20], [210, 20], [210, 220], [10, 220]]
+    );
+    assert.ok(Array.isArray(H) && H.length === 9);
+    const [tx, ty] = applyHomography(H, 50, 50);
+    assert.ok(Math.abs(tx - 110) < 0.01);
+    assert.ok(Math.abs(ty - 120) < 0.01);
+
+    // 4x4 gradient image warped using full normalized corners
+    const srcW = 4, srcH = 4;
+    const src = new Uint8ClampedArray(srcW * srcH * 4);
+    for (let y = 0; y < srcH; y++) {
+        for (let x = 0; x < srcW; x++) {
+            const idx = (y * srcW + x) * 4;
+            src[idx] = x * 60;
+            src[idx + 1] = y * 60;
+            src[idx + 2] = 128;
+            src[idx + 3] = 255;
+        }
+    }
+    const warped = warpImageDataPerspective(
+        src,
+        srcW,
+        srcH,
+        { tl: { x: 0, y: 0 }, tr: { x: 1, y: 0 }, br: { x: 1, y: 1 }, bl: { x: 0, y: 1 } },
+        4,
+        4
+    );
+    assert.equal(warped.length, 64);
+    assert.equal(warped[0], 0);
+    assert.equal(warped[(3 * 4 + 3) * 4], 180);
+
+    // Shadow illumination normalization brightens darker shaded region uniformly toward paper white
+    const w = 16, h = 16;
+    const shadowed = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const paperVal = x < 8 ? 140 : 230;
+            shadowed[idx] = paperVal;
+            shadowed[idx + 1] = paperVal;
+            shadowed[idx + 2] = paperVal;
+            shadowed[idx + 3] = 255;
+        }
+    }
+    normalizeScanIllumination(shadowed, w, h);
+    assert.ok(shadowed[0] > 190);
+});
+
+test('Drive Sync unterstützt Blobs, asBlobOnly-Downloads und pdf-source Queue-Uploads', async () => {
+    const pdfBytes = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]); // %PDF-1.4
+    const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const capturedBodies = [];
+
+    const mockFetch = async (url, opts = {}) => {
+        if (url.includes('spaces=appDataFolder')) {
+            return { ok: true, json: async () => ({ files: [] }) };
+        }
+        if (url.includes('uploadType=multipart')) {
+            capturedBodies.push(Buffer.from(opts.body).toString('utf8'));
+            return { ok: true, json: async () => ({ id: 'drv_pdf_src_1', name: 'schooly_src_pdfsrc_1.pdf' }) };
+        }
+        if (url.includes('alt=media')) {
+            return {
+                ok: true,
+                headers: { get: () => 'application/pdf' },
+                arrayBuffer: async () => pdfBytes.buffer,
+            };
+        }
+        return { ok: false, status: 404, text: async () => '' };
+    };
+
+    const summary = await processDriveSyncQueue(
+        [{ op: 'upload', assetId: 'pdfsrc_1', kind: 'pdf-source' }],
+        {
+            accessToken: 'tok_blob',
+            getLocalAsset: async () => ({ assetId: 'pdfsrc_1', blob: pdfBlob }),
+            fetchImpl: mockFetch,
+            retryOptions: { maxAttempts: 1, baseDelayMs: 1, sleepFn: async () => {} },
+        }
+    );
+    assert.equal(summary.succeeded, 1);
+    assert.ok(capturedBodies[0].includes('"kind":"hefter-pdf-source"'));
+    assert.ok(capturedBodies[0].includes('schooly_src_pdfsrc_1.pdf'));
+
+    const dlBlobOnly = await downloadScanFromDriveAppData(
+        'tok_blob',
+        { driveFileId: 'drv_pdf_src_1', asBlobOnly: true },
+        mockFetch
+    );
+    assert.equal(dlBlobOnly.dataUrl, '');
+    assert.ok(dlBlobOnly.blob instanceof Blob);
+    assert.equal(dlBlobOnly.mimeType, 'application/pdf');
 });

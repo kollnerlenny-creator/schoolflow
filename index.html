@@ -9804,7 +9804,7 @@
                                                              stroke-width="3"
                                                              stroke-dasharray="8 6" />
 
-                                                    <!-- Auswahl-Rahmen nach Lasso -->
+                                                    <!-- Auswahl-Rahmen nach Lasso + Skalieren/Drehen-Griffe -->
                                                     <rect v-if="hefterLassoSelection && hefterLassoSelection.pageId === page.id && hefterLassoSelection.bounds"
                                                           :x="hefterLassoSelection.bounds.x - 10"
                                                           :y="hefterLassoSelection.bounds.y - 10"
@@ -9815,6 +9815,13 @@
                                                           stroke="#2d694c"
                                                           stroke-width="2.5"
                                                           stroke-dasharray="7 5" />
+                                                    <line v-if="hefterLassoSelection && hefterLassoSelection.pageId === page.id && hefterLassoSelection.bounds"
+                                                          :x1="hefterLassoSelection.bounds.x + hefterLassoSelection.bounds.w / 2"
+                                                          :y1="hefterLassoSelection.bounds.y - 10"
+                                                          :x2="hefterLassoSelection.bounds.x + hefterLassoSelection.bounds.w / 2"
+                                                          :y2="hefterLassoSelection.bounds.y - 34"
+                                                          stroke="#2d694c"
+                                                          stroke-width="2" />
 
                                                     <!-- Laserpointer (verblassend, nicht gespeichert) -->
                                                     <path v-if="hefterLaserTrail && hefterLaserTrail.pageId === page.id && (hefterLaserTrail.points || []).length > 0"
@@ -9925,19 +9932,44 @@
                                                             class="px-2 py-1 rounded-full hover:bg-rose-500/40 text-rose-300 font-bold cursor-pointer">Löschen</button>
                                                 </div>
 
+                                                <!-- Lasso Transform-Griffe (Drehen & Skalieren) -->
+                                                <template v-if="hefterLassoSelection && hefterLassoSelection.pageId === page.id && hefterLassoSelection.bounds">
+                                                    <button type="button"
+                                                            @pointerdown.stop="startTransformLassoSelection(page, 'rotate', $event)"
+                                                            title="Auswahl drehen" aria-label="Auswahl drehen"
+                                                            class="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-grab active:cursor-grabbing z-40"
+                                                            :style="{
+                                                                left: (hefterLassoSelection.bounds.x + hefterLassoSelection.bounds.w / 2) + 'px',
+                                                                top: Math.max(14, hefterLassoSelection.bounds.y - 34) + 'px'
+                                                            }">
+                                                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                    <button type="button"
+                                                            @pointerdown.stop="startTransformLassoSelection(page, 'scale', $event)"
+                                                            title="Auswahl skalieren" aria-label="Auswahl skalieren"
+                                                            class="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#2d694c] text-white flex items-center justify-center shadow-md cursor-nwse-resize z-40"
+                                                            :style="{
+                                                                left: (hefterLassoSelection.bounds.x + hefterLassoSelection.bounds.w + 10) + 'px',
+                                                                top: (hefterLassoSelection.bounds.y + hefterLassoSelection.bounds.h + 10) + 'px'
+                                                            }">
+                                                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                                    </button>
+                                                </template>
+
                                                 <!-- Ebene 1b: Verschiebbare, skalierbare, dreh- & zuschneidbare Inline-Bilder -->
-                                                <div v-for="img in (page.images || [])" :key="img.id"
+                                                <div v-for="(img, imgIdx) in getSortedPageEntities(page.images)" :key="img.id"
                                                      @pointerdown.stop="hefterSelectedImageId = img.id; hefterSelectedTextBoxId = ''; hefterSelectedStickerId = ''"
                                                      class="hefter-inline-image absolute rounded-xl"
                                                      :class="[
-                                                         hefterSelectedImageId === img.id ? 'ring-2 ring-[#2d694c] shadow-lg z-[25]' : 'hover:ring-1 hover:ring-[#2d694c]/40 z-[15]',
+                                                         hefterSelectedImageId === img.id ? 'ring-2 ring-[#2d694c] shadow-lg' : 'hover:ring-1 hover:ring-[#2d694c]/40',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
                                                          left: (img.x || 520) + 'px',
                                                          top: (img.y || 140) + 'px',
                                                          width: (img.w || 340) + 'px',
-                                                         height: (img.h || 240) + 'px'
+                                                         height: (img.h || 240) + 'px',
+                                                         zIndex: hefterSelectedImageId === img.id ? 28 : (12 + (Number(img.zIndex) || imgIdx))
                                                      }">
                                                     <div @pointerdown.stop="startDragInlineImage(page, img, $event)"
                                                          class="w-full h-full rounded-xl overflow-hidden cursor-grab active:cursor-grabbing bg-transparent flex items-center justify-center">
@@ -9964,6 +9996,10 @@
                                                         <button type="button" @click.stop="hefterImageCropActiveId = hefterImageCropActiveId === img.id ? '' : img.id"
                                                                 title="Zuschneiden" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold"
                                                                 :class="hefterImageCropActiveId === img.id ? 'text-[#6ee7b7]' : ''">Beschnitt</button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'images', img.id, 'front')"
+                                                                title="In den Vordergrund" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">↑ Vor</button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'images', img.id, 'back')"
+                                                                title="In den Hintergrund" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">↓ Zurück</button>
                                                         <button type="button" @click.stop="duplicateInlineImage(page, img)"
                                                                 title="Duplizieren" class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">Dupl.</button>
                                                         <button type="button" @click.stop="deleteInlineImage(page, img.id)"
@@ -9992,18 +10028,19 @@
                                                 </div>
 
                                                 <!-- Ebene 1c: Sticker & Elemente (Notizzettel, Merksatz, Koordinatenkreuz, Zahlenstrahl, Stempel) -->
-                                                <div v-for="stk in (page.stickers || [])" :key="stk.id"
+                                                <div v-for="(stk, stkIdx) in getSortedPageEntities(page.stickers)" :key="stk.id"
                                                      @pointerdown.stop="hefterSelectedStickerId = stk.id; hefterSelectedTextBoxId = ''; hefterSelectedImageId = ''"
                                                      class="hefter-sticker-box absolute rounded-xl"
                                                      :class="[
-                                                         hefterSelectedStickerId === stk.id ? 'ring-2 ring-[#2d694c] shadow-lg z-[25]' : 'z-[15]',
+                                                         hefterSelectedStickerId === stk.id ? 'ring-2 ring-[#2d694c] shadow-lg' : '',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
                                                          left: (stk.x || 120) + 'px',
                                                          top: (stk.y || 120) + 'px',
                                                          width: (stk.w || 220) + 'px',
-                                                         height: (stk.h || 140) + 'px'
+                                                         height: (stk.h || 140) + 'px',
+                                                         zIndex: hefterSelectedStickerId === stk.id ? 28 : (14 + (Number(stk.zIndex) || stkIdx))
                                                      }">
                                                     <!-- Sticker Kontextleiste -->
                                                     <div v-if="hefterSelectedStickerId === stk.id"
@@ -10012,6 +10049,10 @@
                                                          :class="[(stk.y || 120) < 72 ? '-bottom-11' : '-top-11', (stk.x || 120) > 540 ? 'right-0' : 'left-0']">
                                                         <button type="button" @pointerdown.stop="startDragSticker(page, stk, $event)"
                                                                 class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-grab font-bold">Schieben</button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'stickers', stk.id, 'front')"
+                                                                title="In den Vordergrund" class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-pointer font-bold">↑</button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'stickers', stk.id, 'back')"
+                                                                title="In den Hintergrund" class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-pointer font-bold">↓</button>
                                                         <button type="button" @click.stop="duplicateSticker(page, stk)"
                                                                 class="px-2 py-0.5 rounded-full hover:bg-white/15 cursor-pointer font-bold">Dupl.</button>
                                                         <button type="button" @click.stop="deleteSticker(page, stk.id)"
@@ -10112,19 +10153,20 @@
                                                      }"></div>
 
                                                 <!-- Ebene 2: Direktes transparentes Tippen auf Papier/PDF & Checklisten -->
-                                                <div v-for="tb in (page.textBoxes || [])" :key="tb.id"
+                                                <div v-for="(tb, tbIdx) in getSortedPageEntities(page.textBoxes)" :key="tb.id"
                                                      :data-textbox-id="tb.id"
                                                      @pointerdown.stop="onTextBoxPointerDown(page, tb, $event)"
                                                      class="hefter-textbox absolute rounded-lg bg-transparent"
                                                      :class="[
-                                                         hefterSelectedTextBoxId === tb.id ? 'hefter-tb-selected ring-1 ring-[#2d694c]/85 border border-dashed border-[#2d694c]/60 z-[25]' : 'border border-transparent hover:border-[#2d694c]/35 z-10',
+                                                         hefterSelectedTextBoxId === tb.id ? 'hefter-tb-selected ring-1 ring-[#2d694c]/85 border border-dashed border-[#2d694c]/60' : 'border border-transparent hover:border-[#2d694c]/35',
                                                          (hefterTool === 'pen' || hefterTool === 'highlighter' || hefterTool === 'eraser' || hefterTool === 'shape' || hefterTool === 'tape' || hefterTool === 'laser') ? 'pointer-events-none' : 'pointer-events-auto'
                                                      ]"
                                                      :style="{
                                                          left: (tb.x || 80) + 'px',
                                                          top: (tb.y || 80) + 'px',
                                                          width: (tb.w || 340) + 'px',
-                                                         minHeight: (tb.h || 54) + 'px'
+                                                         minHeight: (tb.h || 54) + 'px',
+                                                         zIndex: hefterSelectedTextBoxId === tb.id ? 28 : (16 + (Number(tb.zIndex) || tbIdx))
                                                      }">
                                                     <!-- Kontextleiste bei ausgewählter Textbox -->
                                                     <transition name="hefter-tb-bar">
@@ -10182,6 +10224,10 @@
                                                                 class="px-2 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">
                                                             Dupl.
                                                         </button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'textBoxes', tb.id, 'front')" title="In den Vordergrund"
+                                                                class="px-1.5 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">↑</button>
+                                                        <button type="button" @click.stop="reorderPageEntityLayer(page, 'textBoxes', tb.id, 'back')" title="In den Hintergrund"
+                                                                class="px-1.5 py-1 rounded-full hover:bg-white/15 cursor-pointer font-bold">↓</button>
                                                         <button type="button" @click.stop="deleteTextBox(page, tb.id)" aria-label="Textbox löschen" title="Löschen" class="px-2 py-1 rounded-full hover:bg-rose-500/40 text-rose-300 cursor-pointer">
                                                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                                         </button>
@@ -13542,10 +13588,26 @@
                         </div>
                     </div>
 
-                    <!-- Scan Vorschau + Drehen / Kontrast / Beschnitt -->
+                    <!-- Scan Vorschau + 4-Ecken-Perspektive / Schatten-Ausgleich / Drehen / Kontrast -->
                     <div v-if="worksheetScanForm.previewUrl" class="space-y-3">
                         <div class="relative rounded-2xl border border-[#ded3c2] bg-white overflow-hidden flex items-center justify-center max-h-64 p-2">
-                            <img :src="worksheetScanForm.previewUrl" alt="Arbeitsblatt Vorschau" class="max-h-60 w-auto object-contain rounded-lg" />
+                            <div v-if="worksheetScanForm.perspectiveEditOpen" ref="worksheetPerspectiveStage" class="relative inline-block max-h-60 select-none touch-none">
+                                <img :src="worksheetScanForm.rawDataUrl" alt="Ecken anpassen" draggable="false" class="max-h-60 w-auto object-contain rounded-lg block" />
+                                <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none">
+                                    <polygon :points="[worksheetScanForm.corners.tl, worksheetScanForm.corners.tr, worksheetScanForm.corners.br, worksheetScanForm.corners.bl].map(p => (p.x * 100) + ',' + (p.y * 100)).join(' ')"
+                                             fill="rgba(45, 105, 76, 0.14)" stroke="#2d694c" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+                                </svg>
+                                <button v-for="ck in ['tl', 'tr', 'br', 'bl']" :key="'scn-c-' + ck"
+                                        type="button"
+                                        @pointerdown.stop.prevent="startDragWorksheetCorner(ck, $event)"
+                                        aria-label="Scan-Ecke verschieben"
+                                        class="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#2d694c] border-2 border-white shadow-lg cursor-grab active:cursor-grabbing"
+                                        :style="{
+                                            left: (worksheetScanForm.corners[ck].x * 100) + '%',
+                                            top: (worksheetScanForm.corners[ck].y * 100) + '%'
+                                        }"></button>
+                            </div>
+                            <img v-else :src="worksheetScanForm.previewUrl" alt="Arbeitsblatt Vorschau" class="max-h-60 w-auto object-contain rounded-lg" />
                             <div v-if="worksheetScanForm.processing" class="absolute inset-0 bg-white/70 flex items-center justify-center text-xs font-black text-[#2d694c]">
                                 Verarbeite Scan…
                             </div>
@@ -13560,13 +13622,25 @@
                                     {{ f.label }}
                                 </button>
                             </div>
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button type="button" @click="toggleWorksheetPerspectiveEdit()"
+                                        class="h-9 px-3 rounded-full text-xs font-black flex items-center gap-1 cursor-pointer"
+                                        :class="worksheetScanForm.perspectiveEditOpen || worksheetScanForm.perspectiveEnabled ? 'bg-[#2d694c] text-white' : 'bg-[#efe8dc] text-[#524d44]'">
+                                    <i data-lucide="scan" class="w-3.5 h-3.5"></i>
+                                    <span>{{ worksheetScanForm.perspectiveEditOpen ? 'Entzerren ✓' : (worksheetScanForm.perspectiveEnabled ? '4 Ecken aktiv' : '4 Ecken') }}</span>
+                                </button>
+                                <button type="button" @click="toggleWorksheetNormalizeLight()"
+                                        class="h-9 px-3 rounded-full text-xs font-black flex items-center gap-1 cursor-pointer"
+                                        :class="worksheetScanForm.normalizeLight ? 'bg-[#2d694c]/15 text-[#2d694c]' : 'bg-[#efe8dc] text-[#524d44]'">
+                                    <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+                                    <span>Schatten</span>
+                                </button>
                                 <button type="button" @click="rotateWorksheetScanPreview()"
                                         class="h-9 px-3 rounded-full bg-[#efe8dc] hover:bg-[#e5dccd] text-xs font-black text-[#1f1b16] flex items-center gap-1 cursor-pointer">
                                     <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                                     <span>90°</span>
                                 </button>
-                                <button type="button" @click="cycleWorksheetScanTrim()"
+                                <button v-if="!worksheetScanForm.perspectiveEnabled" type="button" @click="cycleWorksheetScanTrim()"
                                         class="h-9 px-3 rounded-full text-xs font-black flex items-center gap-1 cursor-pointer"
                                         :class="worksheetScanForm.trimPercent > 0 ? 'bg-[#2d694c]/15 text-[#2d694c]' : 'bg-[#efe8dc] text-[#524d44]'">
                                     <i data-lucide="crop" class="w-3.5 h-3.5"></i>
@@ -14400,10 +14474,10 @@
         import { freeNonEssentialLocalStorageCache as freeNonEssentialLocalStorageCacheHelper, sanitizeStoredFirebaseAuthEntry, hasValidStoredAuthSession as hasValidStoredAuthSessionHelper, executeAuthWithResilience } from "/src/auth-resilience.js";
         import { computePendingGradesList, normalizeYmdDate, formatLocalYmd, isExamTaskType } from "/src/pending-grades-engine.js";
         import { toLocalYmd, addDaysToYmd, parseQuickCaptureInput, getTimeOfDayFocusMode, getTomorrowSchoolPreview, suggestTimetableContext, buildExamPrepSubtasks, computeSubjectTrend, getDeadlineUrgency, evaluateAbiturSafeCheck, parseTimetableImportText, applyPrivacyToFriendSubjects, calculateSubjectGoal } from "/src/smart-features-engine.js";
-        import { HEFTER_PAPER_TEMPLATES, HEFTER_PAPER_THEMES, HEFTER_PAGE_ORIENTATIONS, HEFTER_TRASH_RETENTION_DAYS, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_TEXT_FONTS, HEFTER_PEN_STYLES, HEFTER_STROKE_PATTERNS, HEFTER_HIGHLIGHTER_COLORS, HEFTER_COLOR_PALETTES, HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_COVER_EMOJIS, HEFTER_STICKER_PRESETS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, resolvePageDimensions, getPaperLineMetrics, snapCoordinatesToPaperLines, createHefterFolder, getDescendantFolderIds, getOrderedHefterFolders, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, isTrashExpired, getTrashDaysRemaining, applyScanFilterToImageData, getPerfectInkPath, getShapeSvgPath, detectSimpleGeometricShape, snapShapeEndpointsToPage, snapRulerAngle, projectPointOntoRulerEdge, hitTestStroke, splitStrokeAtPoint, detectScribbleEraseGesture, findStrokesHitByPolyline, hitTestShape, pointInPolygon, selectPageItemsInLasso, computeSelectionBounds, translateLassoSelectionOnPage, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore, insertNotePageAfter, moveNotebookPage, parsePdfPageRange, normalizeTextBoxFontFamily, resolveTextBoxFontMeta } from "/src/hefter-engine.js";
+        import { HEFTER_PAPER_TEMPLATES, HEFTER_PAPER_THEMES, HEFTER_PAGE_ORIENTATIONS, HEFTER_TRASH_RETENTION_DAYS, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_TEXT_FONTS, HEFTER_PEN_STYLES, HEFTER_STROKE_PATTERNS, HEFTER_HIGHLIGHTER_COLORS, HEFTER_COLOR_PALETTES, HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_COVER_EMOJIS, HEFTER_STICKER_PRESETS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, resolvePageDimensions, getPaperLineMetrics, snapCoordinatesToPaperLines, createHefterFolder, getDescendantFolderIds, getOrderedHefterFolders, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, isTrashExpired, getTrashDaysRemaining, applyScanFilterToImageData, getDefaultScanCorners, clampScanCorners, warpImageDataPerspective, normalizeScanIllumination, getPerfectInkPath, getShapeSvgPath, detectSimpleGeometricShape, snapShapeEndpointsToPage, snapRulerAngle, projectPointOntoRulerEdge, hitTestStroke, splitStrokeAtPoint, detectScribbleEraseGesture, findStrokesHitByPolyline, hitTestShape, pointInPolygon, selectPageItemsInLasso, computeSelectionBounds, translateLassoSelectionOnPage, captureLassoSelectionSnapshot, transformLassoSelectionOnPage, reorderEntityInPageList, snapshotPageState, hydratePageInkPaths, createPageDeltaCommand, createStructureDeltaCommand, applyDeltaCommand, mergeNotebookDocs, splitNotebookForCloud, assembleNotebookFromCloud, dataUrlToBlobAsync, blobToDataUrlAsync, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore, insertNotePageAfter, moveNotebookPage, parsePdfPageRange, normalizeTextBoxFontFamily, resolveTextBoxFontMeta } from "/src/hefter-engine.js";
         import { GOOGLE_DRIVE_APPDATA_SCOPE, uploadScanToDriveAppData, downloadScanFromDriveAppData, deleteScanFromDriveAppData, processDriveSyncQueue } from "/src/hefter-drive-sync.js";
-        import { inspectPdfFile, renderPdfPagesToAssets, rotateImageDataUrl90, exportNotebookToPdf } from "/src/hefter-pdf-studio.js";
-        import { clampHefterZoom, distanceBetweenPoints, midpointBetweenPoints, computePinchStageState, createMultiTouchCanvasArbiter, searchAndFilterHefterNotebooks, evaluateSwipeSnap, isLeftEdgeSwipeZone, evaluateHorizontalActionSwipe, extractCustomElementFromLasso } from "/src/hefter-gestures.js";
+        import { inspectPdfFile, renderPdfPagesToAssets, renderSinglePdfPageToAsset, rotateImageDataUrl90, exportNotebookToPdf } from "/src/hefter-pdf-studio.js";
+        import { clampHefterZoom, distanceBetweenPoints, midpointBetweenPoints, computePinchStageState, reconcilePinchScrollBounds, createMultiTouchCanvasArbiter, searchAndFilterHefterNotebooks, evaluateSwipeSnap, isLeftEdgeSwipeZone, evaluateHorizontalActionSwipe, extractCustomElementFromLasso } from "/src/hefter-gestures.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -27248,6 +27322,7 @@
                 const worksheetScanQueue = ref([]);
                 const worksheetActiveScanIdx = ref(-1);
                 let worksheetCameraStream = null;
+                const worksheetPerspectiveStage = ref(null);
                 const worksheetScanForm = ref({
                     title: '',
                     subjectId: '__general__',
@@ -27258,6 +27333,10 @@
                     filter: 'contrast',
                     rotation: 0,
                     trimPercent: 0,
+                    perspectiveEnabled: false,
+                    perspectiveEditOpen: false,
+                    normalizeLight: true,
+                    corners: getDefaultScanCorners(),
                     rawDataUrl: '',
                     previewUrl: '',
                     processing: false
@@ -27446,6 +27525,7 @@
                         trashed: Boolean(raw.trashed),
                         trashedAt: raw.trashed ? (Number(raw.trashedAt) || Number(raw.updatedAt) || Date.now()) : null,
                         taskId: raw.taskId || null,
+                        deletedPageIds: Array.isArray(raw.deletedPageIds) ? raw.deletedPageIds.map(String) : [],
                         pages,
                         deleted: Boolean(raw.deleted),
                         createdAt: Number(raw.createdAt) || Date.now(),
@@ -27535,9 +27615,60 @@
                     persistPendingDriveOpsLocal(uid);
                 };
 
-                const setScanUrlInCache = (assetId, dataUrl) => {
-                    if (!assetId || !dataUrl) return;
-                    hefterScanUrlCache.value = { ...hefterScanUrlCache.value, [assetId]: dataUrl };
+                const setScanUrlInCache = (assetId, urlOrDataUrl) => {
+                    if (!assetId || !urlOrDataUrl) return;
+                    const prev = hefterScanUrlCache.value[assetId];
+                    if (prev && prev !== urlOrDataUrl && typeof prev === 'string' && prev.startsWith('blob:')) {
+                        try { URL.revokeObjectURL(prev); } catch (_) {}
+                    }
+                    hefterScanUrlCache.value = { ...hefterScanUrlCache.value, [assetId]: urlOrDataUrl };
+                };
+
+                const removeScanUrlFromCache = (assetId) => {
+                    if (!assetId) return;
+                    const prev = hefterScanUrlCache.value[assetId];
+                    if (prev && typeof prev === 'string' && prev.startsWith('blob:')) {
+                        try { URL.revokeObjectURL(prev); } catch (_) {}
+                    }
+                    if (prev !== undefined) {
+                        const nextCache = { ...hefterScanUrlCache.value };
+                        delete nextCache[assetId];
+                        hefterScanUrlCache.value = nextCache;
+                    }
+                };
+
+                const saveHefterAssetLocal = async (assetId, blobOrDataUrl) => {
+                    if (!assetId || !blobOrDataUrl) return '';
+                    let blob = null;
+                    if (typeof Blob !== 'undefined' && blobOrDataUrl instanceof Blob) {
+                        blob = blobOrDataUrl;
+                    } else if (typeof blobOrDataUrl === 'string' && blobOrDataUrl.startsWith('data:')) {
+                        blob = await dataUrlToBlobAsync(blobOrDataUrl);
+                    }
+                    if (blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                        await hefterLocalStore.setBlob(`asset_${assetId}`, blob);
+                        const objUrl = URL.createObjectURL(blob);
+                        setScanUrlInCache(assetId, objUrl);
+                        return objUrl;
+                    }
+                    const fallbackStr = typeof blobOrDataUrl === 'string' ? blobOrDataUrl : await blobToDataUrlAsync(blob);
+                    if (fallbackStr) {
+                        await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
+                            assetId,
+                            dataUrl: fallbackStr,
+                            updatedAt: Date.now()
+                        });
+                        setScanUrlInCache(assetId, fallbackStr);
+                        return fallbackStr;
+                    }
+                    return '';
+                };
+
+                const deleteHefterAssetLocal = (assetId) => {
+                    if (!assetId) return;
+                    removeScanUrlFromCache(assetId);
+                    hefterLocalStore.deleteBlob(`asset_${assetId}`).catch(() => {});
+                    hefterLocalStore.setJson(`hefter_asset:${assetId}`, null).catch(() => {});
                 };
 
                 const ensureAssetUrlById = async (assetId, driveFileId = '', targetOwner = null, driveField = 'backgroundDriveFileId') => {
@@ -27545,7 +27676,12 @@
                     if (hefterScanUrlCache.value[assetId]) return hefterScanUrlCache.value[assetId];
 
                     try {
-                        const localAsset = await hefterLocalStore.getJson(`hefter_asset:${assetId}`, null);
+                        const localAsset = await hefterLocalStore.getAssetRecord(assetId);
+                        if (localAsset?.blob && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                            const objUrl = URL.createObjectURL(localAsset.blob);
+                            setScanUrlInCache(assetId, objUrl);
+                            return objUrl;
+                        }
                         if (localAsset?.dataUrl) {
                             setScanUrlInCache(assetId, localAsset.dataUrl);
                             return localAsset.dataUrl;
@@ -27556,19 +27692,15 @@
                         try {
                             const downloaded = await downloadScanFromDriveAppData(googleDriveAccessToken, {
                                 driveFileId: driveFileId || '',
-                                assetId
+                                assetId,
+                                asBlobOnly: true
                             });
-                            if (downloaded?.dataUrl) {
-                                await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
-                                    assetId,
-                                    dataUrl: downloaded.dataUrl,
-                                    updatedAt: Date.now()
-                                });
-                                setScanUrlInCache(assetId, downloaded.dataUrl);
+                            if (downloaded?.blob || downloaded?.dataUrl) {
+                                const cachedUrl = await saveHefterAssetLocal(assetId, downloaded.blob || downloaded.dataUrl);
                                 if (downloaded.driveFileId && targetOwner && !targetOwner[driveField]) {
                                     targetOwner[driveField] = downloaded.driveFileId;
                                 }
-                                return downloaded.dataUrl;
+                                return cachedUrl;
                             }
                         } catch (err) {
                             if (err?.status === 401) {
@@ -27708,7 +27840,7 @@
                             if (ops.length > 0) {
                                 const res = await processDriveSyncQueue(ops, {
                                     accessToken: googleDriveAccessToken,
-                                    getLocalAsset: (assetId) => hefterLocalStore.getJson(`hefter_asset:${assetId}`, null),
+                                    getLocalAsset: (assetId) => hefterLocalStore.getAssetRecord(assetId),
                                     onUploaded: async (opItem, driveFileId) => {
                                         applyDriveFileIdToLocalDocs(uid, opItem.assetId, driveFileId);
                                     },
@@ -27858,7 +27990,7 @@
                         reconcileHefterSyncState();
                         return false;
                     }
-                    const { doc: docFn, setDoc: sd, deleteDoc: dd } = window.__firestoreModule || {};
+                    const { doc: docFn, setDoc: sd, deleteDoc: dd, collection: colFn, getDocs: gd } = window.__firestoreModule || {};
                     if (!docFn || !sd || !dd) {
                         reconcileHefterSyncState();
                         return false;
@@ -27871,6 +28003,14 @@
 
                     try {
                         if (pendingOp?.op === 'delete') {
+                            if (kind !== 'folder' && colFn && gd) {
+                                try {
+                                    const pSnap = await gd(colFn(db, 'users', uid, 'notebooks', docId, 'pages'));
+                                    for (let i = 0; i < pSnap.docs.length; i += 8) {
+                                        await Promise.all(pSnap.docs.slice(i, i + 8).map((pd) => dd(pd.ref).catch(() => {})));
+                                    }
+                                } catch (_) {}
+                            }
                             await dd(refDoc);
                             hefterPendingCloudOps.delete(opKey);
                             await persistHefterPendingOpsLocal(uid);
@@ -27889,12 +28029,28 @@
                             return true;
                         }
 
-                        const payload = kind === 'folder'
-                            ? sanitizeFirestoreValue(sourceItem)
-                            : serializeNotebookForCloud(sourceItem);
+                        if (kind === 'folder') {
+                            const payload = sanitizeFirestoreValue(sourceItem);
+                            if (!payload) return false;
+                            await sd(refDoc, payload);
+                        } else {
+                            const clean = normalizeNotebookForLocal(sourceItem);
+                            if (!clean) return false;
+                            const { headerDoc, pageDocs } = splitNotebookForCloud(clean);
+                            await sd(refDoc, sanitizeFirestoreValue(headerDoc));
+                            if (colFn) {
+                                for (let i = 0; i < pageDocs.length; i += 8) {
+                                    const chunk = pageDocs.slice(i, i + 8);
+                                    await Promise.all(chunk.map((pg) => sd(docFn(db, 'users', uid, 'notebooks', docId, 'pages', pg.id), sanitizeFirestoreValue(pg))));
+                                }
+                                const delIds = Array.isArray(clean.deletedPageIds) ? clean.deletedPageIds : [];
+                                for (let i = 0; i < delIds.length; i += 8) {
+                                    const chunk = delIds.slice(i, i + 8);
+                                    await Promise.all(chunk.map((pid) => dd(docFn(db, 'users', uid, 'notebooks', docId, 'pages', pid)).catch(() => {})));
+                                }
+                            }
+                        }
 
-                        if (!payload) return false;
-                        await sd(refDoc, payload);
                         hefterPendingCloudOps.delete(opKey);
                         await persistHefterPendingOpsLocal(uid);
                         reconcileHefterSyncState();
@@ -28074,11 +28230,12 @@
                         hydrateDriveScansForAllNotebooks().catch(() => {});
                     } catch (_) {}
 
-                    const { onSnapshot: onSnap, collection: col } = window.__firestoreModule || {};
+                    const { onSnapshot: onSnap, collection: col, getDocs: gd } = window.__firestoreModule || {};
                     if (!onSnap || !col || !auth?.currentUser || auth.currentUser.uid !== uid || firestoreQueueBroken) return;
 
                     safeUnsubscribe(unsubscribeHefterFolders);
                     safeUnsubscribe(unsubscribeHefterNotebooks);
+                    let hefterNotebooksSnapSeq = 0;
 
                     try {
                         unsubscribeHefterFolders = onSnap(
@@ -28107,23 +28264,42 @@
 
                         unsubscribeHefterNotebooks = onSnap(
                             col(db, 'users', uid, 'notebooks'),
-                            (snap) => {
+                            async (snap) => {
+                                const seq = ++hefterNotebooksSnapSeq;
                                 const localById = new Map((hefterNotebooks.value || []).map((n) => [n.id, n]));
                                 const seenRemoteIds = new Set();
-                                snap.forEach((d) => {
+
+                                for (const d of snap.docs) {
                                     seenRemoteIds.add(d.id);
-                                    const remote = normalizeNotebookForLocal({ ...d.data(), id: d.id });
-                                    if (!remote) return;
+                                    const rawRemote = { ...d.data(), id: d.id };
                                     const pending = hefterPendingCloudOps.get(`notebook:${d.id}`);
-                                    if (pending?.op === 'delete' && (pending.updatedAt || 0) >= (remote.updatedAt || 0)) {
-                                        return;
+                                    if (pending?.op === 'delete' && (pending.updatedAt || 0) >= (Number(rawRemote.updatedAt) || 0)) {
+                                        continue;
                                     }
                                     const localDoc = localById.get(d.id);
+                                    let hydratedRemote = rawRemote;
+                                    if (rawRemote.schemaVersion === 2 || (Array.isArray(rawRemote.pageOrder) && !Array.isArray(rawRemote.pages))) {
+                                        let remotePages = localDoc?.pages || [];
+                                        const needsSubFetch = gd && (!localDoc || (Number(rawRemote.updatedAt) || 0) > (Number(localDoc.updatedAt) || 0) || !(localDoc.pages?.length));
+                                        if (needsSubFetch) {
+                                            try {
+                                                const pagesSnap = await gd(col(db, 'users', uid, 'notebooks', d.id, 'pages'));
+                                                if (pagesSnap && !pagesSnap.empty) {
+                                                    remotePages = pagesSnap.docs.map((pd) => ({ ...pd.data(), id: pd.id }));
+                                                }
+                                            } catch (_) {}
+                                        }
+                                        hydratedRemote = assembleNotebookFromCloud(rawRemote, remotePages);
+                                    }
+                                    const remote = normalizeNotebookForLocal(hydratedRemote);
+                                    if (!remote) continue;
                                     const merged = normalizeNotebookForLocal(mergeNotebookDocs(localDoc, remote));
                                     if (merged) {
                                         localById.set(d.id, merged);
                                     }
-                                });
+                                }
+
+                                if (seq !== hefterNotebooksSnapSeq) return;
 
                                 if (!snap.metadata?.fromCache) {
                                     for (const [id] of Array.from(localById.entries())) {
@@ -28189,6 +28365,11 @@
                     reconcileHefterSyncState();
                     driveFlushPromise = null;
                     driveNextRetryAllowedAt = 0;
+                    for (const u of Object.values(hefterScanUrlCache.value || {})) {
+                        if (typeof u === 'string' && u.startsWith('blob:')) {
+                            try { URL.revokeObjectURL(u); } catch (_) {}
+                        }
+                    }
                     hefterScanUrlCache.value = {};
                     appWorkspace.value = 'planner';
                     hefterAdminPreviewActive.value = false;
@@ -29122,17 +29303,14 @@
                     }
 
                     if (assetsToDelete.length > 0) {
-                        const nextCache = { ...hefterScanUrlCache.value };
                         for (const item of assetsToDelete) {
-                            delete nextCache[item.assetId];
-                            hefterLocalStore.setJson(`hefter_asset:${item.assetId}`, null).catch(() => {});
+                            deleteHefterAssetLocal(item.assetId);
                             enqueueDriveOp(uid, {
                                 op: 'delete',
                                 assetId: item.assetId,
                                 driveFileId: item.driveFileId || ''
                             });
                         }
-                        hefterScanUrlCache.value = nextCache;
                         flushPendingDriveOps(uid).catch(() => {});
                     }
                     showToast('Blatt endgültig gelöscht');
@@ -29225,6 +29403,10 @@
                         filter: 'contrast',
                         rotation: 0,
                         trimPercent: 0,
+                        perspectiveEnabled: false,
+                        perspectiveEditOpen: false,
+                        normalizeLight: true,
+                        corners: getDefaultScanCorners(),
                         rawDataUrl: '',
                         previewUrl: '',
                         processing: false
@@ -29358,11 +29540,56 @@
                         const imgW = decoded.width;
                         const imgH = decoded.height;
                         const rot = ((Number(worksheetScanForm.value.rotation) || 0) % 360 + 360) % 360;
-                        const trimFrac = Math.max(0, Math.min(0.2, (Number(worksheetScanForm.value.trimPercent) || 0) / 100));
-                        const sx = Math.round(imgW * trimFrac);
-                        const sy = Math.round(imgH * trimFrac);
-                        const sw = Math.max(20, Math.round(imgW * (1 - 2 * trimFrac)));
-                        const sh = Math.max(20, Math.round(imgH * (1 - 2 * trimFrac)));
+                        const usePerspective = Boolean(worksheetScanForm.value.perspectiveEnabled);
+                        const corners = clampScanCorners(worksheetScanForm.value.corners || getDefaultScanCorners());
+
+                        let sourceDrawable = decoded.source;
+                        let sx = 0;
+                        let sy = 0;
+                        let sw = imgW;
+                        let sh = imgH;
+
+                        if (usePerspective) {
+                            const topW = Math.hypot((corners.tr.x - corners.tl.x) * imgW, (corners.tr.y - corners.tl.y) * imgH);
+                            const botW = Math.hypot((corners.br.x - corners.bl.x) * imgW, (corners.br.y - corners.bl.y) * imgH);
+                            const leftH = Math.hypot((corners.bl.x - corners.tl.x) * imgW, (corners.bl.y - corners.tl.y) * imgH);
+                            const rightH = Math.hypot((corners.br.x - corners.tr.x) * imgW, (corners.br.y - corners.tr.y) * imgH);
+                            const rawWarpW = Math.max(120, Math.round(Math.max(topW, botW)));
+                            const rawWarpH = Math.max(120, Math.round(Math.max(leftH, rightH)));
+                            const warpScale = Math.min(1, 1400 / Math.max(rawWarpW, rawWarpH));
+                            const warpW = Math.max(120, Math.round(rawWarpW * warpScale));
+                            const warpH = Math.max(120, Math.round(rawWarpH * warpScale));
+
+                            const srcCanvas = document.createElement('canvas');
+                            srcCanvas.width = imgW;
+                            srcCanvas.height = imgH;
+                            const srcCtx = srcCanvas.getContext('2d');
+                            if (!srcCtx) throw new Error('Canvas-Kontext nicht verfügbar.');
+                            srcCtx.drawImage(decoded.source, 0, 0, imgW, imgH);
+                            const srcImgData = srcCtx.getImageData(0, 0, imgW, imgH);
+                            const warpedPixels = warpImageDataPerspective(srcImgData.data, imgW, imgH, corners, warpW, warpH);
+
+                            const warpCanvas = document.createElement('canvas');
+                            warpCanvas.width = warpW;
+                            warpCanvas.height = warpH;
+                            const warpCtx = warpCanvas.getContext('2d');
+                            if (!warpCtx) throw new Error('Canvas-Kontext nicht verfügbar.');
+                            const outImgData = warpCtx.createImageData(warpW, warpH);
+                            outImgData.data.set(warpedPixels);
+                            warpCtx.putImageData(outImgData, 0, 0);
+
+                            sourceDrawable = warpCanvas;
+                            sx = 0;
+                            sy = 0;
+                            sw = warpW;
+                            sh = warpH;
+                        } else {
+                            const trimFrac = Math.max(0, Math.min(0.2, (Number(worksheetScanForm.value.trimPercent) || 0) / 100));
+                            sx = Math.round(imgW * trimFrac);
+                            sy = Math.round(imgH * trimFrac);
+                            sw = Math.max(20, Math.round(imgW * (1 - 2 * trimFrac)));
+                            sh = Math.max(20, Math.round(imgH * (1 - 2 * trimFrac)));
+                        }
 
                         const swapDims = rot === 90 || rot === 270;
                         const rotW = swapDims ? sh : sw;
@@ -29383,13 +29610,19 @@
                         ctx.rotate((rot * Math.PI) / 180);
                         const drawW = swapDims ? outH : outW;
                         const drawH = swapDims ? outW : outH;
-                        ctx.drawImage(decoded.source, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+                        ctx.drawImage(sourceDrawable, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
                         ctx.restore();
 
                         const filterMode = worksheetScanForm.value.filter || 'contrast';
-                        if (filterMode !== 'original') {
+                        const normalizeLight = Boolean(worksheetScanForm.value.normalizeLight);
+                        if (normalizeLight || filterMode !== 'original') {
                             const imageData = ctx.getImageData(0, 0, outW, outH);
-                            applyScanFilterToImageData(imageData.data, filterMode);
+                            if (normalizeLight) {
+                                normalizeScanIllumination(imageData.data, outW, outH);
+                            }
+                            if (filterMode !== 'original') {
+                                applyScanFilterToImageData(imageData.data, filterMode);
+                            }
                             ctx.putImageData(imageData, 0, 0);
                         }
 
@@ -29404,7 +29637,10 @@
                                 previewUrl: outUrl,
                                 filter: filterMode,
                                 rotation: rot,
-                                trimPercent: Number(worksheetScanForm.value.trimPercent) || 0
+                                trimPercent: Number(worksheetScanForm.value.trimPercent) || 0,
+                                perspectiveEnabled: usePerspective,
+                                normalizeLight,
+                                corners
                             };
                             worksheetScanQueue.value = nextQueue;
                         }
@@ -29419,13 +29655,17 @@
                 };
 
                 const pushRawScanToQueue = async (rawDataUrl) => {
+                    const defCorners = getDefaultScanCorners();
                     const entry = {
                         id: generateHefterId('qscn'),
                         rawDataUrl,
                         previewUrl: '',
                         filter: worksheetScanForm.value.filter || 'contrast',
                         rotation: 0,
-                        trimPercent: 0
+                        trimPercent: 0,
+                        perspectiveEnabled: false,
+                        normalizeLight: Boolean(worksheetScanForm.value.normalizeLight),
+                        corners: defCorners
                     };
                     const nextQueue = [...(worksheetScanQueue.value || []), entry];
                     worksheetScanQueue.value = nextQueue;
@@ -29433,6 +29673,9 @@
                     worksheetScanForm.value.rawDataUrl = rawDataUrl;
                     worksheetScanForm.value.rotation = 0;
                     worksheetScanForm.value.trimPercent = 0;
+                    worksheetScanForm.value.perspectiveEnabled = false;
+                    worksheetScanForm.value.perspectiveEditOpen = false;
+                    worksheetScanForm.value.corners = defCorners;
                     await processWorksheetScanPreview();
                     nextTick(refreshIcons);
                 };
@@ -29463,6 +29706,10 @@
                     worksheetScanForm.value.filter = item.filter || 'contrast';
                     worksheetScanForm.value.rotation = Number(item.rotation) || 0;
                     worksheetScanForm.value.trimPercent = Number(item.trimPercent) || 0;
+                    worksheetScanForm.value.perspectiveEnabled = Boolean(item.perspectiveEnabled);
+                    worksheetScanForm.value.perspectiveEditOpen = false;
+                    worksheetScanForm.value.normalizeLight = item.normalizeLight !== undefined ? Boolean(item.normalizeLight) : true;
+                    worksheetScanForm.value.corners = item.corners ? clampScanCorners(item.corners) : getDefaultScanCorners();
                     nextTick(refreshIcons);
                 };
 
@@ -29473,11 +29720,67 @@
                         worksheetActiveScanIdx.value = -1;
                         worksheetScanForm.value.rawDataUrl = '';
                         worksheetScanForm.value.previewUrl = '';
+                        worksheetScanForm.value.perspectiveEditOpen = false;
                     } else {
                         const nextIdx = Math.min(idx, next.length - 1);
                         selectQueuedScanItem(nextIdx);
                     }
                     nextTick(refreshIcons);
+                };
+
+                const toggleWorksheetPerspectiveEdit = async () => {
+                    if (!worksheetScanForm.value.rawDataUrl) return;
+                    if (worksheetScanForm.value.perspectiveEditOpen) {
+                        worksheetScanForm.value.perspectiveEditOpen = false;
+                        worksheetScanForm.value.perspectiveEnabled = true;
+                        await processWorksheetScanPreview();
+                    } else {
+                        if (!worksheetScanForm.value.corners) {
+                            worksheetScanForm.value.corners = getDefaultScanCorners();
+                        }
+                        worksheetScanForm.value.perspectiveEditOpen = true;
+                    }
+                    nextTick(refreshIcons);
+                };
+
+                const toggleWorksheetNormalizeLight = async () => {
+                    worksheetScanForm.value.normalizeLight = !worksheetScanForm.value.normalizeLight;
+                    await processWorksheetScanPreview();
+                };
+
+                const startDragWorksheetCorner = (cornerKey, e) => {
+                    if (!worksheetScanForm.value.corners?.[cornerKey] || !worksheetPerspectiveStage.value || !e) return;
+                    e.preventDefault();
+                    const stageEl = worksheetPerspectiveStage.value;
+                    const updateCornerFromEvent = (ev) => {
+                        const rect = stageEl.getBoundingClientRect();
+                        if (!rect.width || !rect.height) return;
+                        const nx = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+                        const ny = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+                        worksheetScanForm.value.corners = clampScanCorners({
+                            ...worksheetScanForm.value.corners,
+                            [cornerKey]: { x: nx, y: ny }
+                        });
+                    };
+                    updateCornerFromEvent(e);
+                    const onMove = (ev) => updateCornerFromEvent(ev);
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                        window.removeEventListener('pointercancel', onUp);
+                        const qIdx = worksheetActiveScanIdx.value;
+                        if (qIdx >= 0 && worksheetScanQueue.value[qIdx]) {
+                            const nextQueue = [...worksheetScanQueue.value];
+                            nextQueue[qIdx] = {
+                                ...nextQueue[qIdx],
+                                corners: worksheetScanForm.value.corners
+                            };
+                            worksheetScanQueue.value = nextQueue;
+                        }
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                    window.addEventListener('pointercancel', onUp);
                 };
 
                 const handleWorksheetScanFileObject = async (file) => {
@@ -29537,16 +29840,10 @@
 
                     stopWorksheetCameraStream();
                     const savedAssets = [];
-                    const cachePatch = {};
                     for (const item of itemsToSave) {
                         const dataUrl = item.previewUrl || item.rawDataUrl;
                         const assetId = generateHefterId('scn');
-                        await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
-                            assetId,
-                            dataUrl,
-                            updatedAt: Date.now()
-                        });
-                        cachePatch[assetId] = dataUrl;
+                        await saveHefterAssetLocal(assetId, dataUrl);
                         enqueueDriveOp(uid, {
                             op: 'upload',
                             assetId,
@@ -29558,7 +29855,6 @@
                             rotation: item.rotation || 0
                         });
                     }
-                    hefterScanUrlCache.value = { ...hefterScanUrlCache.value, ...cachePatch };
 
                     if (worksheetScanForm.value.targetNotebookId && activeNotebook.value?.id === worksheetScanForm.value.targetNotebookId) {
                         pushHefterUndoSnapshot();
@@ -30005,21 +30301,39 @@
                     nextTick(refreshIcons);
                 };
 
-                const pushHefterUndoSnapshot = () => {
+                const pushHefterUndoSnapshot = (targetPage = null) => {
                     if (!activeNotebook.value) return;
-                    const snap = JSON.stringify(activeNotebook.value.pages || []);
-                    hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), snap];
+                    const cmd = targetPage?.id
+                        ? { kind: 'page', pageId: targetPage.id, before: snapshotPageState(targetPage), after: null }
+                        : { kind: 'structure', before: (activeNotebook.value.pages || []).map((p) => snapshotPageState(p)), after: null };
+                    hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), cmd];
                     hefterRedoStack.value = [];
                 };
 
                 const undoHefterAction = () => {
                     if (!activeNotebook.value || hefterUndoStack.value.length === 0) return;
                     triggerNativeHaptic('light');
-                    const currSnap = JSON.stringify(activeNotebook.value.pages || []);
-                    const prevSnap = hefterUndoStack.value[hefterUndoStack.value.length - 1];
+                    const cmd = hefterUndoStack.value[hefterUndoStack.value.length - 1];
                     hefterUndoStack.value = hefterUndoStack.value.slice(0, -1);
-                    hefterRedoStack.value = [...hefterRedoStack.value.slice(-34), currSnap];
-                    activeNotebook.value.pages = JSON.parse(prevSnap);
+                    let redoCmd = null;
+                    if (cmd?.kind === 'page') {
+                        const curPage = (activeNotebook.value.pages || []).find((p) => p.id === cmd.pageId);
+                        if (curPage) redoCmd = createPageDeltaCommand(cmd.pageId, cmd.before, snapshotPageState(curPage));
+                        applyDeltaCommand(activeNotebook.value, cmd, 'undo');
+                    } else if (cmd?.kind === 'structure') {
+                        redoCmd = createStructureDeltaCommand(cmd.before, activeNotebook.value.pages || []);
+                        applyDeltaCommand(activeNotebook.value, cmd, 'undo');
+                        const presentIds = new Set((activeNotebook.value.pages || []).map((p) => p.id));
+                        if (Array.isArray(activeNotebook.value.deletedPageIds)) {
+                            activeNotebook.value.deletedPageIds = activeNotebook.value.deletedPageIds.filter((id) => !presentIds.has(id));
+                        }
+                    } else if (typeof cmd === 'string') {
+                        redoCmd = JSON.stringify(activeNotebook.value.pages || []);
+                        activeNotebook.value.pages = JSON.parse(cmd);
+                    }
+                    if (redoCmd) {
+                        hefterRedoStack.value = [...hefterRedoStack.value.slice(-34), redoCmd];
+                    }
                     clearActiveHefterSelections();
                     commitNotebookChanges({ debounceMs: 2200 });
                     nextTick(refreshIcons);
@@ -30028,11 +30342,23 @@
                 const redoHefterAction = () => {
                     if (!activeNotebook.value || hefterRedoStack.value.length === 0) return;
                     triggerNativeHaptic('light');
-                    const currSnap = JSON.stringify(activeNotebook.value.pages || []);
-                    const nextSnap = hefterRedoStack.value[hefterRedoStack.value.length - 1];
+                    const cmd = hefterRedoStack.value[hefterRedoStack.value.length - 1];
                     hefterRedoStack.value = hefterRedoStack.value.slice(0, -1);
-                    hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), currSnap];
-                    activeNotebook.value.pages = JSON.parse(nextSnap);
+                    let undoCmd = null;
+                    if (cmd?.kind === 'page' || cmd?.kind === 'structure') {
+                        undoCmd = cmd;
+                        applyDeltaCommand(activeNotebook.value, cmd, 'redo');
+                        const presentIds = new Set((activeNotebook.value.pages || []).map((p) => p.id));
+                        if (Array.isArray(activeNotebook.value.deletedPageIds)) {
+                            activeNotebook.value.deletedPageIds = activeNotebook.value.deletedPageIds.filter((id) => !presentIds.has(id));
+                        }
+                    } else if (typeof cmd === 'string') {
+                        undoCmd = JSON.stringify(activeNotebook.value.pages || []);
+                        activeNotebook.value.pages = JSON.parse(cmd);
+                    }
+                    if (undoCmd) {
+                        hefterUndoStack.value = [...hefterUndoStack.value.slice(-34), undoCmd];
+                    }
                     clearActiveHefterSelections();
                     commitNotebookChanges({ debounceMs: 2200 });
                     nextTick(refreshIcons);
@@ -30042,7 +30368,7 @@
                     if (!activeNotebook.value || !page) return;
                     const validTpl = HEFTER_PAPER_TEMPLATES.some((t) => t.id === templateId) ? templateId : 'lined';
                     if (page.template === validTpl && !isPageAssetBackground(page)) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.template = validTpl;
                     if (isPageAssetBackground(page)) {
                         page.backgroundType = 'paper';
@@ -30060,7 +30386,7 @@
                     const uid = user.value?.uid || auth?.currentUser?.uid || '';
                     const prevAssetId = page.backgroundAssetId;
                     const prevDriveFileId = page.backgroundDriveFileId || '';
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.backgroundType = 'paper';
                     page.backgroundAssetId = null;
                     page.backgroundDriveFileId = null;
@@ -30071,10 +30397,7 @@
                     }
                     commitNotebookChanges({ touchPage: page, debounceMs: 1500 });
                     if (uid && prevAssetId && !isAssetStillReferencedElsewhere(prevAssetId)) {
-                        const nextCache = { ...hefterScanUrlCache.value };
-                        delete nextCache[prevAssetId];
-                        hefterScanUrlCache.value = nextCache;
-                        hefterLocalStore.setJson(`hefter_asset:${prevAssetId}`, null).catch(() => {});
+                        deleteHefterAssetLocal(prevAssetId);
                         enqueueDriveOp(uid, { op: 'delete', assetId: prevAssetId, driveFileId: prevDriveFileId });
                         flushPendingDriveOps(uid).catch(() => {});
                     }
@@ -30107,6 +30430,7 @@
                     const uid = user.value?.uid || auth?.currentUser?.uid || '';
                     const removed = pages.find((p) => p.id === pageId);
                     pushHefterUndoSnapshot();
+                    activeNotebook.value.deletedPageIds = Array.from(new Set([...(activeNotebook.value.deletedPageIds || []), pageId]));
                     activeNotebook.value.pages = pages
                         .filter((p) => p.id !== pageId)
                         .map((p, idx) => ({ ...p, pageIndex: idx }));
@@ -30123,13 +30447,10 @@
                             }
                         }
                         if (toDelete.length > 0) {
-                            const nextCache = { ...hefterScanUrlCache.value };
                             for (const item of toDelete) {
-                                delete nextCache[item.assetId];
-                                hefterLocalStore.setJson(`hefter_asset:${item.assetId}`, null).catch(() => {});
+                                deleteHefterAssetLocal(item.assetId);
                                 enqueueDriveOp(uid, { op: 'delete', assetId: item.assetId, driveFileId: item.driveFileId || '' });
                             }
-                            hefterScanUrlCache.value = nextCache;
                             flushPendingDriveOps(uid).catch(() => {});
                         }
                     }
@@ -30234,27 +30555,21 @@
                             bytes: form.bytes,
                             fileName: form.fileName || 'Dokument.pdf',
                             pageNumbers,
+                            outputFormat: 'blob',
                             onProgress: ({ current, total }) => {
                                 pdfImportForm.value.progressCurrent = current;
                                 pdfImportForm.value.progressTotal = total;
                             }
                         });
 
-                        const cachePatch = {};
                         for (const item of renderedPages) {
-                            await hefterLocalStore.setJson(`hefter_asset:${item.assetId}`, {
-                                assetId: item.assetId,
-                                dataUrl: item.dataUrl,
-                                updatedAt: Date.now()
-                            });
-                            cachePatch[item.assetId] = item.dataUrl;
+                            await saveHefterAssetLocal(item.assetId, item.blob || item.dataUrl);
                             enqueueDriveOp(uid, {
                                 op: 'upload',
                                 assetId: item.assetId,
                                 notebookId: form.targetNotebookId || ''
                             });
                         }
-                        hefterScanUrlCache.value = { ...hefterScanUrlCache.value, ...cachePatch };
 
                         if (form.targetNotebookId && activeNotebook.value?.id === form.targetNotebookId) {
                             pushHefterUndoSnapshot();
@@ -30399,16 +30714,9 @@
                         const prevDriveFileId = page.backgroundDriveFileId || '';
                         const newAssetId = generateHefterId(page.backgroundType === 'pdf' ? 'pdfp' : 'scn');
 
-                        await hefterLocalStore.setJson(`hefter_asset:${newAssetId}`, {
-                            assetId: newAssetId,
-                            dataUrl: rotated.dataUrl,
-                            updatedAt: Date.now()
-                        });
-                        const nextCache = { ...hefterScanUrlCache.value, [newAssetId]: rotated.dataUrl };
-                        delete nextCache[prevAssetId];
-                        hefterScanUrlCache.value = nextCache;
+                        await saveHefterAssetLocal(newAssetId, rotated.dataUrl);
 
-                        pushHefterUndoSnapshot();
+                        pushHefterUndoSnapshot(page);
                         const prevW = Number(page.width) || A4_PAGE_WIDTH;
                         const prevH = Number(page.height) || A4_PAGE_HEIGHT;
                         const nextLogicalW = A4_PAGE_WIDTH;
@@ -30420,7 +30728,7 @@
                         page.scanRotation = ((Number(page.scanRotation) || 0) + 90) % 360;
                         commitNotebookChanges({ touchPage: page, debounceMs: 1400 });
 
-                        hefterLocalStore.setJson(`hefter_asset:${prevAssetId}`, null).catch(() => {});
+                        deleteHefterAssetLocal(prevAssetId);
                         enqueueDriveOp(uid, { op: 'delete', assetId: prevAssetId, driveFileId: prevDriveFileId });
                         enqueueDriveOp(uid, { op: 'upload', assetId: newAssetId, notebookId: activeNotebook.value.id });
                         flushPendingDriveOps(uid).catch(() => {});
@@ -30444,6 +30752,26 @@
                     nextTick(refreshIcons);
                 };
 
+                const resolveAssetDataUrlForPdf = async (assetId, driveFileId = '') => {
+                    if (!assetId) return '';
+                    try {
+                        const rec = await hefterLocalStore.getAssetRecord(assetId);
+                        if (rec?.dataUrl && rec.dataUrl.startsWith('data:')) return rec.dataUrl;
+                        if (rec?.blob) return await blobToDataUrlAsync(rec.blob);
+                    } catch (_) {}
+                    const url = await ensureAssetUrlById(assetId, driveFileId || '');
+                    if (!url) return '';
+                    if (url.startsWith('data:')) return url;
+                    if (url.startsWith('blob:')) {
+                        try {
+                            const res = await fetch(url);
+                            const blob = await res.blob();
+                            return await blobToDataUrlAsync(blob);
+                        } catch (_) {}
+                    }
+                    return '';
+                };
+
                 const runHefterPdfExport = async () => {
                     if (!activeNotebook.value || hefterPdfExportForm.value.exporting) return;
                     hefterPdfExportForm.value.exporting = true;
@@ -30451,8 +30779,8 @@
                     hefterPdfExportForm.value.progressTotal = (activeNotebook.value.pages || []).length;
                     try {
                         const res = await exportNotebookToPdf(activeNotebook.value, {
-                            getAssetDataUrl: async (pg) => await ensureScanAssetLoaded(pg),
-                            getAssetUrlById: async (assetId, driveFileId) => await ensureAssetUrlById(assetId, driveFileId || ''),
+                            getAssetDataUrl: async (pg) => pg?.backgroundAssetId ? await resolveAssetDataUrlForPdf(pg.backgroundAssetId, pg.backgroundDriveFileId || '') : '',
+                            getAssetUrlById: async (assetId, driveFileId) => await resolveAssetDataUrlForPdf(assetId, driveFileId || ''),
                             includePaperPattern: Boolean(hefterPdfExportForm.value.includePaperPattern),
                             fileName: hefterPdfExportForm.value.fileName,
                             onProgress: ({ current, total }) => {
@@ -30516,12 +30844,7 @@
                     } catch (_) {}
 
                     const assetId = generateHefterId('img');
-                    await hefterLocalStore.setJson(`hefter_asset:${assetId}`, {
-                        assetId,
-                        dataUrl: rawDataUrl,
-                        updatedAt: Date.now()
-                    });
-                    setScanUrlInCache(assetId, rawDataUrl);
+                    await saveHefterAssetLocal(assetId, rawDataUrl);
                     enqueueDriveOp(uid, {
                         op: 'upload',
                         assetId,
@@ -30540,7 +30863,7 @@
                     const x = Math.max(16, Math.min(logicalW - w - 16, Math.round(opts.x !== undefined ? (opts.x - w / 2) : defaultX)));
                     const y = Math.max(16, Math.min(logicalH - h - 16, Math.round(opts.y !== undefined ? (opts.y - h / 2) : defaultY)));
 
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const newImg = {
                         id: generateHefterId('im'),
                         assetId,
@@ -30644,7 +30967,7 @@
                     if (!img || !e) return;
                     e.preventDefault();
                     hefterSelectedImageId.value = img.id;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const startY = e.clientY;
                     const origX = Number(img.x) || 80;
@@ -30674,7 +30997,7 @@
                 const startResizeInlineImage = (page, img, e) => {
                     if (!img || !e) return;
                     e.preventDefault();
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const origW = Math.max(80, Number(img.w) || 280);
                     const origH = Math.max(60, Number(img.h) || 200);
@@ -30705,7 +31028,7 @@
 
                 const rotateInlineImage90 = (page, img) => {
                     if (!page || !img) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     img.rotation = ((Number(img.rotation) || 0) + 90) % 360;
                     img.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 1600 });
@@ -30713,7 +31036,7 @@
 
                 const adjustInlineImageCrop = (page, img, edge, deltaPct = 4) => {
                     if (!page || !img || !['top', 'right', 'bottom', 'left'].includes(edge)) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const c = img.cropRect ? { ...img.cropRect } : { top: 0, right: 0, bottom: 0, left: 0 };
                     c[edge] = Math.max(0, Math.min(36, (Number(c[edge]) || 0) + deltaPct));
                     img.cropRect = c;
@@ -30723,7 +31046,7 @@
 
                 const resetInlineImageCrop = (page, img) => {
                     if (!page || !img) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     img.cropRect = { top: 0, right: 0, bottom: 0, left: 0 };
                     img.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 1600 });
@@ -30731,7 +31054,7 @@
 
                 const duplicateInlineImage = (page, img) => {
                     if (!page || !img) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                     const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
                     const copy = {
@@ -30749,7 +31072,7 @@
                 const deleteInlineImage = (page, imgId) => {
                     if (!page || !imgId || !activeNotebook.value) return;
                     const target = (page.images || []).find((im) => im.id === imgId);
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.images = (page.images || []).filter((im) => im.id !== imgId);
                     page.deletedImageIds = Array.from(new Set([...(page.deletedImageIds || []), imgId]));
                     if (hefterSelectedImageId.value === imgId) hefterSelectedImageId.value = '';
@@ -30758,13 +31081,89 @@
 
                     const uid = getActiveUid();
                     if (uid && target?.assetId && !isAssetStillReferencedElsewhere(target.assetId)) {
-                        const nextCache = { ...hefterScanUrlCache.value };
-                        delete nextCache[target.assetId];
-                        hefterScanUrlCache.value = nextCache;
-                        hefterLocalStore.setJson(`hefter_asset:${target.assetId}`, null).catch(() => {});
+                        deleteHefterAssetLocal(target.assetId);
                         enqueueDriveOp(uid, { op: 'delete', assetId: target.assetId, driveFileId: target.driveFileId || '' });
                         flushPendingDriveOps(uid).catch(() => {});
                     }
+                };
+
+                const getSortedPageEntities = (list) => {
+                    if (!Array.isArray(list)) return [];
+                    return [...list].sort((a, b) => (Number(a?.zIndex) || 0) - (Number(b?.zIndex) || 0));
+                };
+
+                const reorderPageEntityLayer = (page, listKey, itemId, direction = 'front') => {
+                    if (!page || !['images', 'stickers', 'textBoxes'].includes(listKey) || !itemId) return;
+                    pushHefterUndoSnapshot(page);
+                    page[listKey] = reorderEntityInPageList(page[listKey] || [], itemId, direction);
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1400 });
+                    nextTick(refreshIcons);
+                };
+
+                const startTransformLassoSelection = (page, mode, e) => {
+                    const sel = hefterLassoSelection.value;
+                    if (!page || !sel || sel.pageId !== page.id || !sel.bounds || !e) return;
+                    e.preventDefault();
+                    const pageEl = e.currentTarget?.closest?.('.hefter-paper-sheet') || document.querySelector(`[data-hefter-page-id="${page.id}"] .hefter-paper-sheet`);
+                    if (!pageEl) return;
+                    const bounds = sel.bounds;
+                    const centerX = bounds.x + bounds.w / 2;
+                    const centerY = bounds.y + bounds.h / 2;
+                    const initialSnapshot = captureLassoSelectionSnapshot(page, sel);
+                    if (!initialSnapshot) return;
+                    const startPt = getLogicalPagePoint(pageEl, page, e.clientX, e.clientY);
+                    const startDist = Math.max(16, Math.hypot(startPt.x - centerX, startPt.y - centerY));
+                    const startAngle = Math.atan2(startPt.y - centerY, startPt.x - centerX);
+                    let pushedUndo = false;
+                    let transformed = false;
+
+                    const onMove = (ev) => {
+                        const pt = getLogicalPagePoint(pageEl, page, ev.clientX, ev.clientY);
+                        if (!pushedUndo) {
+                            pushHefterUndoSnapshot(page);
+                            pushedUndo = true;
+                        }
+                        if (mode === 'scale') {
+                            const curDist = Math.max(8, Math.hypot(pt.x - centerX, pt.y - centerY));
+                            const factor = curDist / startDist;
+                            transformLassoSelectionOnPage(page, sel, {
+                                centerX,
+                                centerY,
+                                scaleX: factor,
+                                scaleY: factor,
+                                angleRad: 0,
+                                initialSnapshot
+                            });
+                        } else {
+                            const curAngle = Math.atan2(pt.y - centerY, pt.x - centerX);
+                            transformLassoSelectionOnPage(page, sel, {
+                                centerX,
+                                centerY,
+                                scaleX: 1,
+                                scaleY: 1,
+                                angleRad: curAngle - startAngle,
+                                initialSnapshot
+                            });
+                        }
+                        if (hefterLassoSelection.value) {
+                            hefterLassoSelection.value = {
+                                ...hefterLassoSelection.value,
+                                bounds: computeSelectionBounds(page, sel)
+                            };
+                        }
+                        transformed = true;
+                    };
+                    const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                        window.removeEventListener('pointercancel', onUp);
+                        if (transformed) {
+                            commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                        }
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                    window.addEventListener('pointercancel', onUp);
                 };
 
                 // ── ALLE GOODNOTES WERKZEUGE (Stift + Hold-to-Shape, Marker, Radierer, Lasso, Formen, Abdeckband, Sticker, Laser, Text) ──
@@ -30968,7 +31367,7 @@
                     const live = hefterLiveStroke.value;
                     hefterLiveStroke.value = null;
                     if (live && targetPage && live.points.length > 0) {
-                        pushHefterUndoSnapshot();
+                        pushHefterUndoSnapshot(targetPage);
                         const { pageId, ...strokeData } = live;
                         targetPage.strokes = [...(targetPage.strokes || []), { ...strokeData, updatedAt: Date.now() }];
                         commitNotebookChanges({ touchPage: targetPage, debounceMs: 2200 });
@@ -31224,7 +31623,7 @@
                             }
                             if (hitAny) {
                                 if (gestureState && !gestureState.pushedUndo) {
-                                    pushHefterUndoSnapshot();
+                                    pushHefterUndoSnapshot(page);
                                     gestureState.pushedUndo = true;
                                 }
                                 page.strokes = nextStrokes;
@@ -31240,7 +31639,7 @@
                             });
                             if (toRemove.length > 0) {
                                 if (gestureState && !gestureState.pushedUndo) {
-                                    pushHefterUndoSnapshot();
+                                    pushHefterUndoSnapshot(page);
                                     gestureState.pushedUndo = true;
                                 }
                                 const removeSet = new Set(toRemove.map((s) => s.id));
@@ -31255,7 +31654,7 @@
                         const shapesToRemove = page.shapes.filter((sh) => hitTestShape(sh, x, y, 16));
                         if (shapesToRemove.length > 0) {
                             if (gestureState && !gestureState.pushedUndo) {
-                                pushHefterUndoSnapshot();
+                                pushHefterUndoSnapshot(page);
                                 gestureState.pushedUndo = true;
                             }
                             const shRemoveSet = new Set(shapesToRemove.map((s) => s.id));
@@ -31285,7 +31684,7 @@
                     if (hefterActiveCustomElementId.value) {
                         const customEl = hefterCustomElements.value.find((c) => c.id === hefterActiveCustomElementId.value);
                         if (customEl && page) {
-                            pushHefterUndoSnapshot();
+                            pushHefterUndoSnapshot(page);
                             const now = Date.now();
                             const dx = Math.round(x - (customEl.bounds?.x || 0));
                             const dy = Math.round(y - (customEl.bounds?.y || 0));
@@ -31316,7 +31715,7 @@
                     const clampedX = Math.max(16, Math.min(logicalW - w - 16, Math.round(x - w / 2)));
                     const clampedY = Math.max(16, Math.min(logicalH - h - 16, Math.round(y - h / 2)));
 
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const stk = {
                         id: generateHefterId('stk'),
                         presetId: preset.id,
@@ -31339,7 +31738,7 @@
                     if (!stk || !e) return;
                     e.preventDefault();
                     hefterSelectedStickerId.value = stk.id;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const startY = e.clientY;
                     const origX = Number(stk.x) || 80;
@@ -31367,7 +31766,7 @@
                 const startResizeSticker = (page, stk, e) => {
                     if (!stk || !e) return;
                     e.preventDefault();
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const startY = e.clientY;
                     const origW = Math.max(80, Number(stk.w) || 180);
@@ -31400,7 +31799,7 @@
 
                 const duplicateSticker = (page, stk) => {
                     if (!page || !stk) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                     const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
                     const copy = {
@@ -31419,7 +31818,7 @@
 
                 const deleteSticker = (page, stkId) => {
                     if (!page || !stkId) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.stickers = (page.stickers || []).filter((s) => s.id !== stkId);
                     page.deletedStickerIds = Array.from(new Set([...(page.deletedStickerIds || []), stkId]));
                     if (hefterSelectedStickerId.value === stkId) hefterSelectedStickerId.value = '';
@@ -31436,7 +31835,7 @@
 
                 const deleteTape = (page, tapeId) => {
                     if (!page || !tapeId) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.tapes = (page.tapes || []).filter((t) => t.id !== tapeId);
                     page.deletedTapeIds = Array.from(new Set([...(page.deletedTapeIds || []), tapeId]));
                     if (hefterSelectedTapeId.value === tapeId) hefterSelectedTapeId.value = '';
@@ -31448,7 +31847,7 @@
                     if (!sel || !activeNotebook.value) return;
                     const page = (activeNotebook.value.pages || []).find((p) => p.id === sel.pageId);
                     if (!page) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const sSet = new Set(sel.strokeIds || []);
                     const shSet = new Set(sel.shapeIds || []);
                     const tbSet = new Set(sel.textBoxIds || []);
@@ -31482,7 +31881,7 @@
                     if (!sel || !activeNotebook.value) return;
                     const page = (activeNotebook.value.pages || []).find((p) => p.id === sel.pageId);
                     if (!page) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const now = Date.now();
                     const newStrokeIds = [];
                     const newShapeIds = [];
@@ -31551,7 +31950,7 @@
                     if (!sel || !activeNotebook.value) return;
                     const page = (activeNotebook.value.pages || []).find((p) => p.id === sel.pageId);
                     if (!page) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
 
                     if (sel.strokeIds?.length) {
                         const rm = new Set(sel.strokeIds);
@@ -31615,7 +32014,7 @@
 
                 const createTextBoxOnPage = (page, { x = 80, y = 80, lineSnap = true } = {}) => {
                     if (!page || !activeNotebook.value) return null;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                     const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
                     const tpl = page.template || activeNotebook.value.paperTemplate || 'lined';
@@ -31950,7 +32349,7 @@
                         const dy = Math.round(y - gesture.lastY);
                         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
                         if (!gesture.pushedUndo) {
-                            pushHefterUndoSnapshot();
+                            pushHefterUndoSnapshot(page);
                             gesture.pushedUndo = true;
                         }
                         translateLassoSelectionOnPage(page, hefterLassoSelection.value, dx, dy);
@@ -32015,7 +32414,7 @@
                         const liveSh = hefterLiveShape.value;
                         hefterLiveShape.value = null;
                         if (liveSh && page && liveSh.pageId === page.id && Math.hypot(liveSh.x2 - liveSh.x1, liveSh.y2 - liveSh.y1) >= 8) {
-                            pushHefterUndoSnapshot();
+                            pushHefterUndoSnapshot(page);
                             const { pageId, ...shapeData } = liveSh;
                             page.shapes = [...(page.shapes || []), { ...shapeData, updatedAt: Date.now() }];
                             commitNotebookChanges({ touchPage: page, debounceMs: 2000 });
@@ -32027,7 +32426,7 @@
                         const liveTp = hefterLiveTape.value;
                         hefterLiveTape.value = null;
                         if (liveTp && page && liveTp.pageId === page.id) {
-                            pushHefterUndoSnapshot();
+                            pushHefterUndoSnapshot(page);
                             const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                             const w = Math.max(80, Math.min(logicalW - liveTp.x - 12, liveTp.w));
                             const { pageId, startX, startY, ...tapeData } = liveTp;
@@ -32064,7 +32463,7 @@
                         hefterLiveShape.value = null;
                         hefterLiveStroke.value = null;
                         if (page) {
-                            pushHefterUndoSnapshot();
+                            pushHefterUndoSnapshot(page);
                             const { pageId, isHighlighter, ...shapeData } = sh;
                             if (isHighlighter) {
                                 const hStroke = {
@@ -32096,7 +32495,7 @@
                             if (scribble) {
                                 const hit = findStrokesHitByPolyline(page.strokes || [], live.points, 24);
                                 if (hit.length > 0) {
-                                    pushHefterUndoSnapshot();
+                                    pushHefterUndoSnapshot(page);
                                     const hitSet = new Set(hit.map((s) => s.id));
                                     page.strokes = (page.strokes || []).filter((s) => !hitSet.has(s.id));
                                     page.deletedStrokeIds = Array.from(new Set([...(page.deletedStrokeIds || []), ...hitSet]));
@@ -32105,7 +32504,7 @@
                                 }
                             }
                         }
-                        pushHefterUndoSnapshot();
+                        pushHefterUndoSnapshot(page);
                         const { pageId, ...strokeData } = live;
                         const committedStroke = {
                             ...strokeData,
@@ -32189,7 +32588,7 @@
                 const startDragTextBox = (page, tb, e) => {
                     if (!tb || !e) return;
                     e.preventDefault();
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const startY = e.clientY;
                     const origX = Number(tb.x) || 80;
@@ -32238,7 +32637,7 @@
 
                 const toggleTextBoxLineSnap = (page, tb) => {
                     if (!page || !tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.lineSnap = !tb.lineSnap;
                     const tpl = page.template || activeNotebook.value?.paperTemplate || 'lined';
                     const bgType = page.backgroundType || 'paper';
@@ -32269,7 +32668,7 @@
                     if (!tb) return;
                     const nextFont = normalizeTextBoxFontFamily(fontId);
                     if (tb.fontFamily === nextFont) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.fontFamily = nextFont;
                     hefterTextFontFamily.value = nextFont;
                     tb.updatedAt = Date.now();
@@ -32288,7 +32687,7 @@
                     if (!tb) return;
                     const clean = HEFTER_PEN_COLORS.some((c) => c.id === colorId) ? colorId : 'ink';
                     if (tb.colorId === clean) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.colorId = clean;
                     tb.color = '';
                     tb.updatedAt = Date.now();
@@ -32297,7 +32696,7 @@
 
                 const duplicateTextBox = (page, tb) => {
                     if (!page || !tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                     const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
                     const copy = {
@@ -32318,7 +32717,7 @@
                 const startResizeTextBox = (page, tb, e) => {
                     if (!tb || !e) return;
                     e.preventDefault();
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     const startX = e.clientX;
                     const origW = Number(tb.w) || 340;
                     const logicalW = Number(page?.width) || A4_PAGE_WIDTH;
@@ -32344,7 +32743,7 @@
 
                 const toggleTextBoxChecklist = (page, tb) => {
                     if (!tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     if (tb.kind === 'checklist') {
                         tb.text = (tb.items || []).map((i) => String(i.text || '')).join('\n');
                         tb.kind = 'text';
@@ -32363,7 +32762,7 @@
 
                 const stepTextBoxFontSize = (page, tb, delta) => {
                     if (!tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.fontSize = Math.max(14, Math.min(48, (Number(tb.fontSize) || 22) + Number(delta || 0)));
                     tb.updatedAt = Date.now();
                     syncTextBoxDomHeight(tb);
@@ -32372,7 +32771,7 @@
 
                 const toggleTextBoxBold = (page, tb) => {
                     if (!tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.bold = !tb.bold;
                     tb.updatedAt = Date.now();
                     syncTextBoxDomHeight(tb);
@@ -32381,7 +32780,7 @@
 
                 const toggleTextBoxItalic = (page, tb) => {
                     if (!tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.italic = !tb.italic;
                     tb.updatedAt = Date.now();
                     syncTextBoxDomHeight(tb);
@@ -32390,7 +32789,7 @@
 
                 const deleteTextBox = (page, tbId) => {
                     if (!page || !tbId) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     page.textBoxes = (page.textBoxes || []).filter((t) => t.id !== tbId);
                     page.deletedTextBoxIds = Array.from(new Set([...(page.deletedTextBoxIds || []), tbId]));
                     if (hefterSelectedTextBoxId.value === tbId) hefterSelectedTextBoxId.value = '';
@@ -32407,7 +32806,7 @@
                 const toggleChecklistRow = (page, tb, iIdx) => {
                     if (!tb || !Array.isArray(tb.items) || !tb.items[iIdx]) return;
                     triggerNativeHaptic('light');
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.items[iIdx].done = !tb.items[iIdx].done;
                     tb.updatedAt = Date.now();
                     commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
@@ -32422,7 +32821,7 @@
 
                 const removeChecklistRow = (page, tb, iIdx) => {
                     if (!tb || !Array.isArray(tb.items)) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     tb.items.splice(iIdx, 1);
                     if (tb.items.length === 0) {
                         tb.items.push({ id: generateHefterId('chk'), text: '', done: false });
@@ -32433,7 +32832,7 @@
 
                 const addChecklistRow = (page, tb) => {
                     if (!tb) return;
-                    pushHefterUndoSnapshot();
+                    pushHefterUndoSnapshot(page);
                     if (!Array.isArray(tb.items)) tb.items = [];
                     tb.items.push({ id: generateHefterId('chk'), text: '', done: false });
                     tb.updatedAt = Date.now();
@@ -32620,8 +33019,16 @@
                         nextTick(() => {
                             const el = hefterScrollViewport.value;
                             if (el) {
-                                el.scrollLeft = nextSL;
-                                el.scrollTop = nextST;
+                                const maxScrollLeft = Math.max(0, (el.scrollWidth || 0) - (el.clientWidth || 0));
+                                const maxScrollTop = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
+                                const bounded = reconcilePinchScrollBounds({
+                                    nextScrollLeft: nextSL,
+                                    nextScrollTop: nextST,
+                                    maxScrollLeft,
+                                    maxScrollTop
+                                });
+                                el.scrollLeft = bounded.scrollLeft;
+                                el.scrollTop = bounded.scrollTop;
                             }
                         });
                     } else {
@@ -33103,8 +33510,8 @@
                     isMoveNotebookModalOpen, moveNotebookForm, hefterFoldersForMoveSubject, openMoveNotebookModal, saveMoveNotebookModal,
                     isWorksheetScanModalOpen, worksheetCameraInput, worksheetGalleryInput, worksheetVideoEl, worksheetCameraActive, worksheetCameraFacing, worksheetCameraError,
                     worksheetScanQueue, worksheetActiveScanIdx, startWorksheetCameraStream, stopWorksheetCameraStream, toggleWorksheetCameraFacing, captureWorksheetCameraFrame,
-                    selectQueuedScanItem, removeQueuedScanItem, worksheetScanForm, hefterFoldersForScanSubject, hefterScanUrlCache,
-                    openWorksheetScanModal, handleWorksheetScanFileSelected, setWorksheetScanFilter, rotateWorksheetScanPreview, cycleWorksheetScanTrim, commitWorksheetScanModal,
+                    selectQueuedScanItem, removeQueuedScanItem, worksheetScanForm, worksheetPerspectiveStage, hefterFoldersForScanSubject, hefterScanUrlCache,
+                    openWorksheetScanModal, handleWorksheetScanFileSelected, setWorksheetScanFilter, rotateWorksheetScanPreview, cycleWorksheetScanTrim, toggleWorksheetPerspectiveEdit, toggleWorksheetNormalizeLight, startDragWorksheetCorner, commitWorksheetScanModal,
                     isPdfImportModalOpen, hefterPdfFileInput, pdfImportForm, hefterFoldersForPdfSubject, resolvedPdfImportPages,
                     openPdfImportModal, handlePdfImportFileSelected, onPdfModalDrop, onHefterShelfDrop, commitPdfImportModal,
                     isHefterPageManagerOpen, openHefterPageManager, moveActiveNotebookPage, insertNotePageAfterInNotebook, rotateNotebookPage,
@@ -33125,6 +33532,7 @@
                     hefterSelectedImageId, hefterImageCropActiveId, hefterInlineImageInput, hefterInlineCameraInput,
                     triggerInsertInlineImage, handleInlineImageFileSelected, getInlineImageStyle, startDragInlineImage, startResizeInlineImage,
                     rotateInlineImage90, adjustInlineImageCrop, resetInlineImageCrop, duplicateInlineImage, deleteInlineImage,
+                    getSortedPageEntities, reorderPageEntityLayer, startTransformLassoSelection,
                     hefterSelectedStickerId, startDragSticker, startResizeSticker, onStickerTextChanged, duplicateSticker, deleteSticker,
                     hefterSelectedTapeId, toggleTapeReveal, deleteTape,
                     recolorLassoSelection, duplicateLassoSelection, deleteLassoSelection, placeStickerAtPoint,

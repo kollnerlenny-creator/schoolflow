@@ -9,6 +9,7 @@ import {
     isLeftEdgeSwipeZone,
     evaluateHorizontalActionSwipe,
     extractCustomElementFromLasso,
+    reconcilePinchScrollBounds,
 } from '../src/hefter-gestures.js';
 
 test('Multi-Touch Arbiter startet Stift/Maus sofort, verzögert Touch 60ms und bricht bei 2. Finger ab', () => {
@@ -164,4 +165,25 @@ test('searchAndFilterHefterNotebooks inkludiert Unterordner bei Ordnerauswahl un
         bounds: { x: 100, y: 200, w: 100, h: 40 },
     });
     assert.equal(elItalic.textBoxes[0].italic, true);
+});
+
+test('reconcilePinchScrollBounds klemmt Scroll-Positionen sauber auf 0..maxScroll', () => {
+    assert.deepEqual(
+        reconcilePinchScrollBounds({
+            nextScrollLeft: -45.2,
+            nextScrollTop: 1230.6,
+            maxScrollLeft: 400,
+            maxScrollTop: 900,
+        }),
+        { scrollLeft: 0, scrollTop: 900 }
+    );
+    assert.deepEqual(
+        reconcilePinchScrollBounds({
+            nextScrollLeft: 149.6,
+            nextScrollTop: 312.4,
+            maxScrollLeft: 500,
+            maxScrollTop: 800,
+        }),
+        { scrollLeft: 150, scrollTop: 312 }
+    );
 });
