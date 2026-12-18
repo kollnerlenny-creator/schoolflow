@@ -359,9 +359,6 @@
             :root {
                 --nav-bar-height: env(safe-area-inset-bottom, 0px);
             }
-            body {
-                padding-bottom: env(safe-area-inset-bottom, 0px);
-            }
         }
 
         :root {
@@ -400,18 +397,26 @@
             background-repeat: no-repeat !important;
             color: #26231e !important;
             min-height: 100vh;
+            padding-bottom: 0 !important;
             overflow-x: hidden !important;
             overflow-x: clip !important;
             overscroll-behavior-y: contain;
             -webkit-tap-highlight-color: transparent;
             font-family: var(--font-body);
         }
+        .schooly-main-content {
+            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+        }
+        .schooly-main-content.is-hefter-notebook {
+            padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+        }
         @media (min-width: 768px) {
             html {
                 scrollbar-gutter: stable;
             }
-            body {
-                padding-bottom: 2.5rem !important;
+            .schooly-main-content,
+            .schooly-main-content.is-hefter-notebook {
+                padding-bottom: 2.5rem;
             }
         }
         html.dark body {
@@ -4351,9 +4356,120 @@
                 inset 18px 0 32px -20px rgba(0, 0, 0, 0.65),
                 0 18px 40px -14px rgba(0, 0, 0, 0.65);
         }
+        /* === Schooly Maskottchen (freigestellt & transparent, nur In-App UI, niemals APK/Launcher-Icon) === */
+        .schooly-mascot-tile {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .schooly-mascot-tile.is-interactive:hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+        .schooly-mascot-tile.is-interactive:active {
+            transform: scale(0.95);
+        }
+        .schooly-mascot-img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            object-position: center;
+            filter: drop-shadow(0 6px 12px rgba(24, 21, 16, 0.16));
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+        html.dim .schooly-mascot-img,
+        html.dark .schooly-mascot-img {
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
+        }
+        .schooly-mascot-hero-btn {
+            position: relative;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 6.5rem;
+            height: 6.5rem;
+            padding: 0.15rem;
+            border-radius: 1.5rem;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @media (min-width: 768px) {
+            .schooly-mascot-hero-btn {
+                display: inline-flex;
+            }
+        }
+        @media (min-width: 1280px) {
+            .schooly-mascot-hero-btn {
+                width: 7.75rem;
+                height: 7.75rem;
+            }
+        }
+        .schooly-mascot-hero-btn:hover {
+            transform: translateY(-3px) scale(1.06);
+        }
+        .schooly-mascot-hero-btn:active {
+            transform: scale(0.92);
+        }
+        .schooly-mascot-hero-btn.is-popping {
+            animation: schoolyMascotPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes schoolyMascotPop {
+            0% { transform: scale(0.86) rotate(-4deg); }
+            55% { transform: scale(1.1) rotate(2deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .schooly-mascot-pending {
+            width: 5.25rem;
+            height: 5.25rem;
+            flex-shrink: 0;
+            margin-top: -0.35rem;
+            margin-bottom: -0.35rem;
+        }
+        @media (min-width: 640px) {
+            .schooly-mascot-pending {
+                width: 6rem;
+                height: 6rem;
+            }
+        }
+        .schooly-mascot-today {
+            width: 4rem;
+            height: 4rem;
+            flex-shrink: 0;
+        }
+        @media (min-width: 640px) {
+            .schooly-mascot-today {
+                width: 5rem;
+                height: 5rem;
+            }
+        }
+        .schooly-mascot-avatar-tile {
+            padding: 0.375rem;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .schooly-mascot-tile,
+            .schooly-mascot-hero-btn {
+                transition: none !important;
+                animation: none !important;
+            }
+            .schooly-mascot-tile.is-interactive:hover,
+            .schooly-mascot-hero-btn:hover {
+                transform: none !important;
+            }
+        }
 </style>
 </head>
-<body class="font-sans overflow-x-hidden antialiased pb-44 text-[#1f1b16]">
+<body class="font-sans overflow-x-hidden antialiased text-[#1f1b16]">
     <script>document.documentElement.classList.add('splash-pending');</script>
     <!-- SCHOOLY A2 BUBBLE-STAPEL LAUNCH SCREEN -->
     <div id="splash" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-[#f7f3eb]">
@@ -4502,7 +4618,10 @@
         <div v-else-if="user && !isAdmin && isOnboarding" class="min-h-screen flex items-center justify-center p-5 font-sans relative overflow-hidden">
             <div class="w-full max-w-md space-y-8 animate-fade-in relative z-10">
                 <div class="text-center space-y-4">
-                    <div class="w-24 h-24 hero-block mx-auto flex items-center justify-center shadow-2xl relative">
+                    <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile mx-auto">
+                        <img :src="MASCOT_POSES.pencil" alt="Schooly Maskottchen" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                    </div>
+                    <div v-else class="w-24 h-24 hero-block mx-auto flex items-center justify-center shadow-2xl relative">
                         <i data-lucide="sparkles" class="w-12 h-12 text-white"></i>
                     </div>
                     <h1 class="text-3xl font-black text-[#1e1b16]">Fast geschafft!</h1>
@@ -5313,8 +5432,8 @@
 
             <div :class="appWorkspace === 'planner' && !isAdmin ? 'md:pl-[170px] lg:pl-[192px] xl:pl-[208px] md:pr-8 xl:pr-10' : (activeNotebook ? 'md:px-4' : 'md:px-6 lg:px-10')">
                 <!-- MAIN INHALT -->
-                <main class="min-h-[60vh] transition-transform duration-150 ease-out"
-                      :class="appWorkspace === 'hefter' && activeNotebook ? 'pb-28' : 'pb-36 md:pb-14'"
+                <main class="schooly-main-content min-h-[60vh] transition-transform duration-150 ease-out"
+                      :class="{ 'is-hefter-notebook': appWorkspace === 'hefter' && activeNotebook }"
                       :style="mainTabSwipeOffset ? { transform: `translate3d(${mainTabSwipeOffset}px, 0, 0)`, transition: 'none' } : {}"
                       @touchstart="handleMainTabTouchStart"
                       @touchmove="handleMainTabTouchMove"
@@ -5367,42 +5486,54 @@
                         <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
                             <div class="schooly-avg-card schooly-hero-card rounded-[1.5rem] sm:rounded-[2rem] w-full relative overflow-hidden">
                                 <div class="schooly-hero-grid relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center">
-                                    <!-- Links: Klasse, Begrüßung & integrierter Halbjahr-Wechsler -->
-                                    <div class="lg:col-span-7 flex flex-col justify-between gap-3 sm:gap-5 min-w-0">
-                                        <div class="space-y-1">
-                                            <p class="schooly-avg-meta text-xs font-medium tracking-wide opacity-80">
-                                                Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
-                                            </p>
-                                            <h2 class="schooly-avg-score schooly-hero-title text-2xl sm:text-4xl font-bold font-['Epilogue'] tracking-tight">
-                                                {{ welcomeMessage }}
-                                            </h2>
+                                    <!-- Links: Klasse, Begrüßung, Halbjahr-Wechsler & interaktives Maskottchen (Tablet/Laptop) -->
+                                    <div class="lg:col-span-7 flex items-center justify-between gap-4 min-w-0">
+                                        <div class="flex flex-col justify-between gap-3 sm:gap-5 min-w-0 flex-1">
+                                            <div class="space-y-1">
+                                                <p class="schooly-avg-meta text-xs font-medium tracking-wide opacity-80">
+                                                    Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
+                                                </p>
+                                                <h2 class="schooly-avg-score schooly-hero-title text-2xl sm:text-4xl font-bold font-['Epilogue'] tracking-tight">
+                                                    {{ welcomeMessage }}
+                                                </h2>
+                                            </div>
+
+                                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                                <!-- Integrierter Halbjahr-Wechsler -->
+                                                <nav aria-label="Halbjahr auswählen"
+                                                     class="schooly-hero-hy-track p-1 flex relative z-10 w-full max-w-xs sm:max-w-[300px] rounded-full select-none">
+                                                    <div class="schooly-hero-hy-thumb absolute top-1 bottom-1 rounded-full pointer-events-none"
+                                                         :style="{
+                                                             width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`,
+                                                             left: '4px',
+                                                             transform: `translate3d(${Math.max(0, (halfYears || []).indexOf(selectedHalfYear)) * 100}%, 0, 0)`
+                                                         }"></div>
+                                                    <button v-for="s in halfYears" :key="s" type="button"
+                                                            @click.stop="setHalfYear(s)"
+                                                            @keydown.stop
+                                                            :class="selectedHalfYear === s ? 'is-active' : ''"
+                                                            class="schooly-hero-hy-btn flex-1 py-1.5 sm:py-2 text-xs sm:text-[13px] tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer rounded-full active:scale-95 whitespace-nowrap">
+                                                        {{ s }}
+                                                    </button>
+                                                </nav>
+                                                <button type="button"
+                                                        @click.stop="toggleDashboardCompactMode"
+                                                        :title="dashboardCompactMode ? 'Detailansicht zeigen' : 'Kompakt-Dashboard aktivieren'"
+                                                        class="schooly-avg-subchip hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap">
+                                                    <span>{{ dashboardCompactMode ? 'Kompakt' : 'Details' }}</span>
+                                                </button>
+                                            </div>
                                         </div>
 
-                                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                                            <!-- Integrierter Halbjahr-Wechsler -->
-                                            <nav aria-label="Halbjahr auswählen"
-                                                 class="schooly-hero-hy-track p-1 flex relative z-10 w-full max-w-xs sm:max-w-[300px] rounded-full select-none">
-                                                <div class="schooly-hero-hy-thumb absolute top-1 bottom-1 rounded-full pointer-events-none"
-                                                     :style="{
-                                                         width: `calc((100% - 8px) / ${(halfYears?.length || 1)})`,
-                                                         left: '4px',
-                                                         transform: `translate3d(${Math.max(0, (halfYears || []).indexOf(selectedHalfYear)) * 100}%, 0, 0)`
-                                                     }"></div>
-                                                <button v-for="s in halfYears" :key="s" type="button"
-                                                        @click.stop="setHalfYear(s)"
-                                                        @keydown.stop
-                                                        :class="selectedHalfYear === s ? 'is-active' : ''"
-                                                        class="schooly-hero-hy-btn flex-1 py-1.5 sm:py-2 text-xs sm:text-[13px] tracking-wide text-center relative z-10 transition-colors duration-300 cursor-pointer rounded-full active:scale-95 whitespace-nowrap">
-                                                    {{ s }}
-                                                </button>
-                                            </nav>
-                                            <button type="button"
-                                                    @click.stop="toggleDashboardCompactMode"
-                                                    :title="dashboardCompactMode ? 'Detailansicht zeigen' : 'Kompakt-Dashboard aktivieren'"
-                                                    class="schooly-avg-subchip hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium cursor-pointer active:scale-95 transition-all shrink-0 whitespace-nowrap">
-                                                <span>{{ dashboardCompactMode ? 'Kompakt' : 'Details' }}</span>
-                                            </button>
-                                        </div>
+                                        <button v-if="showMascot"
+                                                type="button"
+                                                @click.stop="cycleHeroMascotPose"
+                                                aria-label="Maskottchen wechseln"
+                                                title="Tippen zum Maskottchen wechseln"
+                                                class="schooly-mascot-hero-btn"
+                                                :class="{ 'is-popping': isHeroMascotPopping }">
+                                            <img :src="MASCOT_POSES[heroMascotPose] || MASCOT_POSES.pencil" alt="Schooly Maskottchen" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                        </button>
                                     </div>
 
                                     <!-- Rechts: Prominenter Notendurchschnitt (ruhig, schlank auf Mobile & klar gesetzt) -->
@@ -5635,8 +5766,11 @@
                                             </span>
                                         </button>
                                     </div>
-                                    <div v-else class="schooly-dash-subpanel px-4 py-3.5 flex items-center justify-between gap-3">
+                                    <div v-else class="schooly-dash-subpanel px-4 py-3 flex items-center justify-between gap-3">
                                         <span class="text-xs font-normal text-[#6E665E]">Keine offenen Ergebnisse</span>
+                                        <div v-if="showMascot" class="schooly-mascot-tile schooly-mascot-pending">
+                                            <img :src="MASCOT_POSES.done" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                        </div>
                                     </div>
                                 </div>
                                 <button v-if="pendingGradesList.length > 4" type="button" @click="currentTab = 'subjects'"
@@ -5729,7 +5863,12 @@
                                     <p class="text-xs sm:text-sm text-[#6E665E] font-normal">Keine Aufgaben oder Tests für heute eingetragen.</p>
                                 </div>
                                 <div v-else class="pt-1 space-y-3">
-                                    <p class="text-xs sm:text-sm font-normal text-[#6E665E]">{{ timeFocusMode.tomorrowPreviewRecommended ? timeFocusMode.subtitle : 'Freier Tag — keine Termine' }}</p>
+                                    <div class="flex items-center gap-3">
+                                        <div v-if="showMascot" class="schooly-mascot-today schooly-mascot-tile">
+                                            <img :src="MASCOT_POSES.chill" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                        </div>
+                                        <p class="text-xs sm:text-sm font-normal text-[#6E665E] min-w-0">{{ timeFocusMode.tomorrowPreviewRecommended ? timeFocusMode.subtitle : 'Freier Tag — keine Termine' }}</p>
+                                    </div>
                                     <div class="flex flex-wrap gap-2">
                                         <button type="button" @click="currentTab = 'planner'; plannerTab = 'timetable'"
                                                 class="schooly-dash-btn-soft px-3.5 py-2 rounded-full text-[#1f1b16] text-xs font-medium cursor-pointer active:scale-95 whitespace-nowrap">
@@ -5751,8 +5890,11 @@
                                     <h3 class="font-medium text-[#1f1b16] text-base sm:text-lg font-['Epilogue']">Nächste Aufgaben</h3>
                                     <button @click="currentTab = 'planner'" class="lg:hidden text-xs font-medium text-[#2d694c] hover:underline cursor-pointer">Alle</button>
                                 </div>
-                                <div v-if="!upcomingTasks || upcomingTasks.length === 0" class="text-xs sm:text-sm text-[#6E665E] font-normal text-center py-6">
-                                    Aktuell keine Aufgaben 🎉
+                                <div v-if="!upcomingTasks || upcomingTasks.length === 0" class="text-xs sm:text-sm text-[#6E665E] font-normal text-center py-4 flex flex-col items-center gap-2">
+                                    <div v-if="showMascot" class="w-24 h-24 schooly-mascot-tile">
+                                        <img :src="MASCOT_POSES.done" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                    </div>
+                                    <span>Aktuell keine Aufgaben 🎉</span>
                                 </div>
                                 <div v-else class="space-y-2">
                                     <div v-for="(t, tIdx) in upcomingTasks.slice(0, dashboardCompactMode ? 2 : 3)" :key="t.id"
@@ -5833,7 +5975,7 @@
                 </div>
 
                 <!-- 2. FÄCHER LISTE -->
-                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full animate-fade-in pb-10">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'subjects' && !selectedSubject" class="space-y-4 sm:space-y-5 max-w-5xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full animate-fade-in pb-2">
                     <!-- Kompakte Steuerleiste: Symmetrisches 3-Spalten-Grid zentriert den Halbjahr-Wechsler exakt über dem Filter-Dock -->
                     <div class="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center gap-2.5 max-w-md md:max-w-lg mx-auto px-1">
                         <div class="w-11 h-11 shrink-0 pointer-events-none" aria-hidden="true"></div>
@@ -5894,7 +6036,10 @@
 
                     <!-- Empty state if filter has no results -->
                     <div v-if="!sortedSubjectsList || sortedSubjectsList.length === 0" key="subj-empty" class="bg-white rounded-[2rem] p-8 text-center border border-[#ede3d8] shadow-xs">
-                        <div class="w-12 h-12 rounded-full bg-[#f4ece4] flex items-center justify-center mx-auto mb-3 text-[#6E665E]">
+                        <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile mx-auto mb-2.5">
+                            <img :src="subjectFilter !== 'all' ? MASCOT_POSES.think : MASCOT_POSES.book" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                        </div>
+                        <div v-else class="w-12 h-12 rounded-full bg-[#f4ece4] flex items-center justify-center mx-auto mb-3 text-[#6E665E]">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                         </div>
                         <p class="font-bold text-sm text-[#1f1b16]">Keine Fächer in dieser Ansicht gefunden</p>
@@ -5984,7 +6129,7 @@
 
                 <!-- 3. DETAILANSICHT EINES FACHS (Mit Morph-Öffnen/Schließen Animation) -->
                 <transition :css="false" @enter="onSubjectMorphEnter" @leave="onSubjectMorphLeave">
-                <div v-if="appWorkspace === 'planner' && !isAdmin && selectedSubject" :key="selectedSubject.id" class="space-y-6 sm:space-y-8 max-w-6xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full pb-16">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && selectedSubject" :key="selectedSubject.id" class="space-y-6 sm:space-y-8 max-w-6xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full pb-2">
                     <!-- Zurück Button -->
                     <div>
                         <button @click="closeSubject()" class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-white hover:bg-[#ede4dc] border border-[#ede3d8] text-xs sm:text-sm font-bold text-[#1f1b16] active:scale-95 transition-all shadow-2xs cursor-pointer">
@@ -6427,7 +6572,10 @@
                             </button>
                         </div>
 
-                        <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-12 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8] space-y-3">
+                        <div v-if="((plannerTab === 'upcoming' ? filteredUpcomingTasks : filteredPastTasks) || []).length === 0" class="text-center py-10 px-6 text-[#6E665E] font-bold text-xs sm:text-sm bg-white rounded-[2rem] border border-[#ede3d8] space-y-3">
+                            <div v-if="showMascot" class="w-24 h-24 schooly-mascot-tile mx-auto">
+                                <img :src="plannerFilter.length !== 3 ? MASCOT_POSES.think : MASCOT_POSES.chill" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                            </div>
                             <p>Keine Aufgaben in dieser Ansicht.</p>
                             <button v-if="plannerFilter.length !== 3" type="button"
                                     @click="plannerFilter = ['Klausur','Test','Hausaufgabe']"
@@ -6747,7 +6895,7 @@
                         </div>
                     </div>
 
-                    <div v-if="plannerTab === 'calendar'" class="no-tab-swipe pb-8 w-full animate-fade-in">
+                    <div v-if="plannerTab === 'calendar'" class="no-tab-swipe pb-2 w-full animate-fade-in">
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-6 items-start">
                         <!-- LEFT / BOTTOM COLUMN: Selected Day Focus ("AUFGABEN AM [DATUM]") & Workload Strip -->
                             <div class="lg:col-span-5 xl:col-span-4 space-y-4 sm:space-y-5 lg:sticky lg:top-20 order-2 lg:order-1">
@@ -6802,7 +6950,10 @@
                                     </div>
 
                                     <!-- Empty State if no tasks on this day -->
-                                    <div v-if="!selectedDayFocusTasks || selectedDayFocusTasks.length === 0" class="py-5 px-4 text-center">
+                                    <div v-if="!selectedDayFocusTasks || selectedDayFocusTasks.length === 0" class="py-5 px-4 text-center flex flex-col items-center gap-2">
+                                        <div v-if="showMascot" class="w-20 h-20 schooly-mascot-tile">
+                                            <img :src="MASCOT_POSES.chill" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                        </div>
                                         <p class="font-medium text-sm text-[#857e72]">Keine Termine</p>
                                     </div>
 
@@ -7110,7 +7261,7 @@
                     </div>
 
                 <!-- 5. ABITUR-RECHNER & SOGYA OPTIMIERER (SACHSEN GYMNASIUM) -->
-                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full pb-10">
+                <div v-if="appWorkspace === 'planner' && !isAdmin && currentTab === 'abitur' && !selectedSubject" class="space-y-4 sm:space-y-6 animate-fade-in max-w-6xl md:max-w-[1160px] xl:max-w-[1260px] mx-auto w-full pb-2">
                     <!-- Sub-Navigation Pills (Desktop / Laptop — ohne redundanten Titel-Block) -->
                     <div class="hidden sm:flex justify-center px-2">
                         <nav class="liquid-dock relative inline-flex items-center gap-1 p-1.5 rounded-full shadow-xs shrink-0 select-none">
@@ -9684,7 +9835,10 @@
                         <!-- Dokumente-Regal (GoodNotes Cover-Kacheln oder Kompakte Liste) -->
                         <div v-if="hefterSearchResults.length === 0"
                              class="glass-card rounded-[2rem] p-8 sm:p-12 border border-[#ded3c2] text-center space-y-4">
-                            <div class="w-16 h-16 rounded-[1.5rem] bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center mx-auto">
+                            <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile mx-auto">
+                                <img :src="hefterLibraryView === 'trash' ? MASCOT_POSES.chill : ((hefterShelfTypeFilter !== 'all' || hefterSearchQuery) ? MASCOT_POSES.think : MASCOT_POSES.book)" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                            </div>
+                            <div v-else class="w-16 h-16 rounded-[1.5rem] bg-[#2d694c]/12 text-[#2d694c] flex items-center justify-center mx-auto">
                                 <i :data-lucide="hefterLibraryView === 'trash' ? 'trash-2' : 'notebook-pen'" class="w-8 h-8"></i>
                             </div>
                             <div class="space-y-1 max-w-md mx-auto">
@@ -11814,6 +11968,21 @@
                         </button>
                     </div>
 
+                    <!-- Schooly-Maskottchen (6 In-App Posen als Profilbild) -->
+                    <div class="mb-5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#6E665E] mb-3">Schooly-Maskottchen</p>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                            <button v-for="m in mascotAvatarPresets" :key="m.id"
+                                    type="button"
+                                    :aria-label="'Maskottchen ' + m.label"
+                                    @click="setAvatarPreset(m.src)"
+                                    class="aspect-square rounded-2xl overflow-hidden border-2 schooly-mascot-avatar-tile transition-all cursor-pointer active:scale-95 bg-[#ede4dc] shadow-2xs"
+                                    :class="userAvatar === m.src ? 'border-[#2d694c] ring-2 ring-[#2d694c]/40 scale-105 shadow-md' : 'border-[#ede3d8] hover:border-[#2d694c]/40'">
+                                <img :src="m.src" :alt="m.label" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Schooly-Embleme (eigene Vektor-Logos) -->
                     <div class="mb-6">
                         <p class="text-[11px] font-bold uppercase tracking-wider text-[#6E665E] mb-3">Schooly-Embleme</p>
@@ -12547,7 +12716,10 @@
                 <div class="relative z-0 flex-1 flex flex-col items-center justify-center text-center px-6 sm:px-8 py-4">
                     <!-- Slide 0: Intro -->
                     <div v-if="weeklyRecapSlideIndex === 0" class="w-full space-y-4 animate-fade-in flex flex-col items-center">
-                        <div class="w-20 h-20 rounded-3xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shadow-xs">
+                        <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile">
+                            <img :src="MASCOT_POSES.pencil" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                        </div>
+                        <div v-else class="w-20 h-20 rounded-3xl bg-[#fed8b1] text-[#825500] flex items-center justify-center shadow-xs">
                             <i data-lucide="sparkles" class="w-10 h-10"></i>
                         </div>
                         <div class="space-y-1">
@@ -12566,7 +12738,10 @@
 
                     <!-- Slide 1: Aufgaben -->
                     <div v-else-if="weeklyRecapSlideIndex === 1" class="w-full space-y-4 animate-fade-in flex flex-col items-center">
-                        <div class="w-20 h-20 rounded-3xl bg-[#e8f3ed] text-[#2d694c] flex items-center justify-center shadow-xs">
+                        <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile">
+                            <img :src="(weeklyRecapData?.tasksTotal || 0) === 0 ? MASCOT_POSES.chill : (weeklyRecapData?.tasksDone === weeklyRecapData?.tasksTotal ? MASCOT_POSES.celebrate : MASCOT_POSES.done)" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                        </div>
+                        <div v-else class="w-20 h-20 rounded-3xl bg-[#e8f3ed] text-[#2d694c] flex items-center justify-center shadow-xs">
                             <i data-lucide="check-circle-2" class="w-10 h-10"></i>
                         </div>
                         <div class="space-y-1">
@@ -12587,7 +12762,10 @@
 
                     <!-- Slide 2: Lernfortschritt -->
                     <div v-else-if="weeklyRecapSlideIndex === 2" class="w-full space-y-4 animate-fade-in flex flex-col items-center">
-                        <div class="w-20 h-20 rounded-3xl bg-[#fed8b1]/60 text-[#825500] flex items-center justify-center shadow-xs">
+                        <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile">
+                            <img :src="weeklyRecapData?.avgProgress == null ? MASCOT_POSES.chill : (weeklyRecapData.avgProgress >= 75 ? MASCOT_POSES.celebrate : MASCOT_POSES.book)" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                        </div>
+                        <div v-else class="w-20 h-20 rounded-3xl bg-[#fed8b1]/60 text-[#825500] flex items-center justify-center shadow-xs">
                             <i data-lucide="trending-up" class="w-10 h-10"></i>
                         </div>
                         <div class="space-y-1">
@@ -12608,7 +12786,10 @@
 
                     <!-- Slide 3: Noten & Abschluss -->
                     <div v-else-if="weeklyRecapSlideIndex === 3" class="w-full space-y-4 animate-fade-in flex flex-col items-center">
-                        <div class="w-20 h-20 rounded-3xl bg-[#fef3c7] text-[#b45309] flex items-center justify-center shadow-xs">
+                        <div v-if="showMascot" class="w-28 h-28 schooly-mascot-tile">
+                            <img :src="weeklyRecapData?.bestGrade ? MASCOT_POSES.celebrate : MASCOT_POSES.think" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                        </div>
+                        <div v-else class="w-20 h-20 rounded-3xl bg-[#fef3c7] text-[#b45309] flex items-center justify-center shadow-xs">
                             <i data-lucide="award" class="w-10 h-10"></i>
                         </div>
                         <div class="space-y-1">
@@ -12857,6 +13038,20 @@
                             </div>
                             <div class="w-11 h-6 rounded-full relative transition-colors shrink-0" :class="dashboardCompactMode ? 'bg-[#2d694c]' : 'bg-[#ded5c7]'">
                                 <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-xs" :class="dashboardCompactMode ? 'left-6' : 'left-1'"></div>
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-[#ede3d8] flex items-center justify-between gap-3 cursor-pointer" @click="toggleShowMascot">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-10 h-10 schooly-mascot-tile shrink-0">
+                                    <img :src="MASCOT_POSES.pencil" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-black text-[#1f1b16]">Schooly-Maskottchen anzeigen</p>
+                                    <p class="text-[11px] text-[#857e72]">Zeigt das Maskottchen bei leeren Ansichten &amp; im Rückblick</p>
+                                </div>
+                            </div>
+                            <div class="w-11 h-6 rounded-full relative transition-colors shrink-0" :class="showMascot ? 'bg-[#2d694c]' : 'bg-[#ded5c7]'">
+                                <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all shadow-xs" :class="showMascot ? 'left-6' : 'left-1'"></div>
                             </div>
                         </div>
                     </div>
@@ -15285,6 +15480,7 @@
         window.__firestoreModule = { onSnapshot, collection, doc, setDoc, getDoc, getDocFromServer, getDocs, getDocsFromServer, waitForPendingWrites, updateDoc, deleteDoc, deleteField };
 
         // Globale Avatar-Hilfsfunktionen (immer global und fehlertolerant verfuegbar)
+        const __normalizeAvatarUrl = (val) => (typeof val === 'string' && val.startsWith('/assets/mascot/')) ? val.replace(/\.jpg$/i, '.png') : val;
         window.getMemberAvatar = function(target) {
             try {
                 if (!target) return '';
@@ -15292,37 +15488,37 @@
 
                 // 1. Eigener Nutzer
                 if (window.__currentUser && uid === window.__currentUser.uid) {
-                    return window.__currentUserAvatar || (typeof target === 'object' ? (target.photoUrl || target.userAvatar || '') : '');
+                    return __normalizeAvatarUrl(window.__currentUserAvatar || (typeof target === 'object' ? (target.photoUrl || target.userAvatar || '') : ''));
                 }
 
                 // 2. Direkt auf Objekt vorhanden
                 if (typeof target === 'object') {
-                    if (target.photoUrl) return target.photoUrl;
-                    if (target.userAvatar) return target.userAvatar;
-                    if (target.avatar) return target.avatar;
-                    if (target.photoURL) return target.photoURL;
+                    if (target.photoUrl) return __normalizeAvatarUrl(target.photoUrl);
+                    if (target.userAvatar) return __normalizeAvatarUrl(target.userAvatar);
+                    if (target.avatar) return __normalizeAvatarUrl(target.avatar);
+                    if (target.photoURL) return __normalizeAvatarUrl(target.photoURL);
                 }
 
                 if (uid) {
                     // 3. Aus globalen allMembers
                     const all = window.__allMembers || [];
                     const m = all.find(x => x && x.uid === uid);
-                    if (m && (m.photoUrl || m.userAvatar)) return m.photoUrl || m.userAvatar;
+                    if (m && (m.photoUrl || m.userAvatar)) return __normalizeAvatarUrl(m.photoUrl || m.userAvatar);
 
                     // 4. Aus globalen friends
                     const fr = window.__friends || [];
                     const f = fr.find(x => x && x.uid === uid);
-                    if (f && (f.photoUrl || f.userAvatar)) return f.photoUrl || f.userAvatar;
+                    if (f && (f.photoUrl || f.userAvatar)) return __normalizeAvatarUrl(f.photoUrl || f.userAvatar);
 
                     // 5. Aus Benachrichtigungen
                     const notifs = window.__notifications || [];
                     const notif = notifs.find(n => n && n.fromUid === uid && n.fromPhotoUrl);
-                    if (notif && notif.fromPhotoUrl) return notif.fromPhotoUrl;
+                    if (notif && notif.fromPhotoUrl) return __normalizeAvatarUrl(notif.fromPhotoUrl);
 
                     // 6. Aus localStorage Cache
                     try {
                         const cached = localStorage.getItem('sf_friend_avatar_' + uid);
-                        if (cached) return cached;
+                        if (cached) return __normalizeAvatarUrl(cached);
                     } catch (_) {}
                 }
 
@@ -15806,10 +16002,47 @@
                 };
 
                 // AVATAR & PROFILBILD CUSTOMIZATION
-                const userAvatar = ref(localStorage.getItem('sf_user_avatar') || '');
+                const normalizeMascotUrl = (v) => (typeof v === 'string' && v.startsWith('/assets/mascot/')) ? v.replace(/\.jpg$/i, '.png') : v;
+                const userAvatar = ref(normalizeMascotUrl(localStorage.getItem('sf_user_avatar') || ''));
                 const isAvatarModalOpen = ref(false);
                 watch(isAvatarModalOpen, (open) => { if (open) nextTick(refreshIcons); });
                 const avatarFileInput = ref(null);
+                const MASCOT_POSES = {
+                    pencil: '/assets/mascot/pencil.png',
+                    done: '/assets/mascot/done.png',
+                    book: '/assets/mascot/book.png',
+                    think: '/assets/mascot/think.png',
+                    chill: '/assets/mascot/chill.png',
+                    celebrate: '/assets/mascot/celebrate.png'
+                };
+                const MASCOT_POSE_ORDER = ['pencil', 'done', 'book', 'think', 'chill', 'celebrate'];
+                const heroMascotPose = ref((() => {
+                    try {
+                        const saved = localStorage.getItem('sf_hero_mascot_pose');
+                        return MASCOT_POSE_ORDER.includes(saved) ? saved : 'pencil';
+                    } catch (_) { return 'pencil'; }
+                })());
+                const isHeroMascotPopping = ref(false);
+                let heroMascotPopTimer = null;
+                const cycleHeroMascotPose = () => {
+                    const idx = MASCOT_POSE_ORDER.indexOf(heroMascotPose.value);
+                    const nextPose = MASCOT_POSE_ORDER[(idx + 1) % MASCOT_POSE_ORDER.length];
+                    heroMascotPose.value = nextPose;
+                    try { localStorage.setItem('sf_hero_mascot_pose', nextPose); } catch (_) {}
+                    isHeroMascotPopping.value = false;
+                    requestAnimationFrame(() => { isHeroMascotPopping.value = true; });
+                    if (heroMascotPopTimer) clearTimeout(heroMascotPopTimer);
+                    heroMascotPopTimer = setTimeout(() => { isHeroMascotPopping.value = false; }, 380);
+                    triggerNativeHaptic('light');
+                };
+                const mascotAvatarPresets = [
+                    { id: 'pencil', label: 'Startklar', src: MASCOT_POSES.pencil },
+                    { id: 'done', label: 'Geschafft', src: MASCOT_POSES.done },
+                    { id: 'book', label: 'Lesen', src: MASCOT_POSES.book },
+                    { id: 'think', label: 'Überlegen', src: MASCOT_POSES.think },
+                    { id: 'chill', label: 'Entspannt', src: MASCOT_POSES.chill },
+                    { id: 'celebrate', label: 'Jubel', src: MASCOT_POSES.celebrate }
+                ];
                 const avatarPresets = ["data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMjE1NDNhIi8+PHJlY3QgeD0iMzMiIHk9IjIxIiB3aWR0aD0iMzAiIGhlaWdodD0iNyIgcng9IjMuNSIgZmlsbD0iI2YzYzQ3MSIvPjxyZWN0IHg9IjI1IiB5PSIzMSIgd2lkdGg9IjQ2IiBoZWlnaHQ9IjciIHJ4PSIzLjUiIGZpbGw9IiNmN2YyZTgiLz48cmVjdCB4PSIxOSIgeT0iNDIiIHdpZHRoPSI1OCIgaGVpZ2h0PSIzMyIgcng9IjE0IiBmaWxsPSIjZjdmMmU4Ii8+PGNpcmNsZSBjeD0iMzgiIGN5PSI1NCIgcj0iNCIgZmlsbD0iIzIxNTQzYSIvPjxjaXJjbGUgY3g9IjU4IiBjeT0iNTQiIHI9IjQiIGZpbGw9IiMyMTU0M2EiLz48cGF0aCBkPSJNMzUgNjNjNCA1IDExIDYgMjYgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjE1NDNhIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZTZmMGVhIi8+PHBhdGggZD0iTTI0IDMwbDEyIDEwSDI0ek03MiAzMEw2MCA0MGgxMnoiIGZpbGw9IiMyMTU0M2EiLz48cmVjdCB4PSIyNCIgeT0iMzIiIHdpZHRoPSI0OCIgaGVpZ2h0PSI0NCIgcng9IjIyIiBmaWxsPSIjMmQ2OTRjIi8+PGNpcmNsZSBjeD0iMzgiIGN5PSI0OSIgcj0iMTAiIGZpbGw9IiNmN2YyZTgiLz48Y2lyY2xlIGN4PSI1OCIgY3k9IjQ5IiByPSIxMCIgZmlsbD0iI2Y3ZjJlOCIvPjxjaXJjbGUgY3g9IjM5IiBjeT0iNDkiIHI9IjQuNSIgZmlsbD0iIzFmMWIxNiIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iNDkiIHI9IjQuNSIgZmlsbD0iIzFmMWIxNiIvPjxjaXJjbGUgY3g9IjQwLjUiIGN5PSI0Ny41IiByPSIxLjUiIGZpbGw9IiNmN2YyZTgiLz48Y2lyY2xlIGN4PSI1OC41IiBjeT0iNDcuNSIgcj0iMS41IiBmaWxsPSIjZjdmMmU4Ii8+PHBhdGggZD0iTTQ4IDU1bC01IDdoMTB6IiBmaWxsPSIjZjNjNDcxIi8+PHBhdGggZD0iTTM2IDY5YzQtNCAyMC00IDI0IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZlZTdiNyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii43NSIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZjRlNWQzIi8+PHBhdGggZD0iTTIyIDI2bDE4IDE0TDI0IDU0ek03NCAyNkw1NiA0MGwxNiAxNHoiIGZpbGw9IiNjOTZiNGIiLz48cGF0aCBkPSJNMjcgMzNsOCA2LTYgNnpNNjkgMzNsLTggNiA2IDZ6IiBmaWxsPSIjZjdmMmU4Ii8+PHBhdGggZD0iTTIyIDQ2aDUyTDQ4IDc2eiIgZmlsbD0iI2Q5NzU0ZiIvPjxwYXRoIGQ9Ik0yMiA0NmMxMCAxMSAxOSAxNiAyNiAxNnMxNi01IDI2LTE2TDQ4IDc2eiIgZmlsbD0iI2Y3ZjJlOCIvPjxjaXJjbGUgY3g9IjM3IiBjeT0iNTIiIHI9IjMiIGZpbGw9IiMxZjFiMTYiLz48Y2lyY2xlIGN4PSI1OSIgY3k9IjUyIiByPSIzIiBmaWxsPSIjMWYxYjE2Ii8+PGNpcmNsZSBjeD0iNDgiIGN5PSI2OSIgcj0iNC4yIiBmaWxsPSIjMWYxYjE2Ii8+PC9zdmc+", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMTkzYjM3Ii8+PGNpcmNsZSBjeD0iNjYiIGN5PSIyOCIgcj0iOSIgZmlsbD0iI2YzYzQ3MSIvPjxwYXRoIGQ9Ik04IDc2bDI2LTM0IDE5IDIzIDExLTE0IDI0IDI1eiIgZmlsbD0iIzJkNjk0YyIvPjxwYXRoIGQ9Ik04IDc2bDI2LTM0IDEyIDE1LTggMTl6IiBmaWxsPSIjNmVlN2I3IiBvcGFjaXR5PSIuMjgiLz48cGF0aCBkPSJNMzQgNDJsLTkgMTIgNi0xIDQgNCA0LTQgNSAxeiIgZmlsbD0iI2Y3ZjJlOCIvPjxwYXRoIGQ9Ik02NCA1MWwtNiA4IDQtMSAzIDMgMy0zIDMgMXoiIGZpbGw9IiNmN2YyZTgiIG9wYWNpdHk9Ii45Ii8+PC9zdmc+", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZjRlZGUxIi8+PGNpcmNsZSBjeD0iNDgiIGN5PSI0OCIgcj0iMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIxNTQzYSIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHJlY3QgeD0iNDYiIHk9IjEzIiB3aWR0aD0iNCIgaGVpZ2h0PSI4IiByeD0iMiIgZmlsbD0iIzIxNTQzYSIvPjxyZWN0IHg9IjQ2IiB5PSI3NSIgd2lkdGg9IjQiIGhlaWdodD0iOCIgcng9IjIiIGZpbGw9IiMyMTU0M2EiLz48cmVjdCB4PSIxMyIgeT0iNDYiIHdpZHRoPSI4IiBoZWlnaHQ9IjQiIHJ4PSIyIiBmaWxsPSIjMjE1NDNhIi8+PHJlY3QgeD0iNzUiIHk9IjQ2IiB3aWR0aD0iOCIgaGVpZ2h0PSI0IiByeD0iMiIgZmlsbD0iIzIxNTQzYSIvPjxwYXRoIGQ9Ik02MiAzNEw0NCA0NGw4IDh6IiBmaWxsPSIjY2Y2NTAwIi8+PHBhdGggZD0iTTM0IDYybDE4LTEwLTgtOHoiIGZpbGw9IiMyMTU0M2EiLz48Y2lyY2xlIGN4PSI0OCIgY3k9IjQ4IiByPSI0LjUiIGZpbGw9IiNmN2YyZTgiLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMTkzNjI5Ii8+PGcgdHJhbnNmb3JtPSJyb3RhdGUoMzYgNDggNDgpIj48cGF0aCBkPSJNNDAgNThMMzAgNzBsMTAtM3pNNTYgNThsMTAgMTItMTAtM3oiIGZpbGw9IiNmM2M0NzEiLz48cGF0aCBkPSJNNDggMThjMTAgMTAgMTIgMjQgMTIgNDBIMzZjMC0xNiAyLTMwIDEyLTQweiIgZmlsbD0iI2Y3ZjJlOCIvPjxjaXJjbGUgY3g9IjQ4IiBjeT0iNDAiIHI9IjYiIGZpbGw9IiMyZDY5NGMiLz48cGF0aCBkPSJNNDMgNjBoMTBsLTUgMTV6IiBmaWxsPSIjZjU5NjE0Ii8+PC9nPjxjaXJjbGUgY3g9IjI0IiBjeT0iMjgiIHI9IjIuNSIgZmlsbD0iIzZlZTdiNyIvPjxjaXJjbGUgY3g9IjcyIiBjeT0iNjgiIHI9IjIiIGZpbGw9IiNmM2M0NzEiLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMmUzODU2Ii8+PGVsbGlwc2UgY3g9IjQ4IiBjeT0iNTAiIHJ4PSIzNCIgcnk9IjExIiBmaWxsPSJub25lIiBzdHJva2U9IiNmN2YyZTgiIHN0cm9rZS13aWR0aD0iNCIgdHJhbnNmb3JtPSJyb3RhdGUoLTE4IDQ4IDUwKSIgb3BhY2l0eT0iLjQ1Ii8+PGNpcmNsZSBjeD0iNDgiIGN5PSI0OCIgcj0iMTkiIGZpbGw9IiNmM2M0NzEiLz48cGF0aCBkPSJNMzEgNDJjNiAzIDIyIDQgMzQtMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk3NTRmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjU1Ii8+PHBhdGggZD0iTTE2IDYxYzEwIDYgNDIgNSA2NC0xMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjdmMmU4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9Ijc0IiBjeT0iMjUiIHI9IjIuOCIgZmlsbD0iIzZlZTdiNyIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iMjkiIHI9IjIiIGZpbGw9IiNmN2YyZTgiLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZjNjNDcxIi8+PHBhdGggZD0iTTQ4IDE2bDcgMjUgMjUgNy0yNSA3LTcgMjUtNy0yNS0yNS03IDI1LTd6IiBmaWxsPSIjMjE1NDNhIi8+PHBhdGggZD0iTTQ4IDMxbDMuNSAxMy41TDY1IDQ4bC0xMy41IDMuNUw0OCA2NWwtMy41LTEzLjVMMzEgNDhsMTMuNS0zLjV6IiBmaWxsPSIjZjdmMmU4Ii8+PGNpcmNsZSBjeD0iNzIiIGN5PSIyNCIgcj0iMy4yIiBmaWxsPSIjZjdmMmU4Ii8+PGNpcmNsZSBjeD0iMjQiIGN5PSI3MiIgcj0iMi42IiBmaWxsPSIjMjE1NDNhIiBvcGFjaXR5PSIuNTUiLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZWZlNmQ4Ii8+PHBhdGggZD0iTTM4IDIyYzAgNS00IDYtNCAxME01MCAxOWMwIDUtNCA2LTQgMTBNNjEgMjNjMCA0LTMgNS0zIDkiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2NmNjUwMCIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjc1Ii8+PHBhdGggZD0iTTYyIDQ1aDdhNyA3IDAgMCAxIDAgMTRoLTciIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJkNjk0YyIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjYgMzloMzh2MjFhMTQgMTQgMCAwIDEtMTQgMTRINDBhMTQgMTQgMCAwIDEtMTQtMTR6IiBmaWxsPSIjMmQ2OTRjIi8+PHJlY3QgeD0iMjYiIHk9IjM5IiB3aWR0aD0iMzgiIGhlaWdodD0iNyIgcng9IjMuNSIgZmlsbD0iIzIxNTQzYSIvPjxyZWN0IHg9IjMzIiB5PSI1MSIgd2lkdGg9IjE2IiBoZWlnaHQ9IjQiIHJ4PSIyIiBmaWxsPSIjNmVlN2I3IiBvcGFjaXR5PSIuNSIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZTNlZGU3Ii8+PHBhdGggZD0iTTE4IDMwYzEyIDAgMjMgMiAzMCA3djMzYy03LTUtMTgtNy0zMC03eiIgZmlsbD0iIzIxNTQzYSIvPjxwYXRoIGQ9Ik03OCAzMGMtMTIgMC0yMyAyLTMwIDd2MzNjNy01IDE4LTcgMzAtN3oiIGZpbGw9IiMyZDY5NGMiLz48cGF0aCBkPSJNMjQgMzloMTRNMjQgNDdoMTZNNTggMzloMTRNNTggNDdoMTIiIHN0cm9rZT0iI2Y3ZjJlOCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44MiIvPjxwYXRoIGQ9Ik01OCAyNHYxNmw0LTMgNCAzVjI0eiIgZmlsbD0iI2YzYzQ3MSIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMTUzNTI2Ii8+PHBhdGggZD0iTTI0IDcyQzI0IDQwIDQ0IDIwIDcyIDIwYzAgMjgtMjAgNTItNDggNTJ6IiBmaWxsPSIjNmVlN2I3Ii8+PHBhdGggZD0iTTI0IDcyYzEyLTEyIDI4LTI4IDQ4LTUyIDAgMjgtMjAgNTItNDggNTJ6IiBmaWxsPSIjMmQ2OTRjIiBvcGFjaXR5PSIuMzIiLz48cGF0aCBkPSJNMjEgNzVMNjQgMzIiIHN0cm9rZT0iIzE1MzUyNiIgc3Ryb2tlLXdpZHRoPSI0LjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00MCA1NmwxLTEzTTUwIDQ2bDEzLTEiIHN0cm9rZT0iIzE1MzUyNiIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMWI0ZjUyIi8+PGNpcmNsZSBjeD0iNDgiIGN5PSI0NiIgcj0iMTkiIGZpbGw9IiNmM2M0NzEiLz48cmVjdCB4PSIwIiB5PSI0OSIgd2lkdGg9Ijk2IiBoZWlnaHQ9IjQ3IiBmaWxsPSIjMWY2YTY0Ii8+PHBhdGggZD0iTTEyIDU4YzgtNiAxNi02IDI0IDBzMTYgNiAyNCAwIDE2LTYgMjQgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZjdmMmU4IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0xMiA3MWM4LTYgMTYtNiAyNCAwczE2IDYgMjQgMCAxNi02IDI0IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZlZTdiNyIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44MiIvPjwvc3ZnPg==", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjZjhlYmRhIi8+PGcgc3Ryb2tlPSIjY2Y2NTAwIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PGxpbmUgeDE9IjQ4IiB5MT0iMTYiIHgyPSI0OCIgeTI9IjIzIi8+PGxpbmUgeDE9IjQ4IiB5MT0iNzMiIHgyPSI0OCIgeTI9IjgwIi8+PGxpbmUgeDE9IjE2IiB5MT0iNDgiIHgyPSIyMyIgeTI9IjQ4Ii8+PGxpbmUgeDE9IjczIiB5MT0iNDgiIHgyPSI4MCIgeTI9IjQ4Ii8+PGxpbmUgeDE9IjI1IiB5MT0iMjUiIHgyPSIzMCIgeTI9IjMwIi8+PGxpbmUgeDE9IjY2IiB5MT0iNjYiIHgyPSI3MSIgeTI9IjcxIi8+PGxpbmUgeDE9IjcxIiB5MT0iMjUiIHgyPSI2NiIgeTI9IjMwIi8+PGxpbmUgeDE9IjMwIiB5MT0iNjYiIHgyPSIyNSIgeTI9IjcxIi8+PC9nPjxjaXJjbGUgY3g9IjQ4IiBjeT0iNDgiIHI9IjE3IiBmaWxsPSIjZjU5NjE0Ii8+PGNpcmNsZSBjeD0iNDMiIGN5PSI0MyIgcj0iNiIgZmlsbD0iI2ZmZTZiOSIgb3BhY2l0eT0iLjY1Ii8+PC9zdmc+", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMWIyMzIwIi8+PHBhdGggZD0iTTU5IDIzYTI2IDI2IDAgMSAwIDE0IDQ0QTIyIDIyIDAgMSAxIDU5IDIzeiIgZmlsbD0iI2YzYzQ3MSIvPjxwYXRoIGQ9Ik02NyAyOGwyIDUgNSAyLTUgMi0yIDUtMi01LTUtMiA1LTJ6IiBmaWxsPSIjZjdmMmU4Ii8+PGNpcmNsZSBjeD0iNzUiIGN5PSI0NiIgcj0iMi42IiBmaWxsPSIjNmVlN2I3Ii8+PGNpcmNsZSBjeD0iMjYiIGN5PSIyOCIgcj0iMiIgZmlsbD0iI2Y3ZjJlOCIgb3BhY2l0eT0iLjY1Ii8+PC9zdmc+", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjYzk2YjRiIi8+PHBhdGggZD0iTTQ4IDE4TDI4IDUybDkgMThoMjJsOS0xOHoiIGZpbGw9IiNmN2YyZTgiLz48bGluZSB4MT0iNDgiIHkxPSIxOCIgeDI9IjQ4IiB5Mj0iNDciIHN0cm9rZT0iIzIxNTQzYSIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjQ4IiBjeT0iNDkiIHI9IjQuOCIgZmlsbD0iIzIxNTQzYSIvPjxyZWN0IHg9IjMzIiB5PSI2OCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjkiIHJ4PSI0LjUiIGZpbGw9IiMyMTU0M2EiLz48L3N2Zz4=", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5NiA5NiI+PHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiBmaWxsPSIjMjQyMDI5Ii8+PHBvbHlnb24gcG9pbnRzPSI0OCwxNyA3NSw0MCA0OCw3OSAyMSw0MCIgZmlsbD0iIzZlZTdiNyIvPjxwb2x5Z29uIHBvaW50cz0iNDgsMTcgNzUsNDAgNDgsNDAiIGZpbGw9IiNmN2YyZTgiIG9wYWNpdHk9Ii44OCIvPjxwb2x5Z29uIHBvaW50cz0iNDgsMTcgMjEsNDAgNDgsNDAiIGZpbGw9IiNmM2M0NzEiIG9wYWNpdHk9Ii44OCIvPjxwb2x5Z29uIHBvaW50cz0iNDgsNDAgNzUsNDAgNDgsNzkiIGZpbGw9IiMyZDY5NGMiIG9wYWNpdHk9Ii41NSIvPjxwb2x5Z29uIHBvaW50cz0iNDgsNDAgMjEsNDAgNDgsNzkiIGZpbGw9IiMxYjRmNDQiIG9wYWNpdHk9Ii40MiIvPjwvc3ZnPg=="];
 
                 const syncAvatarLocalConfig = (uid, avatarVal) => {
@@ -16225,6 +16458,9 @@
                 const dashboardCompactMode = ref((() => {
                     try { return localStorage.getItem('sf_dashboard_compact') === '1'; } catch (_) { return false; }
                 })());
+                const showMascot = ref((() => {
+                    try { return localStorage.getItem('sf_show_mascot') !== 'false'; } catch (_) { return true; }
+                })());
                 const widgetMaterialYouEnabled = ref((() => {
                     try {
                         const nativeVal = window.SchoolyAndroidWidget?.getWidgetColorMode?.();
@@ -16490,7 +16726,7 @@
                                 selectedHalfYear.value = computeCurrentHalfYear(parsedConfig.currentClass, parsedConfig.startYear);
                             }
                             if (parsedConfig.gradeSystem) { gradeSystem.value = parsedConfig.gradeSystem; tempGradeSystem.value = parsedConfig.gradeSystem; }
-                            if (parsedConfig.userAvatar) userAvatar.value = parsedConfig.userAvatar;
+                            if (parsedConfig.userAvatar) userAvatar.value = normalizeMascotUrl(parsedConfig.userAvatar);
                             if (parsedConfig.timetable) timetable.value = { ...timetable.value, ...parsedConfig.timetable };
                             if (parsedConfig.timetableWeekB) timetableWeekB.value = { ...timetableWeekB.value, ...parsedConfig.timetableWeekB };
                             if (typeof parsedConfig.timetableABEnabled === 'boolean') timetableABEnabled.value = parsedConfig.timetableABEnabled;
@@ -20211,9 +20447,10 @@
                         tempGradeSystem.value = data.gradeSystem;
                     }
                     if (typeof data.userAvatar === 'string') {
-                        userAvatar.value = data.userAvatar;
+                        const normalizedAvatar = normalizeMascotUrl(data.userAvatar);
+                        userAvatar.value = normalizedAvatar;
                         try {
-                            if (data.userAvatar) localStorage.setItem('sf_user_avatar', data.userAvatar);
+                            if (normalizedAvatar) localStorage.setItem('sf_user_avatar', normalizedAvatar);
                             else localStorage.removeItem('sf_user_avatar');
                         } catch (_) {}
                     }
@@ -22701,6 +22938,13 @@
                     dashboardCompactMode.value = !dashboardCompactMode.value;
                     try { localStorage.setItem('sf_dashboard_compact', dashboardCompactMode.value ? '1' : '0'); } catch (_) {}
                     triggerNativeHaptic('light');
+                };
+
+                const toggleShowMascot = () => {
+                    showMascot.value = !showMascot.value;
+                    try { localStorage.setItem('sf_show_mascot', showMascot.value ? 'true' : 'false'); } catch (_) {}
+                    triggerNativeHaptic('light');
+                    nextTick(refreshIcons);
                 };
 
                 const toggleWidgetMaterialYou = async () => {
@@ -35368,10 +35612,10 @@
                     sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, markAllNotificationsRead, deleteNotification, deleteAllNotifications,
                     comparisonData, comparisonSummary, friendGradesVisible, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,
                     getMemberAvatar, resolveAvatar, isImageAvatar, isSafeExternalUrl, generateInviteCode,
-                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop,
+                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, mascotAvatarPresets, MASCOT_POSES, heroMascotPose, isHeroMascotPopping, cycleHeroMascotPose, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop,
                     handleMainTabTouchStart, handleMainTabTouchMove, handleMainTabTouchEnd,
                     quickCaptureText, quickCaptureParsed, submitQuickCapture,
-                    dashboardCompactMode, toggleDashboardCompactMode,
+                    dashboardCompactMode, toggleDashboardCompactMode, showMascot, toggleShowMascot,
                     widgetMaterialYouEnabled, toggleWidgetMaterialYou,
                     shareGradesWithFriends, toggleShareGradesWithFriends,
                     abiSafeCheck, getSubjectTrend,
