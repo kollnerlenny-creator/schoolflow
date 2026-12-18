@@ -4389,68 +4389,170 @@
         html.dark .schooly-mascot-img {
             filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.45));
         }
-        .schooly-mascot-hero-btn {
-            position: relative;
+        .schooly-hero-intro-col {
+            min-width: 0;
+            flex: 1 1 auto;
+            max-width: 100%;
+        }
+        @media (min-width: 768px) {
+            .schooly-hero-intro-col.has-mascot {
+                flex: 0 1 auto;
+            }
+        }
+        .schooly-hero-mascot-slot {
             display: none;
+            flex: 1 1 auto;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            width: 6.5rem;
-            height: 6.5rem;
+            min-width: 9rem;
+            padding-inline: 0.5rem;
+            gap: 0.3rem;
+        }
+        @media (min-width: 768px) {
+            .schooly-hero-mascot-slot {
+                display: flex;
+            }
+        }
+        .schooly-mascot-hero-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 8rem;
+            height: 8rem;
             padding: 0.15rem;
             border-radius: 1.5rem;
             background: transparent;
             border: none;
             cursor: pointer;
             flex-shrink: 0;
-            transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        @media (min-width: 768px) {
-            .schooly-mascot-hero-btn {
-                display: inline-flex;
-            }
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
         }
         @media (min-width: 1280px) {
             .schooly-mascot-hero-btn {
-                width: 7.75rem;
-                height: 7.75rem;
+                width: 9.25rem;
+                height: 9.25rem;
             }
         }
         .schooly-mascot-hero-btn:hover {
-            transform: translateY(-3px) scale(1.06);
+            transform: translateY(-2px) scale(1.04);
         }
         .schooly-mascot-hero-btn:active {
-            transform: scale(0.92);
+            transform: scale(0.95);
         }
         .schooly-mascot-hero-btn.is-popping {
-            animation: schoolyMascotPop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: schoolyMascotPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
         }
         @keyframes schoolyMascotPop {
-            0% { transform: scale(0.86) rotate(-4deg); }
-            55% { transform: scale(1.1) rotate(2deg); }
-            100% { transform: scale(1) rotate(0deg); }
+            0% { transform: scale(0.94); }
+            55% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .schooly-mascot-swap-enter-active {
+            transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.13s ease-out;
+        }
+        .schooly-mascot-swap-leave-active {
+            transition: transform 0.08s ease-in, opacity 0.08s ease-in;
+        }
+        .schooly-mascot-swap-enter-from {
+            opacity: 0;
+            transform: scale(0.9) translateY(3px);
+        }
+        .schooly-mascot-swap-leave-to {
+            opacity: 0;
+            transform: scale(0.94);
+        }
+        .schooly-mascot-hero-hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.35rem 0.2rem 0.65rem;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.66);
+            border: 1px solid rgba(31, 27, 22, 0.08);
+            color: #4f493f;
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.2;
+            white-space: nowrap;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px -4px rgba(31, 27, 22, 0.14);
+        }
+        html.evening .schooly-mascot-hero-hint {
+            background: rgba(255, 248, 236, 0.72);
+            border-color: rgba(66, 48, 28, 0.12);
+            color: #4f4132;
+        }
+        html.dim .schooly-mascot-hero-hint,
+        html.dark .schooly-mascot-hero-hint {
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: rgba(244, 242, 237, 0.88);
+            box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+        }
+        .schooly-mascot-hero-hint-label {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+            padding: 0.1rem 0;
+        }
+        .schooly-mascot-hero-hint-label:hover {
+            opacity: 0.8;
+        }
+        .schooly-mascot-hero-hint-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 9999px;
+            border: none;
+            background: rgba(31, 27, 22, 0.07);
+            color: inherit;
+            cursor: pointer;
+            opacity: 0.72;
+            transition: opacity 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+        }
+        .schooly-mascot-hero-hint-close:hover {
+            opacity: 1;
+            background: rgba(31, 27, 22, 0.14);
+        }
+        .schooly-mascot-hero-hint-close:active {
+            transform: scale(0.9);
+        }
+        html.dim .schooly-mascot-hero-hint-close,
+        html.dark .schooly-mascot-hero-hint-close {
+            background: rgba(255, 255, 255, 0.12);
+        }
+        html.dim .schooly-mascot-hero-hint-close:hover,
+        html.dark .schooly-mascot-hero-hint-close:hover {
+            background: rgba(255, 255, 255, 0.22);
         }
         .schooly-mascot-pending {
-            width: 5.25rem;
-            height: 5.25rem;
+            width: 6.25rem;
+            height: 6.25rem;
             flex-shrink: 0;
-            margin-top: -0.35rem;
-            margin-bottom: -0.35rem;
         }
         @media (min-width: 640px) {
             .schooly-mascot-pending {
-                width: 6rem;
-                height: 6rem;
+                width: 6.75rem;
+                height: 6.75rem;
             }
         }
         .schooly-mascot-today {
-            width: 4rem;
-            height: 4rem;
+            width: 4.5rem;
+            height: 4.5rem;
             flex-shrink: 0;
         }
         @media (min-width: 640px) {
             .schooly-mascot-today {
-                width: 5rem;
-                height: 5rem;
+                width: 5.25rem;
+                height: 5.25rem;
             }
         }
         .schooly-mascot-avatar-tile {
@@ -4458,7 +4560,9 @@
         }
         @media (prefers-reduced-motion: reduce) {
             .schooly-mascot-tile,
-            .schooly-mascot-hero-btn {
+            .schooly-mascot-hero-btn,
+            .schooly-mascot-swap-enter-active,
+            .schooly-mascot-swap-leave-active {
                 transition: none !important;
                 animation: none !important;
             }
@@ -5486,9 +5590,9 @@
                         <div :class="weeklyRecapWeekReady ? 'schooly-avg-story-gap' : ''">
                             <div class="schooly-avg-card schooly-hero-card rounded-[1.5rem] sm:rounded-[2rem] w-full relative overflow-hidden">
                                 <div class="schooly-hero-grid relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center">
-                                    <!-- Links: Klasse, Begrüßung, Halbjahr-Wechsler & interaktives Maskottchen (Tablet/Laptop) -->
-                                    <div class="lg:col-span-7 flex items-center justify-between gap-4 min-w-0">
-                                        <div class="flex flex-col justify-between gap-3 sm:gap-5 min-w-0 flex-1">
+                                    <!-- Links: Klasse, Begrüßung, Halbjahr-Wechsler & zentriertes interaktives Maskottchen (Tablet/Laptop) -->
+                                    <div class="lg:col-span-7 flex items-center justify-between gap-3 sm:gap-5 min-w-0">
+                                        <div class="schooly-hero-intro-col flex flex-col justify-between gap-3 sm:gap-5" :class="showMascot ? 'has-mascot' : ''">
                                             <div class="space-y-1">
                                                 <p class="schooly-avg-meta text-xs font-medium tracking-wide opacity-80">
                                                     Gymnasium · {{ currentClass }}. Klasse · HJ {{ selectedHalfYear }}
@@ -5525,15 +5629,30 @@
                                             </div>
                                         </div>
 
-                                        <button v-if="showMascot"
-                                                type="button"
-                                                @click.stop="cycleHeroMascotPose"
-                                                aria-label="Maskottchen wechseln"
-                                                title="Tippen zum Maskottchen wechseln"
-                                                class="schooly-mascot-hero-btn"
-                                                :class="{ 'is-popping': isHeroMascotPopping }">
-                                            <img :src="MASCOT_POSES[heroMascotPose] || MASCOT_POSES.pencil" alt="Schooly Maskottchen" referrerpolicy="no-referrer" class="schooly-mascot-img" />
-                                        </button>
+                                        <div v-if="showMascot" class="schooly-hero-mascot-slot">
+                                            <button type="button"
+                                                    @click.stop="cycleHeroMascotPose"
+                                                    aria-label="Maskottchen wechseln"
+                                                    title="Klicken zum Ändern"
+                                                    class="schooly-mascot-hero-btn"
+                                                    :class="{ 'is-popping': isHeroMascotPopping }">
+                                                <transition name="schooly-mascot-swap" mode="out-in">
+                                                    <img :key="heroMascotPose" :src="MASCOT_POSES[heroMascotPose] || MASCOT_POSES.pencil" alt="Schooly Maskottchen" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                                </transition>
+                                            </button>
+                                            <div v-if="!heroMascotHintDismissed" class="schooly-mascot-hero-hint">
+                                                <button type="button" @click.stop="cycleHeroMascotPose" class="schooly-mascot-hero-hint-label" title="Klicken zum Ändern">
+                                                    Klicken zum Ändern
+                                                </button>
+                                                <button type="button"
+                                                        @click.stop="dismissHeroMascotHint"
+                                                        aria-label="Hinweis ausblenden"
+                                                        title="Nicht mehr anzeigen"
+                                                        class="schooly-mascot-hero-hint-close">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <!-- Rechts: Prominenter Notendurchschnitt (ruhig, schlank auf Mobile & klar gesetzt) -->
@@ -5766,11 +5885,11 @@
                                             </span>
                                         </button>
                                     </div>
-                                    <div v-else class="schooly-dash-subpanel px-4 py-3 flex items-center justify-between gap-3">
-                                        <span class="text-xs font-normal text-[#6E665E]">Keine offenen Ergebnisse</span>
+                                    <div v-else class="schooly-dash-subpanel px-4 py-3 flex items-center justify-center" aria-label="Keine offenen Ergebnisse">
                                         <div v-if="showMascot" class="schooly-mascot-tile schooly-mascot-pending">
-                                            <img :src="MASCOT_POSES.done" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                            <img :src="MASCOT_POSES.done" alt="Alles eingetragen" referrerpolicy="no-referrer" class="schooly-mascot-img" />
                                         </div>
+                                        <span v-else class="text-xs font-normal text-[#6E665E]">Keine offenen Ergebnisse</span>
                                     </div>
                                 </div>
                                 <button v-if="pendingGradesList.length > 4" type="button" @click="currentTab = 'subjects'"
@@ -6950,11 +7069,11 @@
                                     </div>
 
                                     <!-- Empty State if no tasks on this day -->
-                                    <div v-if="!selectedDayFocusTasks || selectedDayFocusTasks.length === 0" class="py-5 px-4 text-center flex flex-col items-center gap-2">
-                                        <div v-if="showMascot" class="w-20 h-20 schooly-mascot-tile">
-                                            <img :src="MASCOT_POSES.chill" alt="" referrerpolicy="no-referrer" class="schooly-mascot-img" />
+                                    <div v-if="!selectedDayFocusTasks || selectedDayFocusTasks.length === 0" class="py-5 px-4 text-center flex flex-col items-center justify-center gap-2" aria-label="Keine Termine">
+                                        <div v-if="showMascot" class="w-24 h-24 schooly-mascot-tile">
+                                            <img :src="MASCOT_POSES.chill" alt="Keine Termine" referrerpolicy="no-referrer" class="schooly-mascot-img" />
                                         </div>
-                                        <p class="font-medium text-sm text-[#857e72]">Keine Termine</p>
+                                        <p v-else class="font-medium text-sm text-[#857e72]">Keine Termine</p>
                                     </div>
 
                                     <!-- Tasks List on Selected Day (Hairline Agenda auf Mobile, Cards auf >= sm) -->
@@ -16022,6 +16141,38 @@
                         return MASCOT_POSE_ORDER.includes(saved) ? saved : 'pencil';
                     } catch (_) { return 'pencil'; }
                 })());
+                const heroMascotHintDismissed = ref((() => {
+                    try {
+                        return localStorage.getItem('sf_hero_mascot_hint_dismissed') === '1';
+                    } catch (_) { return false; }
+                })());
+                const dismissHeroMascotHint = () => {
+                    heroMascotHintDismissed.value = true;
+                    try { localStorage.setItem('sf_hero_mascot_hint_dismissed', '1'); } catch (_) {}
+                    const uid = getActiveUid();
+                    if (uid) {
+                        try {
+                            const raw = localStorage.getItem('sf_user_config_' + uid);
+                            const cfg = raw ? JSON.parse(raw) : {};
+                            cfg.heroMascotHintDismissed = true;
+                            localStorage.setItem('sf_user_config_' + uid, JSON.stringify(cfg));
+                        } catch (_) {}
+                        enqueueConfigPatch(uid, 'heroMascotHintDismissed', { heroMascotHintDismissed: true });
+                    }
+                };
+                try {
+                    if (typeof window !== 'undefined' && typeof Image === 'function') {
+                        const preloadMascots = () => {
+                            Object.values(MASCOT_POSES).forEach((src) => {
+                                const img = new Image();
+                                img.decoding = 'async';
+                                img.src = src;
+                            });
+                        };
+                        if ('requestIdleCallback' in window) window.requestIdleCallback(preloadMascots, { timeout: 1500 });
+                        else setTimeout(preloadMascots, 300);
+                    }
+                } catch (_) {}
                 const isHeroMascotPopping = ref(false);
                 let heroMascotPopTimer = null;
                 const cycleHeroMascotPose = () => {
@@ -16032,7 +16183,7 @@
                     isHeroMascotPopping.value = false;
                     requestAnimationFrame(() => { isHeroMascotPopping.value = true; });
                     if (heroMascotPopTimer) clearTimeout(heroMascotPopTimer);
-                    heroMascotPopTimer = setTimeout(() => { isHeroMascotPopping.value = false; }, 380);
+                    heroMascotPopTimer = setTimeout(() => { isHeroMascotPopping.value = false; }, 220);
                     triggerNativeHaptic('light');
                 };
                 const mascotAvatarPresets = [
@@ -16727,6 +16878,10 @@
                             }
                             if (parsedConfig.gradeSystem) { gradeSystem.value = parsedConfig.gradeSystem; tempGradeSystem.value = parsedConfig.gradeSystem; }
                             if (parsedConfig.userAvatar) userAvatar.value = normalizeMascotUrl(parsedConfig.userAvatar);
+                            if (parsedConfig.heroMascotHintDismissed === true) {
+                                heroMascotHintDismissed.value = true;
+                                try { localStorage.setItem('sf_hero_mascot_hint_dismissed', '1'); } catch (_) {}
+                            }
                             if (parsedConfig.timetable) timetable.value = { ...timetable.value, ...parsedConfig.timetable };
                             if (parsedConfig.timetableWeekB) timetableWeekB.value = { ...timetableWeekB.value, ...parsedConfig.timetableWeekB };
                             if (typeof parsedConfig.timetableABEnabled === 'boolean') timetableABEnabled.value = parsedConfig.timetableABEnabled;
@@ -20453,6 +20608,10 @@
                             if (normalizedAvatar) localStorage.setItem('sf_user_avatar', normalizedAvatar);
                             else localStorage.removeItem('sf_user_avatar');
                         } catch (_) {}
+                    }
+                    if (data.heroMascotHintDismissed === true) {
+                        heroMascotHintDismissed.value = true;
+                        try { localStorage.setItem('sf_hero_mascot_hint_dismissed', '1'); } catch (_) {}
                     }
                     if (data.theme) loadTheme(data.theme);
                     if (data.timetable) timetable.value = { ...timetable.value, ...data.timetable };
@@ -35612,7 +35771,7 @@
                     sendFriendRequest, acceptFriendRequest, declineFriendRequest, removeFriend, markAllNotificationsRead, deleteNotification, deleteAllNotifications,
                     comparisonData, comparisonSummary, friendGradesVisible, ensurePublicProfile, friendSubjectsLoaded, friendSubjectsLoading, refreshSocialData,
                     getMemberAvatar, resolveAvatar, isImageAvatar, isSafeExternalUrl, generateInviteCode,
-                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, mascotAvatarPresets, MASCOT_POSES, heroMascotPose, isHeroMascotPopping, cycleHeroMascotPose, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop,
+                    activeNavIndex, userAvatar, isAvatarModalOpen, avatarFileInput, avatarPresets, mascotAvatarPresets, MASCOT_POSES, heroMascotPose, heroMascotHintDismissed, dismissHeroMascotHint, isHeroMascotPopping, cycleHeroMascotPose, setAvatarPreset, removeAvatar, handleAvatarFileUpload, refreshIcons, scrollToTop,
                     handleMainTabTouchStart, handleMainTabTouchMove, handleMainTabTouchEnd,
                     quickCaptureText, quickCaptureParsed, submitQuickCapture,
                     dashboardCompactMode, toggleDashboardCompactMode, showMascot, toggleShowMascot,
