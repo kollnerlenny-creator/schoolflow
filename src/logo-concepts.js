@@ -768,6 +768,12 @@ export function renderAppIconSvg(conceptId, variant = 'ios-mint', sizePx = null)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"${sizeAttrs} role="img" aria-label="${title}"><title>${title}</title>${tile}<g transform="translate(${tx} ${ty}) scale(${scale})">${inner}</g></svg>`;
 }
 
+export function getLockupSymbolTransform(conceptId = 'A2') {
+  return conceptId === 'A2'
+    ? 'translate(36, 20) scale(0.74)'
+    : 'translate(34, 27) scale(0.74)';
+}
+
 export function renderLockupSvg(conceptId, mode = 'color', fontStyle = 'plump') {
   const concept = CONCEPTS.find((c) => c.id === conceptId);
   if (!concept) throw new Error(`Unknown concept: ${conceptId}`);
@@ -823,8 +829,9 @@ export function renderLockupSvg(conceptId, mode = 'color', fontStyle = 'plump') 
     ? `<path d="${wm.allD}" fill="${wordPrimary}" fill-rule="evenodd"/>`
     : `<path d="${wm.primaryD}" fill="${wordPrimary}"/><path d="${wm.accentD}" fill="${wordAccent}" fill-rule="evenodd"/>`;
 
+  const symTransform = getLockupSymbolTransform(conceptId);
   const wmTitle = `${symbolSpec.title} Wort-Bild-Marke (${fontStyle})`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" role="img" aria-label="${wmTitle}"><title>${wmTitle}</title><g transform="translate(14, 18) scale(0.86)">${symbolGroup}</g><g transform="translate(256, 46) scale(1.52)">${wordPaths}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" role="img" aria-label="${wmTitle}"><title>${wmTitle}</title><g transform="${symTransform}">${symbolGroup}</g><g transform="translate(256, 46) scale(1.52)">${wordPaths}</g></svg>`;
 }
 
 export function auditSvgMarkup(svgString) {

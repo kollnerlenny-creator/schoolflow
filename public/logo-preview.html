@@ -1353,7 +1353,10 @@
           : `<path d="${wm.primaryD}" fill="${wordPrimary}"/><path d="${wm.accentD}" fill="${wordAccent}" fill-rule="evenodd"/>`;
 
         const inner = concept.paths(mode, showEgg);
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" role="img" aria-label="schooly Wort-Bild-Marke ${concept.id}"><title>${concept.name} Wort-Bild-Marke</title><g transform="translate(14, 18) scale(0.86)">${inner}</g><g transform="translate(256, 46) scale(1.52)">${wordPaths}</g></svg>`;
+        const symTransform = concept.id === 'A2'
+          ? 'translate(36, 20) scale(0.74)'
+          : 'translate(34, 27) scale(0.74)';
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" role="img" aria-label="schooly Wort-Bild-Marke ${concept.id}"><title>${concept.name} Wort-Bild-Marke</title><g transform="${symTransform}">${inner}</g><g transform="translate(256, 46) scale(1.52)">${wordPaths}</g></svg>`;
       }
 
       let currentMode = 'color';

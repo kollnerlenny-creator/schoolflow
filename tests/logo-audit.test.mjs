@@ -9,6 +9,7 @@ import {
   DISCOVERY_BRIEF,
   EQUITY_AUDIT,
   buildCirclePath,
+  getLockupSymbolTransform,
   renderSymbolSvg,
   renderAppIconSvg,
   renderLockupSvg,
@@ -83,6 +84,38 @@ test('all concept color lockups use orange #cf6500 (light) and #f59614 (dark) fo
     const darkLockup = renderLockupSvg(id, 'color-dark', 'plump');
     assert.match(darkLockup, /#f59614/i);
     assert.match(darkLockup, /#ffffff/i);
+  }
+});
+
+test('lockup symbols align optically on the same horizontal axis as the wordmark midline', () => {
+  const wordmarkMidlineY = 46 + 1.52 * 51.6; // ~124.43
+  const localOpticalCentroids = { A: 132.4, A2: 143.9, A3: 128.0, S: 128.0 };
+  for (const [id, centroidY] of Object.entries(localOpticalCentroids)) {
+    const tr = getLockupSymbolTransform(id);
+    const m = tr.match(/translate\(([-.\d]+),\s*([-.\d]+)\)\s*scale\(([-.\d]+)\)/);
+    assert.ok(m, `${id} transform must parse cleanly: ${tr}`);
+    const ty = Number(m[2]);
+    const scale = Number(m[3]);
+    const mappedCentroidY = ty + scale * centroidY;
+    assert.ok(
+      Math.abs(mappedCentroidY - wordmarkMidlineY) <= 3.0,
+      `${id} optical Y center ${mappedCentroidY.toFixed(2)} must stay within 3u of wordmark midline ${wordmarkMidlineY.toFixed(2)}`
+    );
+  }
+
+  // Exported SVG assets must stay in sync with renderLockupSvg('A2', mode, 'bouncy')
+  const fileModePairs = [
+    ['public/assets/schooly_logo.svg', 'color'],
+    ['public/assets/schooly_logo_light.svg', 'color-dark'],
+    ['public/assets/schooly_logo_mono_black.svg', 'mono-black'],
+    ['public/assets/schooly_logo_mono_white.svg', 'mono-white'],
+  ];
+  for (const [relPath, mode] of fileModePairs) {
+    const abs = path.resolve(process.cwd(), relPath);
+    if (fs.existsSync(abs)) {
+      const content = fs.readFileSync(abs, 'utf8').trim();
+      assert.equal(content, renderLockupSvg('A2', mode, 'bouncy'), `${relPath} out of sync`);
+    }
   }
 });
 

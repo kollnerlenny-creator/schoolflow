@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private root user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email" },
+        "isAdmin": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "HefterFolder": {
+      "title": "HefterFolder",
+      "description": "Subject section/folder in the Digital Hefter.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "subjectId": { "type": "string", "maxLength": 80 },
+        "parentFolderId": { "type": "string", "maxLength": 80 },
+        "name": { "type": "string", "maxLength": 120 },
+        "color": { "type": "string", "maxLength": 24 },
+        "sectionKind": { "type": "string", "maxLength": 40 },
+        "sortOrder": { "type": "number" },
+        "deleted": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "Notebook": {
+      "title": "Notebook",
+      "description": "Digital Hefter notebook header metadata (v2 stores pages in subcollection).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "subjectId": { "type": "string", "maxLength": 80 },
+        "folderId": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 120 },
+        "paperTemplate": { "type": "string", "maxLength": 32 },
+        "paperTheme": { "type": "string", "maxLength": 32 },
+        "pageOrientation": { "type": "string", "enum": ["portrait", "landscape"] },
+        "readingDirection": { "type": "string", "enum": ["vertical", "horizontal"] },
+        "coverStyleId": { "type": "string", "maxLength": 32 },
+        "coverEmoji": { "type": "string", "maxLength": 16 },
+        "favorite": { "type": "boolean" },
+        "trashed": { "type": "boolean" },
+        "schemaVersion": { "type": "number" },
+        "pageCount": { "type": "number" },
+        "deleted": { "type": "boolean" },
+        "updatedAt": { "type": "number" }
+      }
+    },
+    "NotebookPage": {
+      "title": "NotebookPage",
+      "description": "Individual notebook page containing vector strokes, shapes, textboxes, stickers, tapes, and background asset refs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "pageIndex": { "type": "number" },
+        "template": { "type": "string", "maxLength": 32 },
+        "paperTheme": { "type": "string", "maxLength": 32 },
+        "backgroundType": { "type": "string", "enum": ["paper", "scan", "pdf"] },
+        "backgroundAssetId": { "type": "string", "maxLength": 100 },
+        "backgroundDriveFileId": { "type": "string", "maxLength": 160 },
+        "pdfSourceAssetId": { "type": "string", "maxLength": 100 },
+        "pdfSourceName": { "type": "string", "maxLength": 160 },
+        "pdfPageNumber": { "type": "number" },
+        "bookmarked": { "type": "boolean" },
+        "outlineTitle": { "type": "string", "maxLength": 120 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user root document."
+    },
+    "/users/{userId}/hefterFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/HefterFolder" },
+      "description": "Digital Hefter subject sections per user."
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/Notebook" },
+      "description": "Digital Hefter notebook documents per user."
+    },
+    "/users/{userId}/notebooks/{notebookId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/NotebookPage" },
+      "description": "Firestore v2 per-page subcollection under each notebook."
+    }
+  }
+}
