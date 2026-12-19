@@ -42,7 +42,6 @@ class TasksWidgetProvider : AppWidgetProvider() {
             val openTasks = WidgetDataStore.openTabPendingIntent(context, "tasks", 103)
             val addTaskPi = WidgetDataStore.openTabPendingIntent(context, "add-task", 104)
             val refreshPi = WidgetDataStore.refreshPendingIntent(context, 203)
-            val checkBadge = WidgetBitmapRenderer.renderCheckDoneBadge(context, theme, 36f)
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_tasks)
@@ -52,7 +51,7 @@ class TasksWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.tasks_add_btn, "setBackgroundResource", theme.accentBadgeRes)
                 views.setInt(R.id.tasks_add_btn, "setColorFilter", theme.accent)
                 views.setInt(R.id.tasks_refresh_btn, "setColorFilter", theme.textMuted)
-                views.setImageViewBitmap(R.id.tasks_empty_icon, checkBadge)
+                views.setImageViewResource(R.id.tasks_empty_icon, R.drawable.mascot_done)
 
                 views.setTextColor(R.id.tasks_header_title, theme.textPrimary)
                 views.setTextColor(R.id.tasks_count_badge, theme.accent)

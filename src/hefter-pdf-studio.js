@@ -189,12 +189,14 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
     const tpl = templateId || 'lined';
     if (tpl === 'blank') return;
 
+    const isDark = paperTheme === 'dark';
     const pxToMm = widthMm / Math.max(100, logicalW);
-    if (paperTheme === 'dark') {
-        pdf.setDrawColor(62, 68, 74);
-    } else {
-        pdf.setDrawColor(218, 210, 198);
-    }
+    const lineRgb = isDark ? [62, 68, 74] : [218, 210, 198];
+    const strongRgb = isDark ? [245, 150, 20] : [232, 174, 150];
+    const minorRgb = isDark ? [48, 54, 60] : [232, 226, 218];
+    const majorRgb = isDark ? [74, 82, 90] : [206, 196, 184];
+    const dotRgb = isDark ? [108, 114, 120] : [196, 188, 176];
+    pdf.setDrawColor(lineRgb[0], lineRgb[1], lineRgb[2]);
     pdf.setLineWidth(0.2);
 
     if (tpl === 'lined') {
@@ -203,7 +205,7 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
         for (let y = startY; y < heightMm - 6; y += stepMm) {
             pdf.line(0, y, widthMm, y);
         }
-        pdf.setDrawColor(232, 174, 150);
+        pdf.setDrawColor(strongRgb[0], strongRgb[1], strongRgb[2]);
         pdf.setLineWidth(0.32);
         pdf.line(119 * pxToMm, 0, 119 * pxToMm, heightMm);
         return;
@@ -223,7 +225,7 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
     if (tpl === 'dotted') {
         const stepMm = 24 * pxToMm;
         const offsetMm = 12 * pxToMm;
-        pdf.setFillColor(196, 188, 176);
+        pdf.setFillColor(dotRgb[0], dotRgb[1], dotRgb[2]);
         for (let x = offsetMm; x < widthMm - 2; x += stepMm) {
             for (let y = offsetMm; y < heightMm - 2; y += stepMm) {
                 pdf.circle(x, y, 0.24, 'F');
@@ -235,11 +237,11 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
     if (tpl === 'millimeter') {
         const minorMm = 10 * pxToMm;
         const majorMm = 50 * pxToMm;
-        pdf.setDrawColor(232, 226, 218);
+        pdf.setDrawColor(minorRgb[0], minorRgb[1], minorRgb[2]);
         pdf.setLineWidth(0.12);
         for (let x = minorMm; x < widthMm; x += minorMm) pdf.line(x, 0, x, heightMm);
         for (let y = minorMm; y < heightMm; y += minorMm) pdf.line(0, y, widthMm, y);
-        pdf.setDrawColor(206, 196, 184);
+        pdf.setDrawColor(majorRgb[0], majorRgb[1], majorRgb[2]);
         pdf.setLineWidth(0.24);
         for (let x = majorMm; x < widthMm; x += majorMm) pdf.line(x, 0, x, heightMm);
         for (let y = majorMm; y < heightMm; y += majorMm) pdf.line(0, y, widthMm, y);
@@ -250,7 +252,7 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
         const staveGapMm = 11.5 * pxToMm;
         const systemStepMm = 120 * pxToMm;
         const marginMm = 48 * pxToMm;
-        pdf.setDrawColor(186, 178, 166);
+        pdf.setDrawColor(isDark ? 92 : 186, isDark ? 98 : 178, isDark ? 104 : 166);
         pdf.setLineWidth(0.22);
         for (let topY = 72 * pxToMm; topY < heightMm - 24; topY += systemStepMm) {
             for (let l = 0; l < 5; l++) {
@@ -271,10 +273,10 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
             for (let c = 0; c < 2; c++) {
                 const cx = marginMm + c * (cardW + gapMm);
                 const cy = marginMm + r * (cardH + gapMm);
-                pdf.setDrawColor(198, 190, 178);
+                pdf.setDrawColor(dotRgb[0], dotRgb[1], dotRgb[2]);
                 pdf.setLineWidth(0.28);
                 pdf.roundedRect(cx, cy, cardW, cardH, 2, 2, 'S');
-                pdf.setDrawColor(232, 174, 150);
+                pdf.setDrawColor(strongRgb[0], strongRgb[1], strongRgb[2]);
                 pdf.setLineWidth(0.25);
                 pdf.line(cx + 3, cy + cardH * 0.32, cx + cardW - 3, cy + cardH * 0.32);
             }
@@ -287,11 +289,11 @@ function drawVectorPaperTemplate(pdf, templateId, widthMm, heightMm, logicalW = 
         const stepMm = 36 * pxToMm;
         const cueX = 279 * pxToMm;
         const summaryY = Math.min(heightMm - 28, 1199 * pxToMm);
-        pdf.setDrawColor(218, 210, 198);
+        pdf.setDrawColor(lineRgb[0], lineRgb[1], lineRgb[2]);
         for (let y = startY; y < heightMm - 6; y += stepMm) {
             pdf.line(0, y, widthMm, y);
         }
-        pdf.setDrawColor(232, 174, 150);
+        pdf.setDrawColor(strongRgb[0], strongRgb[1], strongRgb[2]);
         pdf.setLineWidth(0.35);
         pdf.line(cueX, 0, cueX, heightMm);
         pdf.line(0, summaryY, widthMm, summaryY);
@@ -457,12 +459,37 @@ function drawStickersToPdf(pdf, stickers = [], logicalW, widthMm) {
             }
         } else {
             const [r, g, b] = hexToRgb(stk.color || '#2d694c');
+            const cx = xMm + wMm / 2;
+            const cy = yMm + hMm / 2;
+            const rad = Math.min(wMm, hMm) * 0.42;
             pdf.setFillColor(r, g, b);
-            pdf.circle(xMm + wMm / 2, yMm + hMm / 2, Math.min(wMm, hMm) * 0.42, 'F');
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(Math.max(10, Math.min(20, hMm * 1.4)));
-            pdf.setTextColor(255, 255, 255);
-            pdf.text(String(stk.text || '✓'), xMm + wMm / 2, yMm + hMm / 2 + 2.2, { align: 'center' });
+            pdf.circle(cx, cy, rad, 'F');
+            const txt = String(stk.text || '✓').trim();
+            if (txt === '✓' || txt === '✔') {
+                pdf.setDrawColor(255, 255, 255);
+                pdf.setLineWidth(Math.max(0.8, rad * 0.16));
+                pdf.line(cx - rad * 0.38, cy + rad * 0.02, cx - rad * 0.1, cy + rad * 0.32);
+                pdf.line(cx - rad * 0.1, cy + rad * 0.32, cx + rad * 0.42, cy - rad * 0.28);
+            } else if (!hasNonWinAnsiChars(txt)) {
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(Math.max(10, Math.min(20, hMm * 1.4)));
+                pdf.setTextColor(255, 255, 255);
+                pdf.text(txt, cx, cy + 2.2, { align: 'center' });
+            } else {
+                const stampCanvas = renderUnicodeLinesToPng({
+                    lines: [txt],
+                    boxWLogical: 120,
+                    fontPx: 68,
+                    lineStepLogical: 80,
+                    fontCss: 'sans-serif',
+                    bold: true,
+                    colorHex: '#ffffff',
+                    baselineOffsetPx: 62,
+                });
+                if (stampCanvas?.dataUrl) {
+                    pdf.addImage(stampCanvas.dataUrl, 'PNG', cx - rad * 0.72, cy - rad * 0.56, rad * 1.44, rad * 1.12);
+                }
+            }
         }
     }
 }

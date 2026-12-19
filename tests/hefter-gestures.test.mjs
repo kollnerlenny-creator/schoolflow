@@ -10,6 +10,7 @@ import {
     evaluateHorizontalActionSwipe,
     extractCustomElementFromLasso,
     reconcilePinchScrollBounds,
+    computeCursorAnchoredZoomScroll,
 } from '../src/hefter-gestures.js';
 
 test('Multi-Touch Arbiter startet Stift/Maus sofort, verzögert Touch 60ms und bricht bei 2. Finger ab', () => {
@@ -186,4 +187,32 @@ test('reconcilePinchScrollBounds klemmt Scroll-Positionen sauber auf 0..maxScrol
         }),
         { scrollLeft: 150, scrollTop: 312 }
     );
+});
+
+test('computeCursorAnchoredZoomScroll hält den Punkt unter dem Cursor beim Zoomen exakt fixiert', () => {
+    const zoomedIn = computeCursorAnchoredZoomScroll({
+        currentZoom: 1.0,
+        targetZoom: 2.0,
+        anchorX: 300,
+        anchorY: 200,
+        scrollLeft: 50,
+        scrollTop: 100,
+    });
+    assert.equal(zoomedIn.targetZoom, 2.0);
+    assert.equal(zoomedIn.scale, 2);
+    // (50+300)*2 - 300 = 400; (100+200)*2 - 200 = 400
+    assert.equal(zoomedIn.nextScrollLeft, 400);
+    assert.equal(zoomedIn.nextScrollTop, 400);
+
+    const clampedOut = computeCursorAnchoredZoomScroll({
+        currentZoom: 1.0,
+        targetZoom: 0.1,
+        anchorX: 100,
+        anchorY: 100,
+        scrollLeft: 0,
+        scrollTop: 0,
+    });
+    assert.equal(clampedOut.targetZoom, 0.4);
+    assert.equal(clampedOut.nextScrollLeft, 0);
+    assert.equal(clampedOut.nextScrollTop, 0);
 });

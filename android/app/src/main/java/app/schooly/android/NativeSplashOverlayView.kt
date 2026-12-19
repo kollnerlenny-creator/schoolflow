@@ -130,8 +130,8 @@ class NativeSplashOverlayView(
     fun startAnimation() {
         stopAnimation()
         hasStartedTimeline = true
-        timelineAnimator = ValueAnimator.ofFloat(0f, 1200f).apply {
-            duration = 1200L
+        timelineAnimator = ValueAnimator.ofFloat(0f, 1750f).apply {
+            duration = 1750L
             interpolator = DecelerateInterpolator(1.0f)
             addUpdateListener { anim ->
                 elapsedMs = anim.animatedValue as Float
@@ -193,8 +193,8 @@ class NativeSplashOverlayView(
         val wordP = if (hasStartedTimeline) progress(85f, 320f) else 0f
         val ooP = if (hasStartedTimeline) progress(175f, 320f) else 0f
 
-        val winkRatio = if (hasStartedTimeline && elapsedMs in 440f..940f) {
-            val wt = (elapsedMs - 440f) / 500f
+        val winkRatio = if (hasStartedTimeline && elapsedMs in 480f..1180f) {
+            val wt = (elapsedMs - 480f) / 700f
             when {
                 wt < 0.28f -> {
                     val p = wt / 0.28f

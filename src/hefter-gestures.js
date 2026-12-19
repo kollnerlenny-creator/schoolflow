@@ -78,6 +78,33 @@ export function reconcilePinchScrollBounds({ nextScrollLeft = 0, nextScrollTop =
 }
 
 /**
+ * Computes new scrollLeft/scrollTop when zooming smoothly toward a viewport point
+ * (used for Ctrl/Cmd+Wheel, trackpad pinch, and double-tap zoom).
+ */
+export function computeCursorAnchoredZoomScroll({
+    currentZoom = 1,
+    targetZoom = 1,
+    anchorX = 0, // cursor offset relative to scroll container left
+    anchorY = 0, // cursor offset relative to scroll container top
+    scrollLeft = 0,
+    scrollTop = 0,
+} = {}) {
+    const z0 = clampHefterZoom(currentZoom);
+    const z1 = clampHefterZoom(targetZoom);
+    const scale = z1 / Math.max(0.1, z0);
+    const ax = Number(anchorX) || 0;
+    const ay = Number(anchorY) || 0;
+    const sl = Number(scrollLeft) || 0;
+    const st = Number(scrollTop) || 0;
+    return {
+        targetZoom: z1,
+        scale: Math.round(scale * 10000) / 10000,
+        nextScrollLeft: Math.max(0, Math.round((sl + ax) * scale - ax)),
+        nextScrollTop: Math.max(0, Math.round((st + ay) * scale - ay)),
+    };
+}
+
+/**
  * Multi-touch pointer arbiter preventing accidental ghost ink lines when 2+ fingers land.
  */
 export function createMultiTouchCanvasArbiter({ touchInkDelayMs = 60, multiTapMaxMs = 275, multiTapMaxMovePx = 14 } = {}) {

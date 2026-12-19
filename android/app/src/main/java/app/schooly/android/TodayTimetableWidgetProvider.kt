@@ -38,7 +38,6 @@ class TodayTimetableWidgetProvider : AppWidgetProvider() {
             val theme = WidgetTheme.forMode(context, data.colorMode)
             val openPlanner = WidgetDataStore.openTabPendingIntent(context, "planner", 105)
             val refreshPi = WidgetDataStore.refreshPendingIntent(context, 205)
-            val checkBadge = WidgetBitmapRenderer.renderCheckDoneBadge(context, theme, 34f)
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_today_timetable)
@@ -46,7 +45,7 @@ class TodayTimetableWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.widget_tt_root, "setBackgroundResource", theme.cardBgRes)
                 views.setInt(R.id.tt_count_badge, "setBackgroundResource", theme.accentBadgeRes)
                 views.setInt(R.id.tt_refresh_btn, "setColorFilter", theme.textMuted)
-                views.setImageViewBitmap(R.id.tt_empty_icon, checkBadge)
+                views.setImageViewResource(R.id.tt_empty_icon, R.drawable.mascot_chill)
 
                 views.setTextColor(R.id.tt_weekday_title, theme.textPrimary)
                 views.setTextColor(R.id.tt_count_badge, theme.accent)

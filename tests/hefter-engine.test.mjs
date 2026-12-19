@@ -1019,3 +1019,25 @@ test('Drive Sync unterstützt Blobs, asBlobOnly-Downloads und pdf-source Queue-U
     assert.ok(dlBlobOnly.blob instanceof Blob);
     assert.equal(dlBlobOnly.mimeType, 'application/pdf');
 });
+
+test('createNotePage behält pdfSourceAssetId, pdfHiRes, paperTheme und orientation bei', () => {
+    const pg = createNotePage({
+        pageIndex: 4,
+        backgroundType: 'pdf',
+        pdfSourceAssetId: 'pdfsrc_abc',
+        pdfPageNumber: 5,
+        pdfHiRes: false,
+        paperTheme: 'dark',
+        orientation: 'landscape',
+        width: A4_PAGE_HEIGHT,
+        height: A4_PAGE_WIDTH,
+    });
+    assert.equal(pg.backgroundType, 'pdf');
+    assert.equal(pg.pdfSourceAssetId, 'pdfsrc_abc');
+    assert.equal(pg.pdfPageNumber, 5);
+    assert.equal(pg.pdfHiRes, false);
+    assert.equal(pg.paperTheme, 'dark');
+    assert.equal(pg.orientation, 'landscape');
+    assert.equal(pg.width, A4_PAGE_HEIGHT);
+    assert.equal(pg.height, A4_PAGE_WIDTH);
+});

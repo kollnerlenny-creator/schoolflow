@@ -95,6 +95,7 @@ class DashboardOverviewWidgetProvider : AppWidgetProvider() {
                     views.setTextViewText(R.id.cockpit_tt_label, "Stundenplan")
                     views.setTextViewText(R.id.cockpit_tt_value, "–")
                     views.setTextViewText(R.id.cockpit_tt_sub, "Tippen")
+                    views.setViewVisibility(R.id.cockpit_tt_mascot, View.GONE)
 
                     views.setTextViewText(R.id.cockpit_tasks_label, "Aufgaben")
                     views.setTextViewText(R.id.cockpit_tasks_value, "–")
@@ -151,6 +152,8 @@ class DashboardOverviewWidgetProvider : AppWidgetProvider() {
                         tt.lessons.take(2).joinToString(", ") { it.name }
                     }
                     views.setTextViewText(R.id.cockpit_tt_sub, ttPreview)
+                    views.setImageViewResource(R.id.cockpit_tt_mascot, R.drawable.mascot_chill)
+                    views.setViewVisibility(R.id.cockpit_tt_mascot, if (tt.lessons.isEmpty()) View.VISIBLE else View.GONE)
 
                     val openCount = data.tasks.openCount
                     val nextTask = data.tasks.items.firstOrNull()

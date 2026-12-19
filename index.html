@@ -405,10 +405,10 @@
             font-family: var(--font-body);
         }
         .schooly-main-content {
-            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(11.5rem + env(safe-area-inset-bottom, 0px));
         }
         .schooly-main-content.is-hefter-notebook {
-            padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
         }
         @media (min-width: 768px) {
             html {
@@ -3954,8 +3954,8 @@
         .hefter-stroke-hl {
             mix-blend-mode: multiply;
         }
-        html.dark .hefter-stroke-hl {
-            mix-blend-mode: screen;
+        .hefter-paper-theme-dark .hefter-stroke-hl {
+            mix-blend-mode: normal;
         }
         html.evening .hefter-paper-sheet {
             background-color: #f6ecda;
@@ -4065,10 +4065,14 @@
             overscroll-behavior: contain;
         }
         .hefter-canvas-scroll {
-            touch-action: pan-x pan-y pinch-zoom;
+            touch-action: pan-x pan-y;
             user-select: none;
             -webkit-user-select: none;
             -webkit-touch-callout: none;
+            cursor: grab;
+        }
+        .hefter-canvas-scroll:active {
+            cursor: grabbing;
         }
         .hefter-paper-thumb {
             background-color: #fffdf8;
@@ -4289,12 +4293,20 @@
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
         }
+        .hefter-horizontal-pager.is-zoomed-in,
+        .hefter-viewport-pinching {
+            scroll-snap-type: none !important;
+            scroll-behavior: auto !important;
+        }
         .hefter-horizontal-pager::-webkit-scrollbar {
             display: none;
         }
         .hefter-horizontal-page-slide {
             scroll-snap-align: center;
             scroll-snap-stop: always;
+        }
+        .hefter-zoom-pill {
+            transition: opacity 0.18s ease, transform 0.18s ease;
         }
         .hefter-ruler-overlay {
             user-select: none;
@@ -10318,13 +10330,13 @@
                                     <i data-lucide="redo-2" class="w-4 h-4"></i>
                                 </button>
 
-                                <div class="hidden sm:flex items-center rounded-2xl bg-[#efe8dc] p-0.5">
+                                <div class="flex items-center rounded-2xl bg-[#efe8dc] p-0.5 shrink-0">
                                     <button type="button" @click="adjustHefterZoom(-0.15)" aria-label="Verkleinern"
-                                            class="w-8 h-9 rounded-xl hover:bg-black/5 flex items-center justify-center font-black cursor-pointer">−</button>
+                                            class="hidden sm:flex w-8 h-9 rounded-xl hover:bg-black/5 items-center justify-center font-black cursor-pointer">−</button>
                                     <button type="button" @click="fitHefterZoomToViewport()" title="An Bildschirm anpassen"
-                                            class="px-2 h-9 text-xs font-black tabular-nums cursor-pointer">{{ Math.round(hefterZoom * 100) }}%</button>
+                                            class="px-2 h-9 text-[11px] sm:text-xs font-black tabular-nums cursor-pointer whitespace-nowrap">{{ Math.round(hefterZoom * 100) }}%</button>
                                     <button type="button" @click="adjustHefterZoom(0.15)" aria-label="Vergrößern"
-                                            class="w-8 h-9 rounded-xl hover:bg-black/5 flex items-center justify-center font-black cursor-pointer">+</button>
+                                            class="hidden sm:flex w-8 h-9 rounded-xl hover:bg-black/5 items-center justify-center font-black cursor-pointer">+</button>
                                 </div>
 
                                 <button type="button" @click="openHefterPageManager()" title="Seiten-Manager: sortieren, drehen, Notizseiten einfügen" aria-label="Seiten-Manager"
@@ -10607,7 +10619,11 @@
                                  @dblclick="onHefterCanvasDoubleClick($event)"
                                  @scroll="onHorizontalPagerScroll"
                                  class="min-w-0 overflow-x-auto pb-8 pt-1 no-main-swipe"
-                                 :class="activeNotebook.readingDirection === 'horizontal' ? 'hefter-horizontal-pager flex-1' : 'flex-1'"
+                                 :class="[
+                                     activeNotebook.readingDirection === 'horizontal' ? 'hefter-horizontal-pager flex-1' : 'flex-1',
+                                     isHefterZoomedPastFit ? 'is-zoomed-in' : '',
+                                     hefterPinchTransform.active ? 'hefter-viewport-pinching' : ''
+                                 ]"
                                  :style="hefterSplitNotebook && !hefterFocusMode ? { width: Math.round(hefterSplitRatio * 100) + '%', flex: 'none' } : {}">
                                 <div class="hefter-pinch-stage min-w-full"
                                      :class="activeNotebook.readingDirection === 'horizontal' ? 'flex flex-row items-start gap-6 px-2' : 'flex flex-col items-center gap-6'"
@@ -10848,8 +10864,8 @@
                                                      @pointerdown.stop
                                                      class="absolute z-[45] flex items-center gap-1 p-1.5 rounded-full bg-[#1f1b16] text-white shadow-2xl text-xs whitespace-nowrap"
                                                      :style="{
-                                                         left: Math.min(600, Math.max(16, hefterCanvasContextMenu.x)) + 'px',
-                                                         top: Math.max(16, Math.min(1280, hefterCanvasContextMenu.y - 52)) + 'px'
+                                                         left: Math.min(Math.max(16, (page.width || 1000) - 340), Math.max(16, hefterCanvasContextMenu.x)) + 'px',
+                                                         top: Math.max(16, Math.min(Math.max(16, (page.height || 1414) - 80), hefterCanvasContextMenu.y - 52)) + 'px'
                                                      }">
                                                     <button type="button" @click.stop="createTextBoxAtContextMenu()"
                                                             class="px-2.5 py-1 rounded-full hover:bg-white/15 font-black cursor-pointer">Text</button>
@@ -10868,8 +10884,8 @@
                                                      @pointerdown.stop
                                                      class="absolute flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#1f1b16] text-white shadow-xl text-xs whitespace-nowrap z-40"
                                                      :style="{
-                                                         left: Math.min(500, Math.max(16, hefterLassoSelection.bounds.x)) + 'px',
-                                                         top: (hefterLassoSelection.bounds.y < 72 ? Math.min(1340, hefterLassoSelection.bounds.y + hefterLassoSelection.bounds.h + 14) : Math.max(12, hefterLassoSelection.bounds.y - 54)) + 'px'
+                                                         left: Math.min(Math.max(16, (page.width || 1000) - 440), Math.max(16, hefterLassoSelection.bounds.x)) + 'px',
+                                                         top: (hefterLassoSelection.bounds.y < 72 ? Math.min(Math.max(16, (page.height || 1414) - 64), hefterLassoSelection.bounds.y + hefterLassoSelection.bounds.h + 14) : Math.max(12, hefterLassoSelection.bounds.y - 54)) + 'px'
                                                      }">
                                                     <span class="text-[11px] font-black text-[#6ee7b7] px-1">{{ hefterLassoSelection.count }} ausgew.</span>
                                                     <button v-for="col in HEFTER_PEN_COLORS.slice(0, 6)" :key="'lc-' + col.id" type="button"
@@ -11098,7 +11114,8 @@
                                                     <!-- Kontextleiste bei ausgewählter Textbox (Desktop) -->
                                                     <transition name="hefter-tb-bar">
                                                     <div v-if="hefterSelectedTextBoxId === tb.id"
-                                                         @pointerdown.stop
+                                                         @pointerdown.stop.prevent
+                                                         @mousedown.stop.prevent
                                                          class="hidden md:flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-[#1f1b16]/96 text-white shadow-2xl border border-white/10 text-xs max-w-[560px] w-max absolute z-[35]"
                                                          :class="[(tb.y || 80) < 96 ? 'top-full mt-2' : 'bottom-full mb-2', (tb.x || 80) > 420 ? 'right-0' : 'left-0']">
                                                         <button type="button" @pointerdown.stop="startDragTextBox(page, tb, $event)"
@@ -11123,8 +11140,8 @@
                                                                     :title="'Textfarbe: ' + col.label"
                                                                     :aria-label="'Textfarbe ' + col.label"
                                                                     class="w-4 h-4 rounded-full border cursor-pointer transition-transform hover:scale-115"
-                                                                    :class="(tb.colorId || 'ink') === col.id ? 'border-white ring-2 ring-[#6ee7b7] scale-115' : 'border-white/50'"
-                                                                    :style="{ backgroundColor: (colorMode === 'dark' || colorMode === 'dim') ? col.dark : col.light }"></button>
+                                                                    :class="(!tb.color && (tb.colorId || 'ink') === col.id) ? 'border-white ring-2 ring-[#6ee7b7] scale-115' : 'border-white/50'"
+                                                                    :style="{ backgroundColor: ((page.paperTheme || activeNotebook.paperTheme || 'classic') === 'dark') ? col.dark : col.light }"></button>
                                                         </div>
 
                                                         <div class="flex items-center gap-0.5">
@@ -11176,7 +11193,8 @@
                                                                   fontSize: (tb.fontSize || 22) + 'px',
                                                                   fontStyle: tb.italic ? 'italic' : 'normal',
                                                                   lineHeight: tb.lineSnap && tb.lineHeight ? (tb.lineHeight + 'px') : '1.35',
-                                                                  color: resolveHefterTextColor(tb),
+                                                                  color: resolveHefterTextColor(tb, page),
+                                                                  caretColor: resolveHefterTextColor(tb, page),
                                                                   ...getTextBoxFontStyleObj(tb)
                                                               }"></textarea>
 
@@ -11192,7 +11210,7 @@
                                                                    placeholder="Aufgabe / Punkt..."
                                                                    class="hefter-tb-input flex-1 bg-transparent outline-none py-0.5 leading-snug"
                                                                    :class="[item.done ? 'line-through opacity-55' : '', tb.bold ? 'font-bold' : 'font-medium', tb.italic ? 'italic' : '']"
-                                                                   :style="{ fontSize: (tb.fontSize || 22) + 'px', fontStyle: tb.italic ? 'italic' : 'normal', color: resolveHefterTextColor(tb), ...getTextBoxFontStyleObj(tb) }" />
+                                                                   :style="{ fontSize: (tb.fontSize || 22) + 'px', fontStyle: tb.italic ? 'italic' : 'normal', color: resolveHefterTextColor(tb, page), caretColor: resolveHefterTextColor(tb, page), ...getTextBoxFontStyleObj(tb) }" />
                                                             <button type="button" @click.stop="removeChecklistRow(page, tb, iIdx)" aria-label="Punkt entfernen"
                                                                     class="w-6 h-6 rounded-full opacity-50 hover:opacity-100 flex items-center justify-center cursor-pointer">
                                                                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -11381,7 +11399,7 @@
                                                          left: ((tb.x || 80) / (spPage.width || 1000) * 100) + '%',
                                                          top: ((tb.y || 80) / (spPage.height || 1414) * 100) + '%',
                                                          width: ((tb.w || 340) / (spPage.width || 1000) * 100) + '%',
-                                                         color: resolveHefterTextColor(tb)
+                                                         color: resolveHefterTextColor(tb, spPage)
                                                      }">{{ tb.kind === 'checklist' ? (tb.items || []).map(i => (i.done ? '☑ ' : '☐ ') + i.text).join('\n') : tb.text }}</div>
                                             </div>
                                         </div>
@@ -11431,16 +11449,24 @@
                                     <path v-for="st in (hefterLoupeTargetPage.strokes || [])" :key="'lp-' + st.id"
                                           :d="st.pathData || computeStrokeSvgPath(st)"
                                           :fill="resolveHefterInkColor(st)"
-                                          :fill-opacity="st.tool === 'highlighter' ? 0.34 : 1" />
+                                          :fill-opacity="st.tool === 'highlighter' ? 0.34 : 1"
+                                          :class="st.tool === 'highlighter' ? 'hefter-stroke-hl' : ''" />
                                     <path v-if="hefterLiveStroke && hefterLiveStroke.pageId === hefterLoupeTargetPage.id"
                                           :d="hefterLiveStroke.pathData"
                                           :fill="resolveHefterInkColor(hefterLiveStroke)"
-                                          :fill-opacity="hefterLiveStroke.tool === 'highlighter' ? 0.34 : 1" />
+                                          :fill-opacity="hefterLiveStroke.tool === 'highlighter' ? 0.34 : 1"
+                                          :class="hefterLiveStroke.tool === 'highlighter' ? 'hefter-stroke-hl' : ''" />
                                 </svg>
                             </div>
                         </div>
                     </div>
                     </transition>
+
+                    <!-- Dezente schwebende Zoom-Anzeige beim Zoomen/Pinchen -->
+                    <div v-if="activeNotebook && hefterZoomToastVisible"
+                         class="hefter-zoom-pill fixed top-24 left-1/2 -translate-x-1/2 z-[65] pointer-events-none px-3.5 py-1.5 rounded-full bg-[#1f1b16]/90 text-white text-xs font-black tabular-nums shadow-xl backdrop-blur-md">
+                        {{ Math.round(hefterZoom * 100) }}%
+                    </div>
                 </div>
 
                 </main>
@@ -11889,14 +11915,16 @@
                         <template v-else-if="hefterTool === 'text'">
                             <div class="flex items-center gap-1 shrink-0">
                                 <button v-for="col in HEFTER_PEN_COLORS" :key="'txc-' + col.id" type="button"
-                                        @click="hefterPenColorId = col.id; hefterCustomPenColor = ''" :aria-label="col.label" :title="'Textfarbe: ' + col.label"
+                                        @pointerdown.prevent="hefterPenColorId = col.id; hefterCustomPenColor = ''; if (activeSelectedTextBox && activeSelectedTextBoxPage) setTextBoxColor(activeSelectedTextBoxPage, activeSelectedTextBox, col.id)"
+                                        :aria-label="col.label" :title="'Textfarbe: ' + col.label"
                                         class="w-6 h-6 rounded-full border-2 cursor-pointer shrink-0 transition-transform active:scale-90"
-                                        :class="(hefterPenColorId === col.id && !hefterCustomPenColor) ? 'border-[#2d694c] ring-2 ring-[#2d694c]/35 scale-110' : 'border-white/70'"
-                                        :style="{ backgroundColor: (colorMode === 'dark' || colorMode === 'dim') ? col.dark : col.light }"></button>
+                                        :class="(activeSelectedTextBox ? (!activeSelectedTextBox.color && (activeSelectedTextBox.colorId || 'ink') === col.id) : (hefterPenColorId === col.id && !hefterCustomPenColor)) ? 'border-[#2d694c] ring-2 ring-[#2d694c]/35 scale-110' : 'border-white/70'"
+                                        :style="{ backgroundColor: (((activeSelectedTextBoxPage?.paperTheme || activeNotebook?.paperTheme || 'classic') === 'dark')) ? col.dark : col.light }"></button>
                                 <button v-for="hex in hefterCustomColors" :key="'txcc-' + hex" type="button"
-                                        @click="hefterCustomPenColor = hex" :aria-label="'Textfarbe ' + hex"
+                                        @pointerdown.prevent="hefterCustomPenColor = hex; if (activeSelectedTextBox && activeSelectedTextBoxPage) setTextBoxCustomColor(activeSelectedTextBoxPage, activeSelectedTextBox, hex)"
+                                        :aria-label="'Textfarbe ' + hex"
                                         class="w-6 h-6 rounded-full border-2 cursor-pointer shrink-0"
-                                        :class="hefterCustomPenColor === hex ? 'border-[#2d694c] scale-110' : 'border-white/70'"
+                                        :class="(activeSelectedTextBox ? activeSelectedTextBox.color === hex : hefterCustomPenColor === hex) ? 'border-[#2d694c] scale-110' : 'border-white/70'"
                                         :style="{ backgroundColor: hex }"></button>
                             </div>
                             <span class="w-px h-5 bg-[#cec5b8]/60 shrink-0"></span>
@@ -12009,6 +12037,14 @@
                  :style="{ bottom: (hefterKeyboardOffsetPx + 8) + 'px' }">
                 <div @pointerdown.prevent
                      class="pointer-events-auto liquid-dock px-2.5 py-1.5 rounded-2xl bg-[#1f1b16]/96 text-white shadow-2xl border border-white/15 flex items-center gap-1.5 overflow-x-auto max-w-full no-main-swipe text-xs">
+                    <div class="flex items-center gap-1 shrink-0 pr-1 border-r border-white/15">
+                        <button v-for="col in HEFTER_PEN_COLORS" :key="'mtbc-' + col.id" type="button"
+                                @pointerdown.prevent="setTextBoxColor(activeSelectedTextBoxPage, activeSelectedTextBox, col.id)"
+                                :aria-label="'Textfarbe ' + col.label"
+                                class="w-5 h-5 rounded-full border cursor-pointer shrink-0 transition-transform active:scale-90"
+                                :class="(!activeSelectedTextBox.color && (activeSelectedTextBox.colorId || 'ink') === col.id) ? 'border-white ring-2 ring-[#6ee7b7] scale-110' : 'border-white/50'"
+                                :style="{ backgroundColor: ((activeSelectedTextBoxPage?.paperTheme || activeNotebook?.paperTheme || 'classic') === 'dark') ? col.dark : col.light }"></button>
+                    </div>
                     <button type="button" @pointerdown.prevent="stepTextBoxFontSize(activeSelectedTextBoxPage, activeSelectedTextBox, -2)"
                             class="h-8 px-2 rounded-xl hover:bg-white/15 font-black cursor-pointer shrink-0">A−</button>
                     <button type="button" @pointerdown.prevent="stepTextBoxFontSize(activeSelectedTextBoxPage, activeSelectedTextBox, 2)"
@@ -15581,7 +15617,7 @@
         import { HEFTER_PAPER_TEMPLATES, HEFTER_PAPER_THEMES, HEFTER_PAGE_ORIENTATIONS, HEFTER_TRASH_RETENTION_DAYS, HEFTER_SECTION_PRESETS, HEFTER_SCAN_FILTERS, HEFTER_PEN_COLORS, HEFTER_TEXT_FONTS, HEFTER_PEN_STYLES, HEFTER_STROKE_PATTERNS, HEFTER_HIGHLIGHTER_COLORS, HEFTER_COLOR_PALETTES, HEFTER_SHAPE_KINDS, HEFTER_TAPE_COLORS, HEFTER_COVER_STYLES, HEFTER_COVER_EMOJIS, HEFTER_STICKER_PRESETS, A4_PAGE_WIDTH, A4_PAGE_HEIGHT, generateHefterId, resolvePageDimensions, getPaperLineMetrics, snapCoordinatesToPaperLines, createHefterFolder, getDescendantFolderIds, getOrderedHefterFolders, buildDefaultSectionsForSubject, createNotePage, createNotebookDoc, isTrashExpired, getTrashDaysRemaining, applyScanFilterToImageData, getPerfectInkPath, getShapeSvgPath, detectSimpleGeometricShape, snapShapeEndpointsToPage, snapRulerAngle, projectPointOntoRulerEdge, hitTestStroke, splitStrokeAtPoint, detectScribbleEraseGesture, findStrokesHitByPolyline, hitTestShape, pointInPolygon, selectPageItemsInLasso, computeSelectionBounds, translateLassoSelectionOnPage, captureLassoSelectionSnapshot, transformLassoSelectionOnPage, reorderEntityInPageList, snapshotPageState, hydratePageInkPaths, createPageDeltaCommand, createStructureDeltaCommand, applyDeltaCommand, splitNotebookForCloud, assembleNotebookFromCloud, dataUrlToBlobAsync, blobToDataUrlAsync, getDefaultScanCorners, clampScanCorners, warpImageDataPerspective, normalizeScanIllumination, mergeNotebookDocs, normalizeHefterAccessConfig, resolveHefterAccess, createHefterLocalStore, insertNotePageAfter, moveNotebookPage, parsePdfPageRange, normalizeTextBoxFontFamily, resolveTextBoxFontMeta } from "/src/hefter-engine.js";
         import { GOOGLE_DRIVE_APPDATA_SCOPE, uploadScanToDriveAppData, downloadScanFromDriveAppData, deleteScanFromDriveAppData, processDriveSyncQueue } from "/src/hefter-drive-sync.js";
         import { inspectPdfFile, renderSinglePdfPageToAsset, renderPdfPagesToAssets, rotateImageDataUrl90, exportNotebookToPdf } from "/src/hefter-pdf-studio.js";
-        import { clampHefterZoom, distanceBetweenPoints, midpointBetweenPoints, computePinchStageState, createMultiTouchCanvasArbiter, searchAndFilterHefterNotebooks, evaluateSwipeSnap, isLeftEdgeSwipeZone, evaluateHorizontalActionSwipe, extractCustomElementFromLasso } from "/src/hefter-gestures.js";
+        import { clampHefterZoom, distanceBetweenPoints, midpointBetweenPoints, computePinchStageState, reconcilePinchScrollBounds, computeCursorAnchoredZoomScroll, createMultiTouchCanvasArbiter, searchAndFilterHefterNotebooks, evaluateSwipeSnap, isLeftEdgeSwipeZone, evaluateHorizontalActionSwipe, extractCustomElementFromLasso } from "/src/hefter-gestures.js";
         // Stille Behandlung von Firestore-Verbindungsverzögerungen (verhindert irreführende Fehlermeldungen bei Offline-Caching)
         try { setLogLevel('silent'); } catch (_) {}
         const _origConsoleError = console.error;
@@ -19953,7 +19989,7 @@
                                 if (document.documentElement.classList.contains('native-splash-active')) {
                                     window.__onNativeSplashDismissStart?.();
                                 }
-                            }, 3600);
+                            }, 2100);
                         }
                     } else {
                         // Logo-Zwinkern sauber ausspielen, dann direkt ausblenden
@@ -28712,6 +28748,16 @@
                 const hefterTextFontFamily = ref('sans'); // 'sans' | 'serif' | 'handwriting' | 'mono'
                 const hefterPenOnlyMode = ref(false);
                 const hefterZoom = ref(0.85);
+                const hefterZoomToastVisible = ref(false);
+                let hefterZoomToastTimer = null;
+                const triggerZoomToast = () => {
+                    hefterZoomToastVisible.value = true;
+                    if (hefterZoomToastTimer) clearTimeout(hefterZoomToastTimer);
+                    hefterZoomToastTimer = setTimeout(() => {
+                        hefterZoomToastVisible.value = false;
+                        hefterZoomToastTimer = null;
+                    }, 900);
+                };
                 const hefterScrollViewport = ref(null);
                 const hefterUndoStack = ref([]);
                 const hefterRedoStack = ref([]);
@@ -29090,12 +29136,13 @@
                     return isDarkLike ? '#f5efe6' : '#1f1b16';
                 };
 
-                const resolveHefterTextColor = (tb) => {
+                const resolveHefterTextColor = (tb, page = null) => {
                     if (tb?.color && typeof tb.color === 'string') return tb.color;
-                    const isDarkLike = colorMode.value === 'dark' || colorMode.value === 'dim';
+                    const paperTheme = page?.paperTheme || activeNotebook.value?.paperTheme || 'classic';
+                    const isDarkPaper = paperTheme === 'dark';
                     const entry = HEFTER_PEN_COLORS.find((c) => c.id === (tb?.colorId || 'ink'));
-                    if (entry) return isDarkLike ? entry.dark : entry.light;
-                    return isDarkLike ? '#f5efe6' : '#1f1b16';
+                    if (entry) return isDarkPaper ? entry.dark : entry.light;
+                    return isDarkPaper ? '#f5efe6' : '#1f1b16';
                 };
 
                 const getTextBoxFontMeta = (fontFamily) => resolveTextBoxFontMeta(fontFamily);
@@ -29107,8 +29154,24 @@
 
                 // ── CANVAS INK-BAKING & LAZY PDF-RENDERING ──
                 const hefterPageCanvasMap = new Map();
+                const hefterPageCanvasMeta = new Map();
                 const hefterStrokePath2DCache = new Map();
                 const hefterPdfRenderInFlight = new Map();
+                const hefterPendingBakePageIds = new Set();
+                let hefterPendingBakeRaf = null;
+
+                const schedulePageInkBake = (pageOrId) => {
+                    const id = typeof pageOrId === 'string' ? pageOrId : pageOrId?.id;
+                    if (!id) return;
+                    hefterPendingBakePageIds.add(id);
+                    if (hefterPendingBakeRaf) return;
+                    hefterPendingBakeRaf = requestAnimationFrame(() => {
+                        hefterPendingBakeRaf = null;
+                        const ids = Array.from(hefterPendingBakePageIds);
+                        hefterPendingBakePageIds.clear();
+                        bakePagesByIds(ids);
+                    });
+                };
 
                 const getCachedPath2DForStroke = (st) => {
                     if (!st?.id || typeof Path2D !== 'function') return null;
@@ -29130,6 +29193,107 @@
                     return cached;
                 };
 
+                function drawShapeOnCanvasCtx(ctx, sh) {
+                    if (!sh) return;
+                    const d = getShapeSvgPath(sh);
+                    if (!d) return;
+                    try {
+                        const p2d = new Path2D(d);
+                        const color = resolveHefterInkColor(sh);
+                        ctx.save();
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.lineWidth = Number(sh.width) || 4;
+                        if (sh.fillEnabled) {
+                            ctx.globalAlpha = 0.14;
+                            ctx.fillStyle = color;
+                            ctx.fill(p2d);
+                        }
+                        ctx.globalAlpha = 1;
+                        ctx.strokeStyle = color;
+                        ctx.stroke(p2d);
+                        ctx.restore();
+                    } catch (_) {}
+                }
+
+                function computeOptimalInkCanvasDims(logicalW, logicalH) {
+                    const zoomFactor = Math.max(0.4, Number(hefterZoom.value) || 1);
+                    const deviceRatio = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
+                    const desiredScale = Math.min(3.0, Math.max(1, deviceRatio * Math.min(2.2, zoomFactor)));
+                    const rawPxW = Math.round(logicalW * desiredScale);
+                    const rawPxH = Math.round(logicalH * desiredScale);
+                    const maxEdgeClamp = Math.min(1, 3200 / Math.max(rawPxW, rawPxH, 1));
+                    const areaClamp = Math.min(1, Math.sqrt(9000000 / Math.max(1, rawPxW * rawPxH)));
+                    const clamp = Math.min(maxEdgeClamp, areaClamp);
+                    return {
+                        targetW: Math.max(1, Math.round(rawPxW * clamp)),
+                        targetH: Math.max(1, Math.round(rawPxH * clamp))
+                    };
+                }
+
+                function appendInkStrokeToCanvas(page, stroke) {
+                    if (!page?.id || !stroke || stroke.tool === 'highlighter') {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    const canvas = hefterPageCanvasMap.get(page.id);
+                    const meta = hefterPageCanvasMeta.get(page.id);
+                    const logicalW = Number(page.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
+                    const paperTheme = page.paperTheme || activeNotebook.value?.paperTheme || 'classic';
+                    const strokes = Array.isArray(page.strokes) ? page.strokes : [];
+                    const shapes = Array.isArray(page.shapes) ? page.shapes : [];
+                    if (!canvas || !meta || meta.w !== logicalW || meta.h !== logicalH || meta.paperTheme !== paperTheme || meta.strokeCount !== strokes.length - 1 || meta.shapeCount !== shapes.length) {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    const ctx = canvas.getContext('2d');
+                    const p2d = getCachedPath2DForStroke(stroke);
+                    if (!ctx || !p2d) {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    ctx.save();
+                    ctx.setTransform(canvas.width / logicalW, 0, 0, canvas.height / logicalH, 0, 0);
+                    ctx.globalAlpha = 1;
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.fillStyle = resolveHefterInkColor(stroke);
+                    ctx.fill(p2d);
+                    ctx.restore();
+                    meta.strokeCount = strokes.length;
+                    meta.lastStrokeId = stroke.id || '';
+                }
+
+                function appendShapeToCanvas(page, shape) {
+                    if (!page?.id || !shape) {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    const canvas = hefterPageCanvasMap.get(page.id);
+                    const meta = hefterPageCanvasMeta.get(page.id);
+                    const logicalW = Number(page.width) || A4_PAGE_WIDTH;
+                    const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
+                    const paperTheme = page.paperTheme || activeNotebook.value?.paperTheme || 'classic';
+                    const strokes = Array.isArray(page.strokes) ? page.strokes : [];
+                    const shapes = Array.isArray(page.shapes) ? page.shapes : [];
+                    if (!canvas || !meta || meta.w !== logicalW || meta.h !== logicalH || meta.paperTheme !== paperTheme || meta.strokeCount !== strokes.length || meta.shapeCount !== shapes.length - 1) {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        bakePageInkCanvas(page);
+                        return;
+                    }
+                    ctx.save();
+                    ctx.setTransform(canvas.width / logicalW, 0, 0, canvas.height / logicalH, 0, 0);
+                    ctx.globalCompositeOperation = 'source-over';
+                    drawShapeOnCanvasCtx(ctx, shape);
+                    ctx.restore();
+                    meta.shapeCount = shapes.length;
+                    meta.lastShapeId = shape.id || '';
+                }
+
                 function bakePageInkCanvas(pageOrId) {
                     if (!activeNotebook.value || !pageOrId) return;
                     const page = typeof pageOrId === 'string'
@@ -29141,14 +29305,7 @@
 
                     const logicalW = Number(page.width) || A4_PAGE_WIDTH;
                     const logicalH = Number(page.height) || A4_PAGE_HEIGHT;
-                    const zoomFactor = Math.max(0.5, Number(hefterZoom.value) || 1);
-                    const deviceRatio = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-                    const desiredScale = Math.min(2.25, Math.max(1, deviceRatio * Math.min(1.5, zoomFactor)));
-                    const rawPxW = Math.round(logicalW * desiredScale);
-                    const rawPxH = Math.round(logicalH * desiredScale);
-                    const maxEdgeClamp = Math.min(1, 2400 / Math.max(rawPxW, rawPxH, 1));
-                    const targetW = Math.max(1, Math.round(rawPxW * maxEdgeClamp));
-                    const targetH = Math.max(1, Math.round(rawPxH * maxEdgeClamp));
+                    const { targetW, targetH } = computeOptimalInkCanvasDims(logicalW, logicalH);
 
                     if (canvas.width !== targetW) canvas.width = targetW;
                     if (canvas.height !== targetH) canvas.height = targetH;
@@ -29191,26 +29348,19 @@
                     // 3. Gebackene Vektor-Formen
                     const shapes = Array.isArray(page.shapes) ? page.shapes : [];
                     for (const sh of shapes) {
-                        if (!sh) continue;
-                        const d = getShapeSvgPath(sh);
-                        if (!d) continue;
-                        try {
-                            const p2d = new Path2D(d);
-                            const color = resolveHefterInkColor(sh);
-                            ctx.lineCap = 'round';
-                            ctx.lineJoin = 'round';
-                            ctx.lineWidth = Number(sh.width) || 4;
-                            if (sh.fillEnabled) {
-                                ctx.globalAlpha = 0.14;
-                                ctx.fillStyle = color;
-                                ctx.fill(p2d);
-                            }
-                            ctx.globalAlpha = 1;
-                            ctx.strokeStyle = color;
-                            ctx.stroke(p2d);
-                        } catch (_) {}
+                        drawShapeOnCanvasCtx(ctx, sh);
                     }
                     ctx.restore();
+
+                    hefterPageCanvasMeta.set(page.id, {
+                        w: logicalW,
+                        h: logicalH,
+                        paperTheme,
+                        strokeCount: strokes.length,
+                        lastStrokeId: strokes.length ? (strokes[strokes.length - 1]?.id || '') : '',
+                        shapeCount: shapes.length,
+                        lastShapeId: shapes.length ? (shapes[shapes.length - 1]?.id || '') : ''
+                    });
                 }
 
                 function bakePagesByIds(ids = []) {
@@ -29235,10 +29385,12 @@
                     if (el) {
                         if (hefterPageCanvasMap.get(pageId) !== el) {
                             hefterPageCanvasMap.set(pageId, el);
+                            hefterPageCanvasMeta.delete(pageId);
                             nextTick(() => bakePageInkCanvas(pageId));
                         }
                     } else {
                         hefterPageCanvasMap.delete(pageId);
+                        hefterPageCanvasMeta.delete(pageId);
                     }
                 };
 
@@ -29345,16 +29497,25 @@
                 watch(hefterZoom, (z) => {
                     if (hefterZoomBakeTimer) clearTimeout(hefterZoomBakeTimer);
                     hefterZoomBakeTimer = setTimeout(() => {
-                        bakePagesByIds([]);
-                        if (Number(z) > 1.45 && activeNotebook.value) {
+                        requestAnimationFrame(() => {
+                            if (!activeNotebook.value) return;
                             const pages = activeNotebook.value.pages || [];
+                            const mountedIds = [];
                             pages.forEach((pg, idx) => {
-                                if (pg?.backgroundType === 'pdf' && pg.pdfSourceAssetId && !pg.pdfHiRes && isHefterPageMounted(pg.id, idx)) {
-                                    ensurePdfPageRenderedAtQuality(pg, { minTargetPx: 2200, forceUpgrade: true }).catch(() => {});
+                                if (pg && isHefterPageMounted(pg.id, idx)) {
+                                    mountedIds.push(pg.id);
                                 }
                             });
-                        }
-                    }, 180);
+                            bakePagesByIds(mountedIds.length ? mountedIds : []);
+                            if (Number(z) > 1.35) {
+                                pages.forEach((pg, idx) => {
+                                    if (pg?.backgroundType === 'pdf' && pg.pdfSourceAssetId && !pg.pdfHiRes && isHefterPageMounted(pg.id, idx)) {
+                                        ensurePdfPageRenderedAtQuality(pg, { minTargetPx: 2200, forceUpgrade: true }).catch(() => {});
+                                    }
+                                });
+                            }
+                        });
+                    }, 90);
                 });
 
                 watch([colorMode, () => activeNotebook.value?.paperTheme], () => {
@@ -31898,30 +32059,108 @@
                 };
 
                 // ── GOODNOTES TABS, SIDEBAR, LESEZEICHEN & KOMBIBLATT EDITOR ──
-                const fitHefterZoomToViewport = () => {
+                const computeHefterFitZoomValue = () => {
                     const el = hefterScrollViewport.value;
                     const avail = el ? el.clientWidth : (typeof window !== 'undefined' ? Math.min(window.innerWidth - 24, 1024) : 820);
-                    if (el && avail <= 0) return;
+                    if (el && avail <= 0) return Number(hefterZoom.value) || 0.85;
                     const targetW = activeNotebook.value?.pageOrientation === 'landscape' ? A4_PAGE_HEIGHT : A4_PAGE_WIDTH;
-                    const nextZoom = clampHefterZoom((avail - 24) / targetW);
-                    const roundedZoom = Math.round(nextZoom * 100) / 100;
+                    return Math.round(clampHefterZoom((avail - 24) / targetW) * 100) / 100;
+                };
+
+                const isHefterZoomedPastFit = computed(() => {
+                    if (!activeNotebook.value) return false;
+                    const fit = computeHefterFitZoomValue();
+                    return Number(hefterZoom.value || 1) > fit + 0.04;
+                });
+
+                const applyZoomAnchoredAt = (nextZoomRaw, clientX = null, clientY = null) => {
+                    const currentZoom = Number(hefterZoom.value) || 1;
+                    const targetZoom = Math.round(clampHefterZoom(nextZoomRaw) * 1000) / 1000;
+                    if (Math.abs(targetZoom - currentZoom) < 0.002) {
+                        triggerZoomToast();
+                        return;
+                    }
+                    const el = hefterScrollViewport.value;
+                    const stageEl = el?.querySelector?.('.hefter-pinch-stage') || null;
+                    const elRect = el ? el.getBoundingClientRect() : null;
+                    const stageRect = stageEl ? stageEl.getBoundingClientRect() : null;
+                    const useElVertical = Boolean(el && el.scrollHeight > el.clientHeight + 2);
+
+                    const anchorClientX = (clientX != null) ? clientX : (elRect ? elRect.left + elRect.width / 2 : 0);
+                    const anchorClientY = (clientY != null) ? clientY : (elRect ? elRect.top + Math.min(elRect.height, window.innerHeight || elRect.height) / 2 : 0);
+
+                    const anchorX = elRect ? anchorClientX - elRect.left : 0;
+                    const anchorY = useElVertical
+                        ? (elRect ? anchorClientY - elRect.top : 0)
+                        : (stageRect ? anchorClientY - stageRect.top : 0);
+                    const startScrollLeft = el ? el.scrollLeft : 0;
+                    const startScrollTop = useElVertical ? el.scrollTop : (typeof window !== 'undefined' ? window.scrollY : 0);
+
+                    const res = computeCursorAnchoredZoomScroll({
+                        currentZoom,
+                        targetZoom,
+                        anchorX,
+                        anchorY,
+                        scrollLeft: startScrollLeft,
+                        scrollTop: startScrollTop
+                    });
+
+                    hefterUserAdjustedZoom = true;
+                    hefterZoom.value = targetZoom;
+                    triggerZoomToast();
+
+                    nextTick(() => {
+                        if (el) {
+                            const prevBehavior = el.style.scrollBehavior;
+                            el.style.scrollBehavior = 'auto';
+                            const boundedX = reconcilePinchScrollBounds({
+                                nextScrollLeft: res.nextScrollLeft,
+                                nextScrollTop: useElVertical ? res.nextScrollTop : el.scrollTop,
+                                maxScrollLeft: Math.max(0, el.scrollWidth - el.clientWidth),
+                                maxScrollTop: Math.max(0, el.scrollHeight - el.clientHeight)
+                            });
+                            el.scrollLeft = boundedX.scrollLeft;
+                            if (useElVertical) {
+                                el.scrollTop = boundedX.scrollTop;
+                            }
+                            el.style.scrollBehavior = prevBehavior;
+                        }
+                        if (!useElVertical && typeof window !== 'undefined' && clientY != null) {
+                            const deltaY = anchorY * (res.scale - 1);
+                            const nextWinY = Math.max(0, Math.round(startScrollTop + deltaY));
+                            try {
+                                window.scrollTo({ top: nextWinY, behavior: 'instant' });
+                            } catch (_) {
+                                window.scrollTo(window.scrollX, nextWinY);
+                            }
+                        }
+                    });
+                };
+
+                const fitHefterZoomToViewport = () => {
+                    const el = hefterScrollViewport.value;
+                    if (el && el.clientWidth <= 0) return;
+                    const roundedZoom = computeHefterFitZoomValue();
                     if (Math.abs(roundedZoom - Number(hefterZoom.value || 1)) >= 0.01) {
                         hefterZoom.value = roundedZoom;
                     }
                     hefterUserAdjustedZoom = false;
+                    triggerZoomToast();
                 };
 
                 const adjustHefterZoom = (delta) => {
-                    hefterUserAdjustedZoom = true;
-                    const next = clampHefterZoom(Number(hefterZoom.value || 1) + Number(delta || 0));
-                    hefterZoom.value = Math.round(next * 100) / 100;
+                    applyZoomAnchoredAt(Number(hefterZoom.value || 1) + Number(delta || 0));
                 };
 
                 const onHefterViewportWheel = (e) => {
                     if (!e || !(e.ctrlKey || e.metaKey)) return;
                     e.preventDefault();
-                    const step = e.deltaY < 0 ? 0.08 : -0.08;
-                    adjustHefterZoom(step);
+                    let dy = Number(e.deltaY) || 0;
+                    if (e.deltaMode === 1) dy *= 16;
+                    else if (e.deltaMode === 2) dy *= 400;
+                    const sensitivity = Math.abs(dy) < 40 ? 0.0085 : 0.0022;
+                    const nextZoom = Number(hefterZoom.value || 1) * Math.exp(-dy * sensitivity);
+                    applyZoomAnchoredAt(nextZoom, e.clientX, e.clientY);
                 };
 
                 let hefterViewportResizeObserver = null;
@@ -32190,6 +32429,8 @@
                     hefterLiveStroke.value = null;
                     clearActiveHefterSelections();
                     hefterPageCanvasMap.clear();
+                    hefterPageCanvasMeta.clear();
+                    hefterPendingBakePageIds.clear();
                     activeNotebook.value = null;
                     if (closingId) {
                         await flushNotebookSyncImmediate(closingId);
@@ -32438,9 +32679,15 @@
                         const pages = activeNotebook.value.pages || [];
                         const lastPaper = [...pages].reverse().find((p) => !isPageAssetBackground(p));
                         const chosenTpl = templateId || lastPaper?.template || activeNotebook.value.paperTemplate || 'lined';
+                        const orientation = activeNotebook.value.pageOrientation || 'portrait';
+                        const dims = resolvePageDimensions(orientation);
                         nextPage = createNotePage({
                             pageIndex: pages.length,
-                            template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === chosenTpl) ? chosenTpl : 'lined'
+                            template: HEFTER_PAPER_TEMPLATES.some((t) => t.id === chosenTpl) ? chosenTpl : 'lined',
+                            paperTheme: activeNotebook.value.paperTheme || 'classic',
+                            orientation,
+                            width: dims.width,
+                            height: dims.height
                         });
                         activeNotebook.value.pages = [...pages, nextPage];
                     });
@@ -32751,7 +32998,15 @@
                     const tpl = lastPaper?.template || (activeNotebook.value.paperTemplate !== 'blank' ? activeNotebook.value.paperTemplate : 'lined') || 'lined';
                     let insertedPage = null;
                     withStructureDeltaUndo(() => {
-                        const res = insertNotePageAfter(pages, afterPageId, { template: tpl });
+                        const orientation = activeNotebook.value.pageOrientation || 'portrait';
+                        const dims = resolvePageDimensions(orientation);
+                        const res = insertNotePageAfter(pages, afterPageId, {
+                            template: tpl,
+                            paperTheme: activeNotebook.value.paperTheme || 'classic',
+                            orientation,
+                            width: dims.width,
+                            height: dims.height
+                        });
                         activeNotebook.value.pages = res.pages;
                         insertedPage = res.insertedPage;
                     });
@@ -33706,7 +33961,7 @@
 
                     if (didErase) {
                         if (gestureState) gestureState.changed = true;
-                        bakePageInkCanvas(page);
+                        schedulePageInkBake(page);
                     }
                     return didErase;
                 };
@@ -34130,7 +34385,7 @@
                         if (nextBounds && hefterLassoSelection.value) {
                             hefterLassoSelection.value = { ...hefterLassoSelection.value, bounds: nextBounds };
                         }
-                        bakePageInkCanvas(page);
+                        schedulePageInkBake(page);
                     };
 
                     const onUp = () => {
@@ -34220,6 +34475,7 @@
                         text: '',
                         items: [],
                         colorId: hefterPenColorId.value || 'ink',
+                        color: hefterCustomPenColor.value || '',
                         updatedAt: Date.now()
                     };
                     withPageDeltaUndo(page, () => {
@@ -34528,7 +34784,7 @@
                             gesture.beforeSnap = snapshotPageState(page);
                         }
                         translateLassoSelectionOnPage(page, hefterLassoSelection.value, dx, dy);
-                        bakePageInkCanvas(page);
+                        schedulePageInkBake(page);
                         scheduleLiveLassoBoundsRender(page, hefterLassoSelection.value);
                         gesture.lastX += dx;
                         gesture.lastY += dy;
@@ -34603,10 +34859,11 @@
                         hefterLiveShape.value = null;
                         if (liveSh && page && liveSh.pageId === page.id && Math.hypot(liveSh.x2 - liveSh.x1, liveSh.y2 - liveSh.y1) >= 8) {
                             const { pageId, ...shapeData } = liveSh;
+                            const committedShape = { ...shapeData, updatedAt: Date.now() };
                             withPageDeltaUndo(page, () => {
-                                page.shapes = [...(page.shapes || []), { ...shapeData, updatedAt: Date.now() }];
+                                page.shapes = [...(page.shapes || []), committedShape];
                             });
-                            bakePageInkCanvas(page);
+                            appendShapeToCanvas(page, committedShape);
                             commitNotebookChanges({ touchPage: page, debounceMs: 2000 });
                         }
                         return;
@@ -34712,7 +34969,7 @@
                         withPageDeltaUndo(page, () => {
                             page.strokes = [...(page.strokes || []), committedStroke];
                         });
-                        bakePageInkCanvas(page);
+                        appendInkStrokeToCanvas(page, committedStroke);
                         commitNotebookChanges({ touchPage: page, debounceMs: 2200 });
                     }
                 };
@@ -34938,10 +35195,23 @@
                 const setTextBoxColor = (page, tb, colorId) => {
                     if (!tb) return;
                     const clean = HEFTER_PEN_COLORS.some((c) => c.id === colorId) ? colorId : 'ink';
-                    if (tb.colorId === clean) return;
+                    hefterPenColorId.value = clean;
+                    hefterCustomPenColor.value = '';
+                    if (tb.colorId === clean && !tb.color) return;
                     withPageDeltaUndo(page, () => {
                         tb.colorId = clean;
                         tb.color = '';
+                        tb.updatedAt = Date.now();
+                    });
+                    commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
+                };
+
+                const setTextBoxCustomColor = (page, tb, hexColor) => {
+                    if (!tb || !hexColor) return;
+                    hefterCustomPenColor.value = hexColor;
+                    if (tb.color === hexColor) return;
+                    withPageDeltaUndo(page, () => {
+                        tb.color = hexColor;
                         tb.updatedAt = Date.now();
                     });
                     commitNotebookChanges({ touchPage: page, debounceMs: 1800 });
@@ -35119,6 +35389,14 @@
                     if (!activeNotebook.value) return;
                     const pageSheet = e?.target?.closest?.('.hefter-paper-sheet');
                     if (!pageSheet) return;
+                    if (e?.target?.closest?.('input, textarea, button, [data-textbox-id], .hefter-inline-image')) return;
+                    if (hefterTool.value === 'hand') {
+                        const fit = computeHefterFitZoomValue();
+                        const targetZoom = Number(hefterZoom.value || 1) > fit + 0.12 ? fit : Math.min(2.2, Math.max(1.75, fit * 1.85));
+                        applyZoomAnchoredAt(targetZoom, e.clientX, e.clientY);
+                        return;
+                    }
+                    if (hefterTool.value !== 'text') return;
                     const pageId = pageSheet.closest('[data-hefter-page-id]')?.getAttribute('data-hefter-page-id');
                     const page = (activeNotebook.value.pages || []).find((p) => p.id === pageId);
                     if (!page) return;
@@ -35230,6 +35508,8 @@
                             startMid: { x: 0, y: 0 },
                             stageOrigin: { left: 0, top: 0 },
                             startScroll: { left: 0, top: 0 },
+                            startWinScrollY: typeof window !== 'undefined' ? window.scrollY : 0,
+                            useElVertical: false,
                             lastPinchOut: null
                         };
                     }
@@ -35245,11 +35525,14 @@
                         const el = hefterScrollViewport.value;
                         const stageEl = el?.querySelector?.('.hefter-pinch-stage') || el;
                         const rect = stageEl ? stageEl.getBoundingClientRect() : { left: 0, top: 0 };
-                        s.startZoom = Number(hefterZoom.value) || 0.85;
+                        const prevZoom = (s.pinching && s.lastPinchOut) ? s.lastPinchOut.targetZoom : (Number(hefterZoom.value) || 0.85);
+                        s.startZoom = prevZoom;
                         s.startDist = Math.max(12, distanceBetweenPoints(e.touches[0], e.touches[1]));
                         s.startMid = midpointBetweenPoints(e.touches[0], e.touches[1]);
                         s.stageOrigin = { left: rect.left, top: rect.top };
+                        s.useElVertical = Boolean(el && el.scrollHeight > el.clientHeight + 2);
                         s.startScroll = { left: el ? el.scrollLeft : 0, top: el ? el.scrollTop : 0 };
+                        s.startWinScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
                         s.pinching = true;
                         s.lastPinchOut = null;
                     }
@@ -35279,6 +35562,7 @@
                         });
                         s.lastPinchOut = out;
                         hefterPinchTransform.value = { active: true, scale: out.stageScale, tx: out.translateX, ty: out.translateY };
+                        triggerZoomToast();
                     }
                 };
 
@@ -35290,20 +35574,38 @@
                     hefterViewportPinchState = null;
 
                     if (finalState.pinching && finalState.lastPinchOut) {
-                        const committedZoom = finalState.lastPinchOut.targetZoom;
-                        const nextSL = finalState.lastPinchOut.nextScrollLeft;
-                        const nextST = finalState.lastPinchOut.nextScrollTop;
-                        hefterZoom.value = committedZoom;
+                        const out = finalState.lastPinchOut;
+                        const committedZoom = out.targetZoom;
+                        const useElVertical = finalState.useElVertical;
+                        const nextWinY = Math.max(0, Math.round((finalState.startWinScrollY || 0) - out.translateY));
                         hefterUserAdjustedZoom = true;
-                        hefterPinchTransform.value = { active: false, scale: 1, tx: 0, ty: 0 };
+                        hefterZoom.value = committedZoom;
+                        triggerZoomToast();
                         nextTick(() => {
-                            requestAnimationFrame(() => {
-                                const el = hefterScrollViewport.value;
-                                if (el) {
-                                    el.scrollLeft = nextSL;
-                                    el.scrollTop = nextST;
+                            const el = hefterScrollViewport.value;
+                            if (el) {
+                                const prevBehavior = el.style.scrollBehavior;
+                                el.style.scrollBehavior = 'auto';
+                                const bounded = reconcilePinchScrollBounds({
+                                    nextScrollLeft: out.nextScrollLeft,
+                                    nextScrollTop: useElVertical ? out.nextScrollTop : el.scrollTop,
+                                    maxScrollLeft: Math.max(0, el.scrollWidth - el.clientWidth),
+                                    maxScrollTop: Math.max(0, el.scrollHeight - el.clientHeight)
+                                });
+                                el.scrollLeft = bounded.scrollLeft;
+                                if (useElVertical) {
+                                    el.scrollTop = bounded.scrollTop;
                                 }
-                            });
+                                el.style.scrollBehavior = prevBehavior;
+                            }
+                            if (!useElVertical && typeof window !== 'undefined') {
+                                try {
+                                    window.scrollTo({ top: nextWinY, behavior: 'instant' });
+                                } catch (_) {
+                                    window.scrollTo(window.scrollX, nextWinY);
+                                }
+                            }
+                            hefterPinchTransform.value = { active: false, scale: 1, tx: 0, ty: 0 };
                         });
                     } else {
                         hefterPinchTransform.value = { active: false, scale: 1, tx: 0, ty: 0 };
@@ -35348,6 +35650,14 @@
                                 hefterToolExtrasOpen.value = false;
                                 return;
                             }
+                            if (hefterCanvasContextMenu.value) {
+                                hefterCanvasContextMenu.value = null;
+                                return;
+                            }
+                            if (activeNotebook.value) {
+                                clearActiveHefterSelections();
+                                return;
+                            }
                         }
                         if (!activeNotebook.value) return;
                         const activeEl = document.activeElement;
@@ -35359,6 +35669,15 @@
                         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
                             e.preventDefault();
                             redoHefterAction();
+                        } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+                            e.preventDefault();
+                            adjustHefterZoom(0.15);
+                        } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+                            e.preventDefault();
+                            adjustHefterZoom(-0.15);
+                        } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+                            e.preventDefault();
+                            fitHefterZoomToViewport();
                         } else if (e.key === 'Delete' || e.key === 'Backspace') {
                             if (hefterLassoSelection.value) {
                                 e.preventDefault();
@@ -35383,6 +35702,27 @@
                                 }
                             }
                         }
+                    });
+                    const resetStuckHefterGestures = () => {
+                        clearTouchInkTimer();
+                        clearHoldShapeTimer();
+                        cancelLiveRenderRaf();
+                        try { hefterCanvasArbiter.reset(); } catch (_) {}
+                        hefterPendingTouchGesture = null;
+                        hefterViewportPinchState = null;
+                        hefterPinchTransform.value = { active: false, scale: 1, tx: 0, ty: 0 };
+                        if (hefterActivePointerGesture) {
+                            const targetPage = activeNotebook.value?.pages?.find((p) => p.id === hefterActivePointerGesture.pageId);
+                            if (targetPage) {
+                                finishHefterPointerGesture(targetPage, null);
+                            } else {
+                                hefterActivePointerGesture = null;
+                            }
+                        }
+                    };
+                    window.addEventListener('blur', resetStuckHefterGestures);
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.hidden) resetStuckHefterGestures();
                     });
                     window.addEventListener('resize', () => {
                         if (activeNotebook.value && !hefterUserAdjustedZoom) {
@@ -35813,7 +36153,7 @@
                     openNotebook, closeNotebook, switchHefterTab, closeHefterTab, togglePageBookmark, scrollToNotebookPage, commitActiveNotebookTitle,
                     hefterTool, setHefterTool, hefterPenStyle, hefterHoldToShapeEnabled, hefterPenColorId, hefterPenSize, hefterHighlighterColor, hefterHighlighterSize,
                     hefterEraserMode, hefterShapeKind, hefterShapeFillEnabled, hefterTapeColor, hefterActiveStickerPreset, hefterTextFontFamily, hefterPenOnlyMode,
-                    hefterZoom, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport, onHefterViewportWheel,
+                    hefterZoom, hefterZoomToastVisible, isHefterZoomedPastFit, hefterScrollViewport, adjustHefterZoom, fitHefterZoomToViewport, onHefterViewportWheel,
                     onHefterViewportTouchStart, onHefterViewportTouchMove, onHefterViewportTouchEnd, onHefterViewportTouchCancel, isHefterPageMounted, registerPageInkCanvas,
                     hefterUndoStack, hefterRedoStack, undoHefterAction, redoHefterAction, addPageToActiveNotebook, deletePageFromActiveNotebook, setPageTemplate, convertScanPageToPaper,
                     hefterLiveStroke, hefterLiveShape, hefterLiveLasso, hefterLassoSelection, hefterLiveTape, hefterLaserTrail, getLaserSvgPath, getShapeSvgPath,
@@ -35825,7 +36165,7 @@
                     hefterSelectedStickerId, sortedPageStickers, reorderPageSticker, startDragSticker, startResizeSticker, onStickerTextChanged, duplicateSticker, deleteSticker,
                     hefterSelectedTapeId, toggleTapeReveal, deleteTape,
                     recolorLassoSelection, duplicateLassoSelection, deleteLassoSelection, startLassoTransformGesture, placeStickerAtPoint,
-                    hefterSelectedTextBoxId, activeSelectedTextBoxPage, activeSelectedTextBox, hefterKeyboardOffsetPx, onTextBoxPointerDown, onTextBoxBlur, dismissMobileTextBoxKeyboard, startDragTextBox, startResizeTextBox, toggleTextBoxLineSnap, toggleTextBoxFontFamily, setTextBoxFontFamily, setTextBoxColor, duplicateTextBox,
+                    hefterSelectedTextBoxId, activeSelectedTextBoxPage, activeSelectedTextBox, hefterKeyboardOffsetPx, onTextBoxPointerDown, onTextBoxBlur, dismissMobileTextBoxKeyboard, startDragTextBox, startResizeTextBox, toggleTextBoxLineSnap, toggleTextBoxFontFamily, setTextBoxFontFamily, setTextBoxColor, setTextBoxCustomColor, duplicateTextBox,
                     toggleTextBoxChecklist, stepTextBoxFontSize, toggleTextBoxBold, toggleTextBoxItalic, deleteTextBox, onTextBoxChanged,
                     toggleChecklistRow, onChecklistChanged, removeChecklistRow, addChecklistRow,
                     edgeBackState, handleEdgeSwipeStart, handleEdgeSwipeMove, handleEdgeSwipeEnd,

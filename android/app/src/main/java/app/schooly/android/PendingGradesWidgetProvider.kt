@@ -42,7 +42,6 @@ class PendingGradesWidgetProvider : AppWidgetProvider() {
             val openHome = WidgetDataStore.openTabPendingIntent(context, "home", 120)
             val addPendingPi = WidgetDataStore.openTabPendingIntent(context, "add-pending-grade", 121)
             val refreshPi = WidgetDataStore.refreshPendingIntent(context, 220)
-            val checkBadge = WidgetBitmapRenderer.renderCheckDoneBadge(context, theme, 36f)
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_pending_grades)
@@ -52,7 +51,7 @@ class PendingGradesWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.pending_add_btn, "setBackgroundResource", theme.accentBadgeRes)
                 views.setInt(R.id.pending_add_btn, "setColorFilter", theme.accent)
                 views.setInt(R.id.pending_refresh_btn, "setColorFilter", theme.textMuted)
-                views.setImageViewBitmap(R.id.pending_empty_icon, checkBadge)
+                views.setImageViewResource(R.id.pending_empty_icon, R.drawable.mascot_done)
 
                 views.setTextColor(R.id.pending_header_title, theme.textPrimary)
                 views.setTextColor(R.id.pending_count_badge, theme.accent)

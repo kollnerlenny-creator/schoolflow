@@ -311,6 +311,18 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
+            override fun onPageCommitVisible(view: WebView?, url: String?) {
+                super.onPageCommitVisible(view, url)
+                if (url != null && url.startsWith("http", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
+                    view?.postDelayed({
+                        if (!splashDismissed && !webAppReady) {
+                            webAppReady = true
+                            scheduleSplashDismissIfReady()
+                        }
+                    }, 120L)
+                }
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 pushSafeInsetsToWebView()
@@ -327,7 +339,7 @@ class MainActivity : AppCompatActivity() {
                             webAppReady = true
                             scheduleSplashDismissIfReady()
                         }
-                    }, 550L)
+                    }, 100L)
                 } else {
                     webAppReady = true
                     scheduleSplashDismissIfReady()
@@ -876,7 +888,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TARGET_TAB = "schooly_target_tab"
         const val EXTRA_PENDING_GRADE_KEY = "schooly_pending_grade_key"
-        private const val MIN_SPLASH_DURATION_MS = 1080L
-        private const val MAX_SPLASH_HOLD_MS = 4000L
+        private const val MIN_SPLASH_DURATION_MS = 1750L
+        private const val MAX_SPLASH_HOLD_MS = 2000L
     }
 }
